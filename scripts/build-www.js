@@ -20,8 +20,8 @@ if (!html.includes(first)) throw new Error('index.html changed: cannot find firs
 html = html.replace(first, `<script src="capacitor.js"></script>\n  <script src="js/version.js"></script>\n  <script src="js/mobile.js"></script>\n  <script src="js/ota.js"></script>\n  ${first}`);
 fs.writeFileSync(path.join(out, 'index.html'), html);
 
-// build number = UTC timestamp (YYYYMMDDHHmm); the phone only installs updates with a higher number
-const version = process.env.BUILD_VERSION || new Date().toISOString().replace(/\D/g, '').slice(0, 12);
+// build number = UTC timestamp (YYYYMMDDHHmmss); the phone only installs updates with a higher number
+const version = process.env.BUILD_VERSION || new Date().toISOString().replace(/\D/g, '').slice(0, 14);
 fs.writeFileSync(path.join(out, 'js/version.js'), `window.APP_BUILD = { version: '${version}' };\n`);
 module.exports = { version, out };
 console.log(`www/ ready (build ${version})`);

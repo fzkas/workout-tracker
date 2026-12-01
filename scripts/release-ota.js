@@ -1,7 +1,7 @@
 // Publishes an over-the-air update for the Android app.
 //   npm run release -- "optional release notes"
 // Builds www/ with a new build number, then pushes it to the `ota` branch of this repo as
-//   <build>/...files          (the bundle; only the latest is kept)
+//   <build>/...files          (the bundle; the latest two are kept)
 //   manifest.json             (what the phone checks)
 // Native changes (widget, permissions, plugins) still need a new APK: bump versionCode in
 // android/app/build.gradle, build it, and the phone will only take updates meant for that APK.
@@ -38,9 +38,18 @@ const files = [];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-ota-'));
 try {
-  // the ota branch is always a single fresh commit holding only the latest bundle (no history kept)
-  git(['init', '--quiet', '-b', 'ota'], tmp);
-  git(['remote', 'add', 'origin', remote], tmp);
+  let hasBranch = true;
+  try {
+    execFileSync('git', ['clone', '--quiet', '--depth', '1', '--branch', 'ota', remote, tmp], { stdio: 'ignore' });
+  } catch { hasBranch = false; } // first release: branch doesn't exist yet
+  if (!hasBranch) {
+    git(['init', '--quiet', '-b', 'ota'], tmp);
+    git(['remote', 'add', 'origin', remote], tmp);
+  }
+  // keep the newest previous bundle too: GitHub caches manifest.json for up to ~5 minutes,
+  // so a phone may briefly see the old manifest and must still find its files
+  const old = fs.readdirSync(tmp).filter(n => /^\d+$/.test(n)).sort();
+  for (const name of old.slice(0, -1)) fs.rmSync(path.join(tmp, name), { recursive: true, force: true });
   fs.cpSync(out, path.join(tmp, version), { recursive: true });
   const manifest = {
     version,
