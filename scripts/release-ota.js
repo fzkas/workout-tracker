@@ -38,14 +38,9 @@ const files = [];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-ota-'));
 try {
-  let hasBranch = true;
-  try { git(['clone', '--quiet', '--depth', '1', '--branch', 'ota', remote, tmp]); } catch { hasBranch = false; }
-  if (!hasBranch) {
-    git(['init', '--quiet', '-b', 'ota'], tmp);
-    git(['remote', 'add', 'origin', remote], tmp);
-  }
-  // keep only the new bundle
-  for (const name of fs.readdirSync(tmp)) if (/^\d+$/.test(name)) fs.rmSync(path.join(tmp, name), { recursive: true, force: true });
+  // the ota branch is always a single fresh commit holding only the latest bundle (no history kept)
+  git(['init', '--quiet', '-b', 'ota'], tmp);
+  git(['remote', 'add', 'origin', remote], tmp);
   fs.cpSync(out, path.join(tmp, version), { recursive: true });
   const manifest = {
     version,
@@ -57,6 +52,9 @@ try {
   };
   fs.writeFileSync(path.join(tmp, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   fs.writeFileSync(path.join(tmp, 'README.md'), '# Over-the-air updates\n\nBuilt by `npm run release` — the Android app downloads from here. Do not edit by hand.\n');
+  // publish under the same (GitHub no-reply) identity as this repo, never the global git email
+  git(['config', 'user.name', git(['config', 'user.name'])], tmp);
+  git(['config', 'user.email', git(['config', 'user.email'])], tmp);
   git(['add', '-A'], tmp);
   git(['commit', '--quiet', '-m', `OTA build ${version}${manifest.notes ? ': ' + manifest.notes : ''}`], tmp);
   git(['push', '--quiet', 'origin', 'HEAD:ota', '--force'], tmp);
