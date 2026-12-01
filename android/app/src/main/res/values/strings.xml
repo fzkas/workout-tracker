@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Workout Tracker</string>
+    <string name="title_activity_main">Workout Tracker</string>
+    <string name="package_name">app.workouttracker.android</string>
+    <string name="custom_url_scheme">app.workouttracker.android</string>
+    <string name="widget_label">Workout calendar</string>
+    <string name="widget_description">This month with your workout days in green, plus your streak</string>
+    <string name="widget_small_label">Workout calendar (small)</string>
+    <string name="widget_small_description">This month with your workout days in green</string>
+</resources>

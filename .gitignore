@@ -1,0 +1,10 @@
+node_modules/
+www/
+.claude/
+*.apk
+# Android build output
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/

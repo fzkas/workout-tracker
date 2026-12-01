@@ -1,0 +1,77 @@
+# Workout Tracker
+
+A self-contained workout tracker. No install, no build step, no account — plain HTML/CSS/JS.
+
+## Desktop app (Electron)
+
+Launch **Workout Tracker** from the app launcher, or from this folder:
+
+```bash
+npm start
+```
+
+- Data is saved to `~/.config/Workout Tracker/workouts.json` (`workouts.bak.json` is a copy made at every launch).
+  **Tracker → Open data folder** opens it.
+- Menu shortcuts: Ctrl+N start empty workout, Ctrl+R resume, Ctrl+T timer, Ctrl+1…7 switch pages, Ctrl+, settings,
+  Ctrl+S export backup, Ctrl+O import backup. Press Alt to show the menu bar.
+- You get a desktop notification when the rest timer ends while the window is in the background.
+- Smoke test (uses a throwaway folder, never your real data):
+  `WORKOUT_DATA_DIR=/tmp/wt-test SMOKE_PHASE=write npm run smoke`, then the same with `SMOKE_PHASE=read`.
+
+## Android app (Capacitor)
+
+The phone app is the same web app wrapped with Capacitor. Data stays on the phone (no account/sync);
+move data between devices with **Settings → Export backup / Import backup**.
+
+Build the APK (uses the portable Java + Android SDK in `~/Android`):
+
+```bash
+export JAVA_HOME=~/Android/jdk ANDROID_HOME=~/Android/Sdk
+npm run android:build
+```
+
+The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk` (a copy is placed in `~/workout-tracker-android.apk`).
+Copy it to the phone, open it and allow "install unknown apps" for your file manager or browser.
+Future builds are signed with the same debug key (`~/.android/debug.keystore`), so they install as updates and keep your data —
+don't delete that file.
+
+**Home-screen widget** (`CalendarWidgetProvider.java`): this month with workout days in green, today outlined,
+and a streak line ("🔥 N-week streak · N workouts this week"). Long-press the home screen → Widgets → Workout Tracker. A 2×2 version ("Workout calendar (small)") shows just the month, day numbers and workout days.
+It reads `workouts.json`, redraws whenever the app saves (via the small `WidgetBridge` plugin) and every 30 minutes,
+and follows the phone's light/dark theme. Tapping it opens the app.
+
+Phone-only extras (`js/mobile.js`): data saved to the app's private storage, back button support,
+"rest is over" notification when the phone is locked, backups shared through the Android share sheet,
+and the screen stays on during a workout.
+
+## Run it in a browser
+
+Open `index.html` in a browser, or serve the folder:
+
+```bash
+python3 -m http.server 8765 --directory ~/workout-tracker
+```
+
+then visit http://localhost:8765.
+
+## Features
+
+- **Workouts** — unlimited templates, 380 built-in exercises (+ custom ones), filter by equipment and muscle.
+  Per exercise: sets with target reps / weight / RIR, set types (normal, warm-up, drop set, to failure),
+  supersets (link with next), rest time and notes.
+- **Live workout** — duration clock, running total volume and set count, previous performance per set,
+  RIR per set, automatic rest timer (skipped mid-superset and before drop sets), timer & stopwatch.
+- **Dashboard** — calendar with workout days in green, weekly/monthly tiles, streak, quick start, last-7-days muscle map.
+- **Statistics** — sets per body group, muscle distribution (radar + donut), front/back body heat map,
+  sets per muscle, main exercises with best set and estimated 1RM, weekly volume and frequency.
+- **Monthly report** — summary, comparison with the previous month, PRs, highlights, measurement changes; printable.
+- **Measurements** — weight, height, body fat, neck, shoulders, chest, waist, hips, biceps, forearms, thighs, calves; BMI and charts.
+- **History** — every session with edit, repeat, save-as-workout and delete.
+
+## Data
+
+In the desktop app data lives in the JSON file above. In a browser it is stored in `localStorage` (per browser, per address).
+To move data between them, export a backup in one and import it in the other. Use **Settings → Export backup**
+regularly; **Import backup** restores it. **Settings → Load sample data** fills in ~12 weeks of example data to explore.
+
+Muscle set counting: a working set counts 1 for each primary muscle and ½ for each secondary muscle; warm-ups are excluded.

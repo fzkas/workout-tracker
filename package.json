@@ -1,0 +1,29 @@
+{
+  "name": "workout-tracker",
+  "productName": "Workout Tracker",
+  "version": "1.0.0",
+  "description": "Workout tracker: routines, live sessions, statistics, monthly reports and body measurements",
+  "main": "main.js",
+  "desktopName": "workout-tracker.desktop",
+  "private": true,
+  "scripts": {
+    "start": "electron --ozone-platform=x11 .",
+    "smoke": "electron --ozone-platform=x11 smoke.js",
+    "build:www": "node scripts/build-www.js",
+    "android:sync": "node scripts/build-www.js && cap sync android",
+    "android:build": "node scripts/build-www.js && cap sync android && cd android && ./gradlew assembleDebug",
+    "release": "node scripts/release-ota.js"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "electron": "^45.5.0"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  }
+}

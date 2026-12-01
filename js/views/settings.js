@@ -1,0 +1,200 @@
+window.Views = window.Views || {};
+(function () {
+  const icon = UI.icon;
+
+  Views.settings = {
+    title: 'Settings',
+    render() {
+      const s = Store.data.settings;
+      const d = Store.data;
+      const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(s[key]) === String(v) ? 'on' : ''}" data-act="set-setting" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+      return `<header class="page-head"><div><h1>Settings</h1></div></header>
+        <div class="grid-2">
+          <div class="card stack">
+            <h2>Preferences</h2>
+            <div class="setting"><div><b>Weight unit</b><small>Lifts and body weight</small></div>${seg('unit', [['kg', 'kg'], ['lb', 'lb']])}</div>
+            <div class="setting"><div><b>Length unit</b><small>Height and circumferences</small></div>${seg('length', [['cm', 'cm'], ['in', 'in']])}</div>
+            <div class="setting"><div><b>Default rest</b><small>For newly added exercises</small></div>
+              <select data-ch="set-rest">${ItemOps.REST_OPTIONS.map(v => `<option value="${v}" ${+s.defaultRest === v ? 'selected' : ''}>${ItemOps.restLabel(v)}</option>`).join('')}</select></div>
+            <div class="setting"><div><b>Theme</b></div>${seg('theme', [['auto', 'Auto'], ['dark', 'Dark'], ['light', 'Light']])}</div>
+            <div class="setting"><div><b>Timer sound</b><small>Beep + vibrate when rest ends</small></div>${seg('sound', [['true', 'On'], ['false', 'Off']])}</div>
+            <p class="muted small">Changing units relabels values; it doesn’t convert numbers you already logged.</p>
+          </div>
+          <div class="card stack">
+            <h2>Your data</h2>
+            <p class="muted">${Store.desktop ? (Store.desktop.platform === 'android' ? 'Everything is saved on this phone' : 'Everything is saved to a file on this computer') : 'Everything is stored locally in this browser'} (${d.workouts.length} workouts, ${d.sessions.length} logged sessions, ${d.measurements.length} measurements, ${d.customExercises.length} custom exercises). Export a backup regularly.</p>
+            ${Store.desktop ? `<p class="small"><span class="muted">Data file:</span> <code class="path">${H.esc(Store.desktop.dataPath)}</code></p>` : ''}
+            <div class="row gap-s wrap">
+              ${Store.desktop && Store.desktop.openDataFolder ? '<button class="btn ghost" data-act="open-data-folder">Open data folder</button>' : ''}
+              <button class="btn primary" data-act="export">Export backup (.json)</button>
+              <label class="btn ghost file-btn">Import backup<input type="file" accept="application/json,.json" data-ch="import" hidden></label>
+            </div>
+            ${window.OTA ? `<hr>
+            <h3 class="sub">App updates</h3>
+            <p class="muted small">Build ${H.esc(String(OTA.current()))}. Updates download automatically and install when you leave the app.</p>
+            <div class="row gap-s wrap">
+              <button class="btn ghost" data-act="ota-check">Check for updates</button>
+              <button class="btn ghost" data-act="ota-reset">Use installed version</button>
+            </div>` : ''}
+            <hr>
+            <h3 class="sub">Try it out</h3>
+            <p class="muted small">Loads 3 example workouts and ~12 weeks of logged sessions and measurements so you can explore the dashboard, statistics and reports.</p>
+            <div class="row gap-s wrap">
+              <button class="btn ghost" data-act="sample">Load sample data</button>
+              <button class="btn danger" data-act="reset">Delete all data</button>
+            </div>
+          </div>
+        </div>`;
+    },
+  };
+
+  App.on({
+    'ota-check': async el => {
+      el.disabled = true; el.textContent = 'Checking…';
+      const st = await OTA.check({ force: true });
+      el.disabled = false; el.textContent = 'Check for updates';
+      if (st === 'ready') {
+        if (await UI.confirm(`Update ${OTA.ready.version} is downloaded.${OTA.ready.notes ? ' ' + OTA.ready.notes : ''} Install it now? The app reloads; your data is kept.`, { ok: 'Install now', title: 'Update ready' })) OTA.apply();
+      } else {
+        UI.toast({ 'up-to-date': 'You have the latest version', offline: 'Could not reach the update server', 'needs-apk': 'This update needs a new APK install', error: 'Update failed — try again later', busy: 'Already checking…' }[st] || st);
+      }
+    },
+    'ota-reset': async () => {
+      if (await UI.confirm('Go back to the version that came with the installed APK? Your data is kept.', { ok: 'Reset' })) OTA.resetToBuiltIn();
+    },
+    'open-data-folder': () => Store.desktop && Store.desktop.openDataFolder(),
+    'set-setting': el => {
+      let v = el.dataset.v;
+      if (v === 'true' || v === 'false') v = v === 'true';
+      Store.data.settings[el.dataset.k] = v;
+      Store.save();
+      App.applyTheme();
+      App.refresh();
+    },
+    export: () => {
+      if (Store.desktop) { Store.desktop.exportBackup(); return; }
+      const blob = new Blob([JSON.stringify(Store.data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `workout-tracker-backup-${H.dayKey(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    },
+    sample: async () => {
+      const has = Store.data.sessions.length || Store.data.workouts.length;
+      if (!(await UI.confirm(has ? 'Sample workouts and sessions will be added alongside your existing data. Continue?' : 'Load example workouts, sessions and measurements?', { ok: 'Load sample data', title: 'Sample data' }))) return;
+      Sample.load();
+      UI.toast('Sample data loaded');
+      App.go('');
+    },
+    reset: async () => {
+      if (!(await UI.confirm('This permanently deletes all workouts, history, measurements and custom exercises from this browser. Export a backup first if you might need it.', { ok: 'Delete everything', danger: true, title: 'Delete all data?' }))) return;
+      UI.Timer.stop();
+      Store.reset();
+      App.applyTheme();
+      UI.toast('All data deleted');
+      App.go('');
+    },
+  });
+  App.onChange({
+    'set-rest': el => { Store.data.settings.defaultRest = +el.value; Store.save(); },
+    import: el => {
+      const file = el.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (!d || !Array.isArray(d.sessions) || !Array.isArray(d.workouts)) throw new Error('Not a backup file');
+          if (!(await UI.confirm(`Replace current data with this backup (${d.workouts.length} workouts, ${d.sessions.length} sessions)?`, { ok: 'Import', danger: true }))) return;
+          Store.replace(d);
+          App.applyTheme();
+          UI.toast('Backup imported');
+          App.go('');
+        } catch (e) {
+          UI.toast('Could not read that file: ' + e.message);
+        }
+      };
+      r.readAsText(file);
+      el.value = '';
+    },
+  });
+
+  /* ---------- sample data generator ---------- */
+  const Sample = {
+    load() {
+      let seed = 42;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+      const pick = arr => arr[Math.floor(rnd() * arr.length)];
+      const T = (name, items) => ({ id: H.uid(), name, notes: '', created: Date.now(), items: items.map(([exId, sets, reps, rest, group, drop]) => ({
+        uid: H.uid(), exId, group: group || null, rest, note: '',
+        sets: Array.from({ length: sets }, () => ({ type: 'N', reps, weight: '', rir: '2' })).concat(drop ? [{ type: 'D', reps: '10', weight: '', rir: '0' }] : []),
+      })) });
+      const push = T('Push Day', [
+        ['bench-press-barbell', 4, '6-8', 150], ['incline-bench-press-dumbbell', 3, '8-10', 120], ['overhead-press-barbell', 3, '6-8', 120],
+        ['lateral-raise-dumbbell', 3, '12-15', 60, 'ssA', true], ['triceps-pushdown-cable', 3, '10-12', 60, 'ssA'], ['chest-fly-cable', 3, '12-15', 60],
+      ]);
+      const pull = T('Pull Day', [
+        ['deadlift-barbell', 3, '5', 180], ['pull-up', 3, '6-10', 120], ['bent-over-row-barbell', 3, '8-10', 120],
+        ['lat-pulldown-cable', 3, '10-12', 90], ['face-pull-cable', 3, '15', 60, 'ssB'], ['bicep-curl-ez-bar', 3, '10-12', 60, 'ssB'], ['hammer-curl-dumbbell', 2, '12', 60],
+      ]);
+      const legs = T('Leg Day', [
+        ['squat-barbell', 4, '5-8', 180], ['romanian-deadlift-barbell', 3, '8-10', 120], ['leg-press-machine', 3, '10-12', 120, null, true],
+        ['lying-leg-curl-machine', 3, '10-12', 75], ['standing-calf-raise-machine', 4, '12-15', 60], ['hanging-leg-raise', 3, '12', 60],
+      ]);
+      const base = {
+        'bench-press-barbell': 80, 'incline-bench-press-dumbbell': 30, 'overhead-press-barbell': 50, 'lateral-raise-dumbbell': 10, 'triceps-pushdown-cable': 30, 'chest-fly-cable': 15,
+        'deadlift-barbell': 140, 'pull-up': 0, 'bent-over-row-barbell': 70, 'lat-pulldown-cable': 65, 'face-pull-cable': 25, 'bicep-curl-ez-bar': 32.5, 'hammer-curl-dumbbell': 16,
+        'squat-barbell': 110, 'romanian-deadlift-barbell': 100, 'leg-press-machine': 200, 'lying-leg-curl-machine': 45, 'standing-calf-raise-machine': 80, 'hanging-leg-raise': 0,
+      };
+      const templates = [push, pull, legs];
+      const sessions = [];
+      const today = H.startOfDay(new Date());
+      const startDay = H.addDays(H.startOfWeek(today), -7 * 12);
+      let rot = 0;
+      for (let d = new Date(startDay); d < today; d = H.addDays(d, 1)) {
+        const wd = (d.getDay() + 6) % 7;
+        if (![0, 2, 4, 5].includes(wd)) continue;
+        if (wd === 5 && rnd() < 0.6) continue;
+        if (rnd() < 0.12) continue; // missed day
+        const weekIdx = Math.floor((d - startDay) / (7 * 864e5));
+        const t = templates[rot++ % 3];
+        const start = new Date(d); start.setHours(pick([7, 17, 18, 19]), Math.floor(rnd() * 50), 0, 0);
+        let clock = +start;
+        const items = t.items.map(it => {
+          const bw = base[it.exId] || 0;
+          const w0 = bw * (1 + weekIdx * 0.012);
+          const round = v => (v ? Math.round(v / 2.5) * 2.5 : '');
+          const [lo, hi] = it.sets[0].reps.split('-').map(Number);
+          return {
+            uid: H.uid(), exId: it.exId, group: it.group, rest: it.rest, note: '',
+            sets: it.sets.map((s, j) => {
+              clock += (it.rest + 40) * 1000;
+              const reps = s.type === 'D' ? 10 : Math.max(1, Math.round((hi || lo) - rnd() * ((hi || lo) - lo) - (j > 1 ? rnd() * 1.5 : 0)));
+              const w = s.type === 'D' ? round(w0 * 0.7) : round(w0);
+              return { uid: H.uid(), type: s.type, weight: String(w), reps: String(reps), rir: String(s.type === 'D' ? 0 : Math.floor(rnd() * 3.5)), done: true, at: clock };
+            }),
+          };
+        });
+        sessions.push({ id: H.uid(), name: t.name, workoutId: t.id, start: +start, end: clock + 120000, notes: '', items });
+      }
+      const measurements = [];
+      for (let w = 0; w <= 12; w++) {
+        const d = H.addDays(startDay, w * 7 + 6);
+        if (d > today) break;
+        const m = { id: H.uid(), date: H.dayKey(d), weight: +(82.4 - w * 0.18 + (rnd() - 0.5) * 0.6).toFixed(1), waist: +(86 - w * 0.15).toFixed(1), bicepL: +(37 + w * 0.05).toFixed(1), bicepR: +(37.3 + w * 0.05).toFixed(1) };
+        if (w === 0) Object.assign(m, { height: 181, bodyFat: 17, chest: 104, shoulders: 120, neck: 39, hips: 98, thighL: 59, thighR: 59.5, calfL: 38, calfR: 38, forearmL: 30, forearmR: 30.5 });
+        if (w % 4 === 0 && w) Object.assign(m, { bodyFat: +(17 - w * 0.12).toFixed(1), chest: +(104 + w * 0.08).toFixed(1), thighL: +(59 + w * 0.05).toFixed(1), thighR: +(59.5 + w * 0.05).toFixed(1) });
+        measurements.push(m);
+      }
+      // keep supersets consistent with ItemOps grouping ids
+      templates.forEach(t => ItemOps.normalize(t.items));
+      Store.data.workouts.push(...templates);
+      Store.data.sessions.push(...sessions);
+      Store.data.measurements.push(...measurements);
+      Store.save();
+    },
+  };
+  window.Sample = Sample;
+})();
