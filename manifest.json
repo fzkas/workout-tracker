@@ -1,9 +1,9 @@
 {
-  "version": "20261201190527",
+  "version": "20261201190847",
   "minNativeBuild": 2,
-  "notes": "Over-the-air updates",
-  "published": "2026-12-01T19:05:28.318Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261201190527/",
+  "notes": "Full-screen layout, bigger buttons",
+  "published": "2026-12-01T19:08:48.496Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261201190847/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 41114,
-      "sha256": "d0384364b3ce0e46c0d29c9c03bb5af6dfb166478eb77604b52546acbedd1d4a"
+      "size": 42794,
+      "sha256": "0cffabf622365f3383082d4c70c4c5a3db942ef9c85c4b924d9af8e6302aec6c"
     },
     {
       "path": "icon.png",
@@ -22,8 +22,8 @@
     },
     {
       "path": "index.html",
-      "size": 1999,
-      "sha256": "b3ae4237620a0d2ee3b3458e91455ea32e532232ba04910ec1fbd35fa9e648b5"
+      "size": 2019,
+      "sha256": "a658228b864df197c573012950bfaa0758e254480d570f948b4649753c89841c"
     },
     {
       "path": "js/app.js",
@@ -68,7 +68,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "1181e745a5a642e5270d1fd63e3ae4b8b53002224f433205ee25cd72db0deeab"
+      "sha256": "ee87bc8f3231b1f375bd5cedad2d575e30ad78dd26f09622962444091481ec80"
     },
     {
       "path": "js/views/dashboard.js",
