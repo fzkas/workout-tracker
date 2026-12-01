@@ -44,6 +44,23 @@ Phone-only extras (`js/mobile.js`): data saved to the app's private storage, bac
 "rest is over" notification when the phone is locked, backups shared through the Android share sheet,
 and the screen stays on during a workout.
 
+## Publishing updates to the phone (no reinstall)
+
+The Android app updates itself over the air from the `ota` branch of this repo
+(https://github.com/fzkas/workout-tracker). After changing anything in `index.html`, `css/` or `js/`:
+
+```bash
+npm run release -- "what changed"
+```
+
+The phone checks when the app opens or comes back to the foreground (at most hourly; **Settings → Check for updates**
+forces it), downloads and verifies the new files, and switches to them the next time you leave the app.
+An update that fails to start is rolled back automatically; **Settings → Use installed version** goes back by hand.
+
+Native changes (widgets, permissions, Capacitor plugins) still need a new APK: bump `versionCode` in
+`android/app/build.gradle`, run `npm run android:build`, and install it once. Each update records the
+`versionCode` it needs, so older APKs never receive updates they can't run.
+
 ## Run it in a browser
 
 Open `index.html` in a browser, or serve the folder:
