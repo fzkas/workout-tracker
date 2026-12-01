@@ -1,0 +1,119 @@
+{
+  "version": "20261201190527",
+  "minNativeBuild": 2,
+  "notes": "Over-the-air updates",
+  "published": "2026-12-01T19:05:28.318Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261201190527/",
+  "files": [
+    {
+      "path": "capacitor.js",
+      "size": 8741,
+      "sha256": "fcbd42468f0742d153a4332d5bbb74363f9b2dd21bf4b81bf4bef585489ff578"
+    },
+    {
+      "path": "css/styles.css",
+      "size": 41114,
+      "sha256": "d0384364b3ce0e46c0d29c9c03bb5af6dfb166478eb77604b52546acbedd1d4a"
+    },
+    {
+      "path": "icon.png",
+      "size": 15475,
+      "sha256": "7770f3ba28c8f80aea25f89f7a2c9d2d6bad76e3415aaaa045d8941662ad04eb"
+    },
+    {
+      "path": "index.html",
+      "size": 1999,
+      "sha256": "b3ae4237620a0d2ee3b3458e91455ea32e532232ba04910ec1fbd35fa9e648b5"
+    },
+    {
+      "path": "js/app.js",
+      "size": 5902,
+      "sha256": "971e36b30051719fb51e8813a56029b99d9207ed5fb3433dfefed66ca0a04ad9"
+    },
+    {
+      "path": "js/charts.js",
+      "size": 17747,
+      "sha256": "faa3792e23fe7148f0b5f12486c7b58f46326101b8afc195ce057e5448b8d217"
+    },
+    {
+      "path": "js/exercise-info.js",
+      "size": 33914,
+      "sha256": "b434cdb2798cba6ccdd8939392c71e1db64a82b05fe4c92ef56d03e09766a416"
+    },
+    {
+      "path": "js/exercises.js",
+      "size": 15850,
+      "sha256": "e7894973dd43a1550730461d5af9b34e58caff6c75c7a5927e4c79a340b33bbd"
+    },
+    {
+      "path": "js/mobile.js",
+      "size": 6309,
+      "sha256": "a7390b70890dc4930026d44d22804394ebbc503564855405b7a0f5f48ea8710b"
+    },
+    {
+      "path": "js/ota.js",
+      "size": 6367,
+      "sha256": "13411a4d0831041aca44d2c9afcd0993662a601cf650078ccd4688e7e41ef191"
+    },
+    {
+      "path": "js/store.js",
+      "size": 12579,
+      "sha256": "2523f868d30518dcde980e10527bc606661ab40ef4cfa01fb3028752bb03312c"
+    },
+    {
+      "path": "js/ui.js",
+      "size": 24298,
+      "sha256": "2f16e2312ba2fc1df303b4e83c8b72009b2d116ca487f200b7f9fd21d1a35d41"
+    },
+    {
+      "path": "js/version.js",
+      "size": 50,
+      "sha256": "1181e745a5a642e5270d1fd63e3ae4b8b53002224f433205ee25cd72db0deeab"
+    },
+    {
+      "path": "js/views/dashboard.js",
+      "size": 7284,
+      "sha256": "82b2755e0004d69ef4769411c8653b7313780d2102f2aecdbc4315be43d01ae4"
+    },
+    {
+      "path": "js/views/exercises.js",
+      "size": 7228,
+      "sha256": "cc625d36313f59dbc91ed4f0507743ca2e8744f508cb2d5d5b9a48f00be2dbe3"
+    },
+    {
+      "path": "js/views/history.js",
+      "size": 7565,
+      "sha256": "ef2b033740a49cb77ba3d95ae5627fbf2c5c77bc95205b72ec109a6a422d9779"
+    },
+    {
+      "path": "js/views/measurements.js",
+      "size": 6431,
+      "sha256": "67a82a51eadb737aa6dd0667e25f815b2cc7e2657acd04b81014da895f195510"
+    },
+    {
+      "path": "js/views/report.js",
+      "size": 10121,
+      "sha256": "95034ebf5a0ca0c25f83c640dbf90d8b63aadbc9340db064bb4ea910e3d5c3b7"
+    },
+    {
+      "path": "js/views/session.js",
+      "size": 15176,
+      "sha256": "eebb0c02b2188f56e013061f862aac9db4536e311d8e424b0b7e2edfd5c8dc24"
+    },
+    {
+      "path": "js/views/settings.js",
+      "size": 12212,
+      "sha256": "295b9808d2cb7ecc68ace6c9e644328c482c3cd232cdeda0ad9f7a9b56e3a420"
+    },
+    {
+      "path": "js/views/stats.js",
+      "size": 7168,
+      "sha256": "0525bcbc76f0a2198d4cf32708bb544795bb62ddb48d29f5eb04780e50176116"
+    },
+    {
+      "path": "js/views/workouts.js",
+      "size": 16728,
+      "sha256": "82cf502bd7b192d67138b4c2d1477610f6fffbd92bdaeebb5d43aed2a42f1e66"
+    }
+  ]
+}
