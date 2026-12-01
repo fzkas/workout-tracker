@@ -11,7 +11,9 @@
 (function () {
   if (!window.desktop || window.desktop.platform !== 'android' || !window.capacitorExports) return;
 
-  const MANIFEST_URL = 'https://raw.githubusercontent.com/fzkas/workout-tracker/ota/manifest.json';
+  // GitHub's API returns the current manifest (raw.githubusercontent.com can serve a copy up to ~5 min old).
+  // The bundle files themselves come from raw.githubusercontent.com: each build has its own folder, so never stale.
+  const MANIFEST_URL = 'https://api.github.com/repos/fzkas/workout-tracker/contents/manifest.json?ref=ota';
   const CHECK_EVERY = 60 * 60 * 1000; // at most hourly, on start/resume
   const cx = window.capacitorExports;
   const reg = cx.registerPlugin;
@@ -41,11 +43,11 @@
     if (checking) return 'busy';
     if (!force && Date.now() - (+LS.get('ota-last-check') || 0) < CHECK_EVERY) return 'skipped';
     checking = true;
-    LS.set('ota-last-check', String(Date.now()));
     try {
-      const res = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(MANIFEST_URL, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } });
       if (!res.ok) return 'offline';
       const m = await res.json();
+      LS.set('ota-last-check', String(Date.now())); // only throttle after a successful check
       if (!m || !(+m.version > current())) return 'up-to-date';
       if (+m.minNativeBuild > (await nativeBuild())) return 'needs-apk';
       if (ready && ready.version === +m.version) return 'ready';
