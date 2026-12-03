@@ -41,6 +41,7 @@ window.Views = window.Views || {};
               <input class="num-input" inputmode="decimal" data-ch="set-num" data-k="barWeight" value="${H.esc(s.barWeight || '')}" placeholder="${s.unit === 'lb' ? '45' : '20'}"></div>
             <div class="setting"><div><b>Weekly sets per muscle</b><small>Target range shown in Statistics</small></div>
               <span class="row gap-s"><input class="num-input" inputmode="numeric" data-ch="set-num" data-k="volMin" value="${s.volMin}">–<input class="num-input" inputmode="numeric" data-ch="set-num" data-k="volMax" value="${s.volMax}"></span></div>
+            <div class="setting"><div><b>Set complete sound</b><small>A soft chime when you tick off a set (a fanfare for PRs)</small></div>${seg('setSound', [['true', 'On'], ['false', 'Off']])}</div>
             <div class="setting"><div><b>Vibration</b><small>On set complete, PRs and timer end</small></div>${seg('haptics', [['true', 'On'], ['false', 'Off']])}</div>
             <div class="row gap-s wrap"><button class="btn ghost" data-act="open-plates">${UI.icon('plates')} Plate calculator</button></div>
           </div>

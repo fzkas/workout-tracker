@@ -133,9 +133,7 @@ window.Views = window.Views || {};
         <button class="btn sm ghost" data-act="set-add" data-ctx="sess" data-i="${i}">${icon('plus')} Set</button>
         <button class="btn sm ghost" data-act="set-add" data-type="D" data-ctx="sess" data-i="${i}">${icon('plus')} Drop set</button>
         ${t === 'wr' || t === 'bw' ? `<button class="btn sm ghost" data-act="warmups" data-i="${i}">${icon('flame')} Warm-ups</button>` : ''}
-        ${isBarbell(e) ? `<button class="btn sm ghost" data-act="plates-item" data-i="${i}">${icon('plates')} Plates</button>` : ''}
       </div>
-      <p class="swipe-hint muted small">Swipe a set left to delete it</p>
     </div>`;
   }
 
@@ -279,6 +277,7 @@ window.Views = window.Views || {};
     x.at = Date.now();
     recomputePRs(s, it.exId);
     UI.haptic('light');
+    UI.sound(x.pr && mode() === 'live' ? 'pr' : 'tick');
     if (x.pr && mode() === 'live') {
       UI.haptic('success');
       UI.toast(`🏆 New PR · ${e.name} — ${x.pr.join(', ')}`, { duration: 3500 });
