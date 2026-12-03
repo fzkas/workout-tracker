@@ -28,6 +28,11 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
     flame: '<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-6 6-6 9-1-1-2-2-2-4-2 2-1 6-1 7 0 4 3 7 7 7z"/>',
     more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.8l-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/>',
+    plates: '<rect x="3" y="7" width="3" height="10" rx="1"/><rect x="7" y="5" width="3" height="14" rx="1"/><path d="M10 12h11"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
     info: '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/>',
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/>',
   };
@@ -35,12 +40,36 @@
 
   /* ---------- toast ---------- */
   let toastT;
-  function toast(msg) {
+  /** Toast message; pass {action: 'Undo', onAction} for a button. */
+  function toast(msg, { action, onAction, duration } = {}) {
     const el = document.getElementById('toast');
-    el.textContent = msg;
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode(msg));
+    if (action) {
+      const b = document.createElement('button');
+      b.className = 'toast-action';
+      b.textContent = action;
+      b.onclick = () => { el.classList.remove('show'); onAction && onAction(); };
+      el.appendChild(b);
+    }
+    el.classList.toggle('has-action', !!action);
     el.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => el.classList.remove('show'), 2400);
+    toastT = setTimeout(() => el.classList.remove('show'), duration || (action ? 5000 : 2400));
+  }
+
+  /** Short vibration feedback: 'light' (set done), 'success' (PR), 'warn' (timer end). */
+  function haptic(kind = 'light') {
+    if (Store.data.settings.haptics === false) return;
+    const C = window.Capacitor;
+    if (C && C.isPluginAvailable && C.isPluginAvailable('Haptics') && window.capacitorExports) {
+      const Hp = window.capacitorExports.registerPlugin('Haptics');
+      if (kind === 'success') Hp.notification({ type: 'SUCCESS' }).catch(() => {});
+      else if (kind === 'warn') Hp.notification({ type: 'WARNING' }).catch(() => {});
+      else Hp.impact({ style: 'LIGHT' }).catch(() => {});
+      return;
+    }
+    if (navigator.vibrate) navigator.vibrate(kind === 'success' ? [30, 60, 30, 60, 60] : kind === 'warn' ? [200, 100, 200] : 15);
   }
 
   /* ---------- modal ---------- */
@@ -107,7 +136,7 @@
   }
 
   /* ---------- exercise picker ---------- */
-  const pickerState = { q: '', eq: new Set(), group: '' };
+  const pickerState = { q: '', eq: new Set(), group: '', fav: false };
   function exerciseFilterBar(state, prefix) {
     const eqs = Object.values(ExerciseDB.EQUIPMENT);
     return `
@@ -117,6 +146,7 @@
           <option value="">All muscles</option>
           ${Object.entries(ExerciseDB.GROUPS).map(([g, ms]) => `<optgroup label="${g}"><option value="g:${g}" ${state.group === 'g:' + g ? 'selected' : ''}>All ${g}</option>${ms.map(m => `<option value="${m}" ${state.group === m ? 'selected' : ''}>${ExerciseDB.MUSCLES[m]}</option>`).join('')}</optgroup>`).join('')}
         </select>
+        <button class="chip ${state.fav ? 'on' : ''}" data-${prefix}-fav>${icon('star')} Favorites</button>
         ${state.eq.size ? `<button class="chip clear" data-${prefix}-clear>Clear equipment</button>` : ''}
       </div>
       <div class="chips" role="group" aria-label="Equipment">${eqs.map(e => `<button class="chip ${state.eq.has(e) ? 'on' : ''}" data-${prefix}-eq="${esc(e)}">${esc(e)}</button>`).join('')}</div>`;
@@ -124,7 +154,9 @@
   function filterExercises(state) {
     const q = state.q.trim().toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
+    const favs = new Set(Store.data.favorites || []);
     return H.allExercises().filter(e => {
+      if (state.fav && !favs.has(e.id)) return false;
       if (state.eq.size && !state.eq.has(e.equipment)) return false;
       if (state.group) {
         const ms = e.primary.concat(e.secondary);
@@ -141,6 +173,24 @@
     });
   }
   /* ---------- exercise info ---------- */
+  const isFav = id => (Store.data.favorites || []).includes(id);
+  const favBtn = id => `<button type="button" class="fav-btn ${isFav(id) ? 'on' : ''}" data-act="fav-toggle" data-id="${esc(id)}" aria-label="${isFav(id) ? 'Remove from' : 'Add to'} favorites" aria-pressed="${isFav(id)}">${icon('star')}</button>`;
+  function toggleFav(id) {
+    const f = Store.data.favorites || (Store.data.favorites = []);
+    const i = f.indexOf(id);
+    i >= 0 ? f.splice(i, 1) : f.push(id);
+    Store.save();
+    document.dispatchEvent(new CustomEvent('favorites-changed'));
+  }
+  /** Exercises used most recently, newest first. */
+  function recentExercises(limit = 8) {
+    const out = [];
+    for (const s of H.sortedSessions()) {
+      for (const it of s.items) if (!out.includes(it.exId) && H.ex(it.exId).name !== 'Unknown exercise') out.push(it.exId);
+      if (out.length >= limit) break;
+    }
+    return out.slice(0, limit);
+  }
   const infoBtn = (id, label) => `<button type="button" class="info-btn" data-act="ex-info" data-id="${esc(id)}" aria-label="About ${esc(label || H.ex(id).name)}" data-tip="Exercise info">${icon('info')}</button>`;
 
   /** Popup describing an exercise: highlighted muscle figure, description, how-to and your stats. */
@@ -187,17 +237,27 @@
       const el = m.el;
       const listEl = el.querySelector('.picker-list');
       const okBtn = el.querySelector('[data-ok]');
+      const row = e => {
+        const idx = selected.indexOf(e.id);
+        return `<div class="ex-row ${idx >= 0 ? 'sel' : ''}" data-pick="${e.id}" role="button" tabindex="0" aria-pressed="${idx >= 0}">
+          <span class="ex-check">${idx >= 0 ? (multi ? idx + 1 : icon('check')) : ''}</span>
+          ${Charts.exerciseThumb(e)}
+          <span class="ex-main"><b>${esc(e.name)}</b><span class="tags">${muscleTags(e)}</span></span>
+          ${favBtn(e.id)}${infoBtn(e.id)}
+        </div>`;
+      };
       const renderList = () => {
         const items = filterExercises(pickerState);
-        listEl.innerHTML = items.length ? items.map(e => {
-          const idx = selected.indexOf(e.id);
-          return `<div class="ex-row ${idx >= 0 ? 'sel' : ''}" data-pick="${e.id}" role="button" tabindex="0" aria-pressed="${idx >= 0}">
-            <span class="ex-check">${idx >= 0 ? (multi ? idx + 1 : icon('check')) : ''}</span>
-            ${Charts.exerciseThumb(e)}
-            <span class="ex-main"><b>${esc(e.name)}</b><span class="tags">${muscleTags(e)}</span></span>
-            ${infoBtn(e.id)}
-          </div>`;
-        }).join('') : '<div class="empty-mini">No exercises match. Try clearing a filter.</div>';
+        const plain = !pickerState.q.trim() && !pickerState.eq.size && !pickerState.group && !pickerState.fav;
+        let html = '';
+        if (plain) {
+          const favs = (Store.data.favorites || []).map(H.ex).filter(e => e.name !== 'Unknown exercise');
+          const recents = recentExercises().map(H.ex);
+          if (favs.length) html += `<div class="list-head">${icon('star')} Favorites</div>` + favs.map(row).join('');
+          if (recents.length) html += `<div class="list-head">${icon('history')} Recent</div>` + recents.map(row).join('');
+          if (html) html += '<div class="list-head">All exercises</div>';
+        }
+        listEl.innerHTML = items.length ? html + items.map(row).join('') : '<div class="empty-mini">No exercises match. Try clearing a filter.</div>';
         okBtn.disabled = !selected.length;
         okBtn.textContent = selected.length ? `Add ${selected.length}` : 'Add';
       };
@@ -214,7 +274,8 @@
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-pick]')) { e.preventDefault(); e.target.click(); }
       });
       el.addEventListener('click', e => {
-        if (e.target.closest('[data-act=ex-info]')) return; // handled globally; don't toggle selection
+        if (e.target.closest('[data-act=ex-info],[data-act=fav-toggle]')) return; // handled globally; don't toggle selection
+        if (e.target.closest('[data-pk-fav]')) { pickerState.fav = !pickerState.fav; renderFilters(); renderList(); return; }
         const chip = e.target.closest('[data-pk-eq]');
         if (chip) {
           const v = chip.getAttribute('data-pk-eq');
@@ -235,6 +296,10 @@
           customExerciseForm().then(id => { if (id) { selected.push(id); pickerState.q = ''; renderFilters(); renderList(); } });
         }
       });
+      const onFav = () => renderList();
+      document.addEventListener('favorites-changed', onFav);
+      const obs = new MutationObserver(() => { if (!document.body.contains(el)) { document.removeEventListener('favorites-changed', onFav); obs.disconnect(); } });
+      obs.observe(document.getElementById('modal-root'), { childList: true });
       bindFilters();
       renderList();
     });
@@ -250,7 +315,10 @@
         title: existing ? 'Edit exercise' : 'New custom exercise', wide: true,
         body: `<form class="stack">
           <label class="field"><span>Name</span><input name="name" value="${esc(e.name)}" required autofocus placeholder="e.g. Cable Y-Raise (Cable)"></label>
-          <label class="field"><span>Equipment</span><select name="equipment">${Object.values(ExerciseDB.EQUIPMENT).map(q => `<option ${q === e.equipment ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
+          <div class="row gap wrap">
+            <label class="field grow"><span>Equipment</span><select name="equipment">${Object.values(ExerciseDB.EQUIPMENT).map(q => `<option ${q === e.equipment ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
+            <label class="field grow"><span>Logged as</span><select name="type">${Object.entries(H.TYPE_LABEL).map(([k, v]) => `<option value="${k}" ${H.exType(e) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+          </div>
           <div class="field"><span>Primary muscles</span>${muscleChecks('primary', e.primary)}</div>
           <div class="field"><span>Secondary muscles</span>${muscleChecks('secondary', e.secondary)}</div>
           <label class="field"><span>Description / how-to (optional)</span><textarea name="description" rows="3" placeholder="Setup, cues, machine settings…">${esc(e.description || '')}</textarea></label>
@@ -268,11 +336,11 @@
         const list = Store.data.customExercises;
         let id;
         if (existing) {
-          Object.assign(existing, { name, primary, secondary, equipment: f.equipment.value, description: f.description.value.trim() });
+          Object.assign(existing, { name, primary, secondary, equipment: f.equipment.value, type: f.type.value, description: f.description.value.trim() });
           id = existing.id;
         } else {
           id = 'custom-' + H.uid();
-          list.push({ id, name, primary, secondary, equipment: f.equipment.value, description: f.description.value.trim(), custom: true });
+          list.push({ id, name, primary, secondary, equipment: f.equipment.value, type: f.type.value, description: f.description.value.trim(), custom: true });
         }
         Store.save();
         H.rebuildExIndex();
@@ -280,6 +348,62 @@
         toast('Exercise saved');
       };
     });
+  }
+
+  /* ---------- plate calculator ---------- */
+  const PLATE_SETS = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
+  const PLATE_COLORS = { 25: '#d9443a', 20: '#3a7bd5', 15: '#e2b31f', 10: '#2fa45b', 5: '#e8e8e8', 2.5: '#3c3c3c', 1.25: '#b9bcc0', 45: '#3a7bd5', 35: '#e2b31f' };
+  const barWeight = () => H.num(Store.data.settings.barWeight) || (Store.data.settings.unit === 'lb' ? 45 : 20);
+  /** Plates per side for a barbell total. Returns {bar, perSide:[...], leftover}. */
+  function plates(total) {
+    const bar = barWeight();
+    let side = (H.num(total) - bar) / 2;
+    const out = [];
+    if (!(side > 0)) return { bar, perSide: out, leftover: side < 0 ? side * 2 : 0 };
+    for (const p of PLATE_SETS[Store.data.settings.unit] || PLATE_SETS.kg) {
+      while (side >= p - 1e-9) { out.push(p); side -= p; }
+    }
+    return { bar, perSide: out, leftover: Math.round(side * 2 * 100) / 100 };
+  }
+  function plateSvg(perSide) {
+    const max = Math.max(...(PLATE_SETS[Store.data.settings.unit] || PLATE_SETS.kg));
+    let x = 150;
+    const rects = perSide.map(p => {
+      const h = 30 + (p / max) * 90, w = p >= 10 ? 16 : 11;
+      const r = `<rect x="${x}" y="${80 - h / 2}" width="${w}" height="${h}" rx="3" fill="${PLATE_COLORS[p] || '#888'}" stroke="rgba(0,0,0,.35)"/>`;
+      x += w + 3;
+      return r;
+    }).join('');
+    return `<svg viewBox="0 0 360 160" class="plate-svg" role="img" aria-label="Plates on one side">
+      <rect x="10" y="74" width="140" height="12" rx="3" fill="var(--baseline)"/><rect x="138" y="64" width="12" height="32" rx="2" fill="var(--muted)"/>
+      <rect x="150" y="76" width="200" height="8" rx="3" fill="var(--baseline)"/>${rects}</svg>`;
+  }
+  function plateModal(initial, onUse) {
+    const u = Store.data.settings.unit;
+    let total = H.num(initial) || barWeight();
+    const m = modal({
+      title: 'Plate calculator',
+      body: `<div class="plate-calc">
+        <div class="row gap-s center"><button class="btn" data-pc="-1">−</button><input class="pc-total" inputmode="decimal" value="${total}"><span class="muted">${u}</span><button class="btn" data-pc="1">+</button></div>
+        <div data-pc-out></div>
+        <p class="muted small">Bar ${barWeight()} ${u} (change in Settings). Plates are per side.</p>
+      </div>`,
+      footer: onUse ? `<button class="btn ghost" data-modal-close>Close</button><button class="btn primary" data-pc-use>Use this weight</button>` : '',
+    });
+    const inp = m.el.querySelector('.pc-total');
+    const draw = () => {
+      const r = plates(total);
+      m.el.querySelector('[data-pc-out]').innerHTML = `${plateSvg(r.perSide)}
+        <div class="plate-list">${r.perSide.length ? r.perSide.map(p => `<span class="plate-chip" style="--pc:${PLATE_COLORS[p] || '#888'}">${H.fmtNum(p, 2)}</span>`).join('') : '<span class="muted">Just the bar</span>'}</div>
+        ${r.leftover ? `<p class="small warn-text">${r.leftover > 0 ? `${H.fmtNum(r.leftover, 2)} ${u} can't be made with standard plates` : `Less than the bar (${r.bar} ${u})`}</p>` : ''}`;
+    };
+    m.el.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-pc]');
+      if (b) { const inc = H.num(Store.data.settings.increment) || (u === 'lb' ? 5 : 2.5); total = Math.max(0, total + (+b.dataset.pc) * inc); inp.value = total; draw(); }
+      if (ev.target.closest('[data-pc-use]')) { onUse(String(total)); m.close(); }
+    });
+    inp.addEventListener('input', () => { total = H.num(inp.value) || 0; draw(); });
+    draw();
   }
 
   /* ---------- sound ---------- */
@@ -422,5 +546,5 @@
     });
   }
 
-  window.UI = { infoBtn, exerciseInfo, icon, toast, modal, closeModal: close, confirm, prompt, pickExercises, customExerciseForm, filterExercises, exerciseFilterBar, muscleTags, Timer, timerModal, beep };
+  window.UI = { infoBtn, favBtn, toggleFav, recentExercises, haptic, plates, plateModal, barWeight, exerciseInfo, icon, toast, modal, closeModal: close, confirm, prompt, pickExercises, customExerciseForm, filterExercises, exerciseFilterBar, muscleTags, Timer, timerModal, beep };
 })();

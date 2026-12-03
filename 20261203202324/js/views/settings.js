@@ -21,6 +21,18 @@ window.Views = window.Views || {};
             <p class="muted small">Changing units relabels values; it doesn’t convert numbers you already logged.</p>
           </div>
           <div class="card stack">
+            <h2>Training</h2>
+            <div class="setting"><div><b>Progression suggestions</b><small>Suggest the next weight or reps from your last session</small></div>${seg('progression', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>Weight step</b><small>For suggestions, warm-ups and the ± buttons</small></div>
+              <input class="num-input" inputmode="decimal" data-ch="set-num" data-k="increment" value="${H.esc(s.increment || '')}" placeholder="${s.unit === 'lb' ? '5' : '2.5'}"></div>
+            <div class="setting"><div><b>Bar weight</b><small>Used by the plate calculator</small></div>
+              <input class="num-input" inputmode="decimal" data-ch="set-num" data-k="barWeight" value="${H.esc(s.barWeight || '')}" placeholder="${s.unit === 'lb' ? '45' : '20'}"></div>
+            <div class="setting"><div><b>Weekly sets per muscle</b><small>Target range shown in Statistics</small></div>
+              <span class="row gap-s"><input class="num-input" inputmode="numeric" data-ch="set-num" data-k="volMin" value="${s.volMin}">–<input class="num-input" inputmode="numeric" data-ch="set-num" data-k="volMax" value="${s.volMax}"></span></div>
+            <div class="setting"><div><b>Vibration</b><small>On set complete, PRs and timer end</small></div>${seg('haptics', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="row gap-s wrap"><button class="btn ghost" data-act="open-plates">${UI.icon('plates')} Plate calculator</button></div>
+          </div>
+          <div class="card stack">
             <h2>Your data</h2>
             <p class="muted">${Store.desktop ? (Store.desktop.platform === 'android' ? 'Everything is saved on this phone' : 'Everything is saved to a file on this computer') : 'Everything is stored locally in this browser'} (${d.workouts.length} workouts, ${d.sessions.length} logged sessions, ${d.measurements.length} measurements, ${d.customExercises.length} custom exercises). Export a backup regularly.</p>
             ${Store.desktop ? `<p class="small"><span class="muted">Data file:</span> <code class="path">${H.esc(Store.desktop.dataPath)}</code></p>` : ''}
@@ -49,6 +61,7 @@ window.Views = window.Views || {};
   };
 
   App.on({
+    'open-plates': () => UI.plateModal(''),
     'ota-check': async el => {
       el.disabled = true; el.textContent = 'Checking…';
       const st = await OTA.check({ force: true });
@@ -98,6 +111,7 @@ window.Views = window.Views || {};
     },
   });
   App.onChange({
+    'set-num': el => { Store.data.settings[el.dataset.k] = el.value.trim(); Store.save(); UI.toast('Saved'); },
     'set-rest': el => { Store.data.settings.defaultRest = +el.value; Store.save(); },
     import: el => {
       const file = el.files[0];

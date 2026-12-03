@@ -220,18 +220,18 @@ window.Views = window.Views || {};
 
   function tplItem(it, i, info, n) {
     const labels = ItemOps.setLabels(it.sets);
-    const u = Store.data.settings.unit;
+    const F = H.typeFields(H.exType(H.ex(it.exId)));
+    const phB = F.b === 'reps' ? '8-12' : '0:30';
     return `<div class="card item-card ${info ? 'in-ss' : ''} ${info && info.pos === 1 ? 'ss-first' : ''} ${info && info.last ? 'ss-last' : ''}">
       ${ItemOps.itemHeader('tpl', it, i, info, n, `<button class="icon-btn" data-act="item-replace" data-ctx="tpl" data-i="${i}" aria-label="Replace" data-tip="Replace exercise">${icon('edit')}</button>`)}
       ${ItemOps.itemOptions('tpl', it, i, info, n)}
       <div class="sets tpl-sets">
-        <div class="set-row set-head"><span>Set</span><span>Type</span><span>Reps</span><span>${u}</span><span>RIR</span><span></span></div>
+        <div class="set-row set-head"><span>Set</span><span>Type</span><span>${F.bLabel}</span><span>${F.aLabel}</span><span></span></div>
         ${it.sets.map((s, j) => `<div class="set-row t-${s.type}">
           <span><button class="set-badge t-${s.type}" data-act="set-type" data-ctx="tpl" data-i="${i}" data-j="${j}" data-tip="Tap to change type">${labels[j]}</button></span>
           <span><select data-ch="set-type-select" data-ctx="tpl" data-i="${i}" data-j="${j}" aria-label="Set type">${Object.entries(SET_TYPES).map(([k, v]) => `<option value="${k}" ${s.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></span>
-          <span><input inputmode="text" placeholder="8-12" value="${esc(s.reps)}" data-in="tpl-set" data-f="reps" data-i="${i}" data-j="${j}" aria-label="Target reps"></span>
-          <span><input inputmode="decimal" placeholder="–" value="${esc(s.weight)}" data-in="tpl-set" data-f="weight" data-i="${i}" data-j="${j}" aria-label="Target weight"></span>
-          <span><input inputmode="numeric" placeholder="–" value="${esc(s.rir)}" data-in="tpl-set" data-f="rir" data-i="${i}" data-j="${j}" aria-label="Target RIR"></span>
+          <span><input inputmode="text" placeholder="${phB}" value="${esc(s[F.b] || '')}" data-in="tpl-set" data-f="${F.b}" data-i="${i}" data-j="${j}" aria-label="Target ${F.bLabel}"></span>
+          <span><input inputmode="decimal" placeholder="–" value="${esc(s[F.a] || '')}" data-in="tpl-set" data-f="${F.a}" data-i="${i}" data-j="${j}" aria-label="Target ${F.aLabel}"></span>
           <span><button class="icon-btn sm" data-act="set-remove" data-ctx="tpl" data-i="${i}" data-j="${j}" aria-label="Remove set">${icon('x')}</button></span>
         </div>`).join('')}
       </div>
@@ -246,7 +246,11 @@ window.Views = window.Views || {};
   ItemOps.ctx.tpl = {
     get: () => draft,
     save: () => { dirty = true; },
-    makeItem: exId => ({ uid: H.uid(), exId, group: null, rest: Store.data.settings.defaultRest, note: '', sets: [0, 1, 2].map(() => ({ type: 'N', reps: '8-12', weight: '', rir: '2' })) }),
+    makeItem: exId => {
+      const t = H.exType(H.ex(exId));
+      const set = t === 'dur' ? { type: 'N', time: '0:30', weight: '', rir: '' } : t === 'dist' ? { type: 'N', dist: '', time: '', rir: '' } : { type: 'N', reps: '8-12', weight: '', rir: '2' };
+      return { uid: H.uid(), exId, group: null, rest: Store.data.settings.defaultRest, note: '', sets: [0, 1, 2].slice(0, t === 'dist' ? 1 : 3).map(() => ({ ...set })) };
+    },
     makeSet: (it, type) => {
       const last = it.sets.filter(s => s.type !== 'W').slice(-1)[0];
       if (type === 'D') return { type: 'D', reps: last ? last.reps : '', weight: '', rir: '0' };

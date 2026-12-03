@@ -5,6 +5,7 @@
   const NAV = [
     { route: '', label: 'Dashboard', icon: 'home', tab: true },
     { route: 'workouts', label: 'Workouts', icon: 'dumbbell', tab: true },
+    { route: 'programs', label: 'Programs', icon: 'calendar' },
     { route: 'history', label: 'History', icon: 'history' },
     { route: 'stats', label: 'Statistics', icon: 'chart', tab: true },
     { route: 'report', label: 'Monthly report', icon: 'report' },
@@ -15,10 +16,10 @@
 
   // Phone: three tabs; every other page lives under one of them, reached through a sub-menu at the top.
   const GROUPS = {
-    workouts: [['workouts', 'Routines'], ['history', 'History'], ['exercises', 'Exercises']],
+    workouts: [['workouts', 'Routines'], ['programs', 'Programs'], ['history', 'History'], ['exercises', 'Exercises']],
     stats: [['stats', 'Overview'], ['report', 'Monthly'], ['measurements', 'Body']],
   };
-  const TAB_OF = { '': '', settings: '', workouts: 'workouts', history: 'workouts', exercises: 'workouts', session: 'workouts', stats: 'stats', report: 'stats', measurements: 'stats' };
+  const TAB_OF = { '': '', settings: '', workouts: 'workouts', programs: 'workouts', history: 'workouts', exercises: 'workouts', session: 'workouts', summary: 'workouts', stats: 'stats', report: 'stats', measurements: 'stats' };
   const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].some(([r]) => r === name));
   function subnav(name, parts) {
     const g = groupOf(name);
@@ -86,6 +87,7 @@
   App.on({
     'open-timer': () => UI.timerModal(),
     'ex-info': el => UI.exerciseInfo(el.dataset.id),
+    'fav-toggle': el => { UI.toggleFav(el.dataset.id); const on = (Store.data.favorites || []).includes(el.dataset.id); document.querySelectorAll(`[data-act=fav-toggle][data-id="${CSS.escape(el.dataset.id)}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); UI.haptic('light'); },
     'timer-add': el => UI.Timer.add(+el.dataset.sec),
     'timer-pause': () => UI.Timer.togglePause(),
     'timer-stop': () => UI.Timer.stop(),

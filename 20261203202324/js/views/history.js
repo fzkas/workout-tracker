@@ -38,16 +38,17 @@ window.Views = window.Views || {};
       const prevBest = H.bestE1rmBefore(it.exId, s.start);
       const labels = ItemOps.setLabels(it.sets);
       let bestIdx = -1, best = 0;
-      it.sets.forEach((x, j) => { if (x.type !== 'W') { const v = H.e1rm(x.weight, x.reps); if (v > best) { best = v; bestIdx = j; } } });
+      const t = H.exType(e);
+      it.sets.forEach((x, j) => { if (x.type !== 'W') { const v = H.setE1rm(x, t); if (v > best) { best = v; bestIdx = j; } } });
       const isPR = best > 0 && best > prevBest && prevBest > 0;
       if (isPR) prs.push(e.name);
-      const vol = it.sets.reduce((a, x) => a + H.setVolume(x), 0);
+      const vol = it.sets.reduce((a, x) => a + H.setVolume(x, e), 0);
       return `<div class="card item-card ${info[i] ? 'in-ss' : ''} ${info[i] && info[i].pos === 1 ? 'ss-first' : ''} ${info[i] && info[i].last ? 'ss-last' : ''}">
         <div class="item-head"><div class="item-title">${info[i] ? `<span class="ss-badge">${info[i].letter}${info[i].pos}</span>` : ''}<button type="button" class="thumb-btn" data-act="ex-info" data-id="${esc(it.exId)}" aria-label="About ${esc(e.name)}">${Charts.exerciseThumb(e)}</button><div class="min0"><div class="name-line"><a class="item-name" href="#/exercises/${encodeURIComponent(it.exId)}">${esc(e.name)}</a>${UI.infoBtn(it.exId, e.name)}</div><div class="tags">${UI.muscleTags(e)}</div></div></div>
           <div class="muted small">${H.fmtVol(vol)}</div></div>
         ${it.note ? `<p class="muted small">${esc(it.note)}</p>` : ''}
-        <table class="tbl sets-tbl"><thead><tr><th>Set</th><th>Weight × reps</th><th>RIR</th><th>Est. 1RM</th></tr></thead><tbody>
-          ${it.sets.map((x, j) => `<tr class="t-${x.type}"><td><span class="set-badge t-${x.type} static">${labels[j]}</span></td><td>${H.num(x.weight) ? H.fmtNum(H.num(x.weight), 2) + ' ' + Store.data.settings.unit + ' × ' : ''}${esc(x.reps)}</td><td>${x.rir !== '' && x.rir != null ? esc(x.rir) : '–'}</td><td>${H.e1rm(x.weight, x.reps) ? H.fmtNum(H.e1rm(x.weight, x.reps), 1) : '–'}${j === bestIdx && isPR ? ` <span class="pr-badge">${icon('trophy')} PR</span>` : ''}</td></tr>`).join('')}
+        <table class="tbl sets-tbl"><thead><tr><th>Set</th><th>${t === 'dist' ? 'Distance · time' : t === 'dur' ? 'Time' : 'Weight × reps'}</th><th>${t === 'dur' || t === 'dist' ? '' : 'Est. 1RM'}</th></tr></thead><tbody>
+          ${it.sets.map((x, j) => `<tr class="t-${x.type}"><td><span class="set-badge t-${x.type} static">${labels[j]}</span></td><td>${esc(H.fmtSet(x, e))}</td><td>${H.setE1rm(x, t) ? H.fmtNum(H.setE1rm(x, t), 1) : ''}${x.pr || (j === bestIdx && isPR) ? ` <span class="pr-badge" ${x.pr ? `data-tip="${esc(x.pr.join(' · '))}"` : ''}>${icon('trophy')} PR</span>` : ''}</td></tr>`).join('')}
         </tbody></table>
       </div>`;
     }).join('');
