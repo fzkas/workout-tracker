@@ -7,7 +7,7 @@
   const EQUIPMENT = {
     BB: 'Barbell', DB: 'Dumbbell', CB: 'Cable', MC: 'Machine', SM: 'Smith Machine',
     KB: 'Kettlebell', BW: 'Bodyweight', RB: 'Band', EZ: 'EZ Bar', TB: 'Trap Bar',
-    PL: 'Plate', MB: 'Medicine Ball', LM: 'Landmine', SU: 'Suspension', OT: 'Other',
+    PL: 'Plate', MB: 'Medicine Ball', LM: 'Landmine', SU: 'Suspension', CM: 'Cardio', OT: 'Other',
   };
 
   const MUSCLES = {
@@ -263,6 +263,19 @@
     ['Bear Crawl', ['front_delts', 'abs'], ['quads'], 'BW'],
     ['Battle Ropes', ['front_delts'], ['abs', 'forearms'], 'OT'],
     ['Wall Ball', ['quads', 'front_delts'], ['glutes'], 'MB'],
+
+    // ---------- Cardio (logged as distance & time, jump rope as time) ----------
+    ['Running', ['quads', 'calves'], ['hamstrings', 'glutes'], 'CM'],
+    ['Treadmill Run', ['quads', 'calves'], ['hamstrings', 'glutes'], 'CM'],
+    ['Walking', ['calves', 'quads'], ['glutes'], 'CM'],
+    ['Incline Walk', ['glutes', 'calves'], ['quads', 'hamstrings'], 'CM'],
+    ['Cycling', ['quads'], ['glutes', 'calves', 'hamstrings'], 'CM'],
+    ['Stationary Bike', ['quads'], ['glutes', 'calves', 'hamstrings'], 'CM'],
+    ['Rowing Machine', ['lats', 'upper_back', 'quads'], ['biceps', 'hamstrings', 'glutes'], 'CM'],
+    ['Elliptical', ['quads', 'glutes'], ['calves', 'hamstrings'], 'CM'],
+    ['Stair Climber', ['glutes', 'quads'], ['calves'], 'CM'],
+    ['Swimming', ['lats', 'front_delts'], ['triceps', 'abs'], 'CM'],
+    ['Jump Rope', ['calves'], ['quads', 'front_delts'], 'CM'],
   ];
 
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -271,7 +284,7 @@
     const codes = eq.split(' ');
     codes.forEach(code => {
       const equipment = EQUIPMENT[code];
-      const full = codes.length > 1 || code !== 'BW' ? `${name} (${equipment})` : name;
+      const full = codes.length > 1 || (code !== 'BW' && code !== 'CM') ? `${name} (${equipment})` : name;
       list.push({ id: slug(full), name: full, base: name, primary, secondary, equipment, builtin: true });
     });
   });

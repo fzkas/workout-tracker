@@ -7,13 +7,34 @@ window.Views = window.Views || {};
   const mode = () => (App.route.name === 'history' ? 'edit' : 'live');
   const cur = () => (mode() === 'edit' ? editing : Store.data.active);
 
+  // set field -> target key used for placeholders
+  const TKEY = { weight: 'tw', reps: 'tr', time: 'tt', dist: 'td' };
+
   /* ---------- starting sessions ---------- */
-  const blankSet = (type = 'N', t = {}) => ({ uid: H.uid(), type, weight: '', reps: '', rir: '', done: false, tw: t.weight || '', tr: t.reps || '', trir: t.rir || '' });
+  const blankSet = (type = 'N', t = {}) => ({
+    uid: H.uid(), type, weight: '', reps: '', time: '', dist: '', rir: '', done: false,
+    tw: t.weight || '', tr: t.reps || '', tt: t.time || '', td: t.dist || '', trir: t.rir || '',
+  });
+
+  /** Apply a progression suggestion to an item's working-set targets (keeps explicit template weights). */
+  function applySuggestion(item, keepWeights = false) {
+    const first = item.sets.find(x => x.type !== 'W') || {};
+    const sug = H.suggestNext(item.exId, first.tr);
+    if (!sug) return item;
+    item.sug = sug.note;
+    item.sets.forEach(x => {
+      if (x.type === 'W' || x.type === 'D') return;
+      if (sug.weight != null && sug.weight !== '' && !(keepWeights && x.tw)) x.tw = sug.weight;
+      if (sug.reps) x.tr = sug.reps;
+      if (sug.time) x.tt = sug.time;
+    });
+    return item;
+  }
 
   function makeItem(exId) {
     const prev = H.lastSetsFor(exId);
-    const sets = prev ? prev.map(s => blankSet(s.type, { weight: s.weight, reps: s.reps, rir: s.rir })) : [blankSet(), blankSet(), blankSet()];
-    return { uid: H.uid(), exId, group: null, rest: Store.data.settings.defaultRest, note: '', sets };
+    const sets = prev ? prev.map(s => blankSet(s.type, s)) : [blankSet(), blankSet(), blankSet()];
+    return applySuggestion({ uid: H.uid(), exId, group: null, rest: Store.data.settings.defaultRest, note: '', sets });
   }
 
   async function begin(session) {
@@ -26,20 +47,23 @@ window.Views = window.Views || {};
     App.go('session');
   }
 
-  function fromTemplate(w) {
-    return {
-      id: H.uid(), name: w.name, workoutId: w.id, start: Date.now(), end: null, notes: '',
-      items: w.items.map(it => ({
+  function fromTemplate(w, opts = {}) {
+    const s = {
+      id: H.uid(), name: opts.name || w.name, workoutId: w.id, start: Date.now(), end: null, notes: '',
+      programId: opts.programId || null, deload: !!opts.deload,
+      items: w.items.map(it => applySuggestion({
         uid: H.uid(), exId: it.exId, group: it.group, rest: it.rest, note: it.note || '',
-        sets: it.sets.map(s => blankSet(s.type, s)),
-      })),
+        sets: it.sets.map(x => blankSet(x.type, x)),
+      }, true)),
     };
+    if (opts.deload) Views.session.deload(s);
+    return s;
   }
 
   function fromSession(s) {
     return {
       id: H.uid(), name: s.name, workoutId: s.workoutId || null, start: Date.now(), end: null, notes: '',
-      items: s.items.map(it => ({ uid: H.uid(), exId: it.exId, group: it.group, rest: it.rest, note: it.note || '', sets: it.sets.map(x => blankSet(x.type, x)) })),
+      items: s.items.map(it => applySuggestion({ uid: H.uid(), exId: it.exId, group: it.group, rest: it.rest, note: it.note || '', sets: it.sets.map(x => blankSet(x.type, x)) })),
     };
   }
 
@@ -54,49 +78,71 @@ window.Views = window.Views || {};
     return h < 5 ? 'Night Workout' : h < 12 ? 'Morning Workout' : h < 17 ? 'Afternoon Workout' : 'Evening Workout';
   }
 
-  /* ---------- rendering ---------- */
-  function prevText(prev, j) {
-    if (!prev || !prev[j]) return '–';
-    const p = prev[j];
-    const w = H.num(p.weight);
-    return `${w ? H.fmtNum(w, 2) + ' × ' : ''}${p.reps || '?'}${p.rir !== '' && p.rir != null ? ` @${p.rir}` : ''}`;
+  /* ---------- PRs ---------- */
+  /** Re-flag PRs for one exercise in the session, in the order the sets were completed. */
+  function recomputePRs(s, exId) {
+    const recs = H.exerciseRecords(exId, { excludeId: s.id });
+    const sets = [];
+    s.items.forEach(it => { if (it.exId === exId) it.sets.forEach(x => { if (x.done) sets.push(x); else delete x.pr; }); });
+    sets.sort((a, b) => (a.at || 0) - (b.at || 0));
+    const seen = [];
+    sets.forEach(x => {
+      const r = seen.length ? H.exerciseRecords(exId, { excludeId: s.id, extraSets: seen }) : recs;
+      const k = H.prKinds(x, exId, r);
+      if (k.length) x.pr = k; else delete x.pr;
+      seen.push(x);
+    });
   }
 
+  /* ---------- rendering ---------- */
+  /** Previous set matching this one: warm-ups pair with previous warm-ups, working sets with working sets. */
+  function prevFor(prev, sets, j) {
+    if (!prev || !sets[j]) return null;
+    const isW = sets[j].type === 'W';
+    const k = sets.slice(0, j).filter(x => (x.type === 'W') === isW).length;
+    return prev.filter(p => (p.type === 'W') === isW)[k] || null;
+  }
+  const prevText = (p, e) => (p ? H.fmtSet(p, e, true) + (p.rir !== '' && p.rir != null ? ` @${p.rir}` : '') : '–');
+
   function itemCard(s, it, i, info, n) {
+    const e = H.ex(it.exId), t = H.exType(e), F = H.typeFields(t);
     const labels = ItemOps.setLabels(it.sets);
     const prev = H.lastSetsFor(it.exId, s.id);
-    const u = Store.data.settings.unit;
     const done = it.sets.filter(x => x.done).length;
+    const ph = (x, f, p) => esc(x[TKEY[f]] || (p && p[f]) || (f === 'time' ? '0:00' : '0'));
+    const sugCls = x => (it.sug && x.type !== 'W' && x.type !== 'D' ? 'sug' : '');
     return `<div class="card item-card ${info ? 'in-ss' : ''} ${info && info.pos === 1 ? 'ss-first' : ''} ${info && info.last ? 'ss-last' : ''}" data-item="${i}">
       ${info && info.pos === 1 ? `<div class="ss-label">${icon('link')} Superset ${info.letter} · ${info.size} exercises, rest after the last one</div>` : ''}
       ${ItemOps.itemHeader('sess', it, i, info, n, `<span class="item-count">${done}/${it.sets.length}</span><button class="icon-btn" data-act="item-replace" data-ctx="sess" data-i="${i}" aria-label="Replace" data-tip="Replace exercise">${icon('edit')}</button>`)}
+      ${it.sug && mode() === 'live' ? `<div class="sug-line">${icon('trend')} <span>Progression: <b>${esc(it.sug)}</b> vs last time</span></div>` : ''}
       ${ItemOps.itemOptions('sess', it, i, info, n)}
       <div class="sets live-sets">
-        <div class="set-row set-head"><span>Set</span><span>Previous</span><span>${u}</span><span>Reps</span><span>RIR</span><span>${icon('check')}</span></div>
+        <div class="set-row set-head"><span>Set</span><span>Previous</span><span>${F.aLabel}</span><span>${F.bLabel}</span><span>${F.rir ? 'RIR' : ''}</span><span>${icon('check')}</span></div>
         ${it.sets.map((x, j) => {
-          const p = prev && prev[j];
-          const phW = x.tw || (p && p.weight) || '';
-          const phR = x.tr || (p && p.reps) || '';
-          return `<div class="set-row t-${x.type} ${x.done ? 'done' : ''}">
+          const p = prevFor(prev, it.sets, j);
+          return `<div class="set-row t-${x.type} ${x.done ? 'done' : ''} ${x.pr ? 'is-pr' : ''}" data-i="${i}" data-j="${j}">
             <span><button class="set-badge t-${x.type}" data-act="set-type" data-ctx="sess" data-i="${i}" data-j="${j}" data-tip="${ItemOps.SET_TYPES[x.type]} — tap to change">${labels[j]}</button></span>
-            <span class="prev" data-act="set-copy-prev" data-i="${i}" data-j="${j}" data-tip="Tap to copy">${prevText(prev, j)}</span>
-            <span><input inputmode="decimal" placeholder="${esc(phW || '0')}" value="${esc(x.weight)}" data-in="sess-set" data-f="weight" data-i="${i}" data-j="${j}" aria-label="Weight"></span>
-            <span><input inputmode="numeric" placeholder="${esc(phR || '0')}" value="${esc(x.reps)}" data-in="sess-set" data-f="reps" data-i="${i}" data-j="${j}" aria-label="Reps"></span>
-            <span><select data-ch="sess-rir" data-i="${i}" data-j="${j}" aria-label="Reps in reserve" class="${x.rir === '' ? 'empty' : ''}">
+            <span class="prev" data-act="set-copy-prev" data-i="${i}" data-j="${j}" data-tip="Tap to copy">${x.pr ? `<span class="pr-mark" data-tip="${esc(x.pr.join(' · '))}">${icon('trophy')}</span>` : ''}${esc(prevText(p, e))}</span>
+            <span><input class="${sugCls(x)}" inputmode="decimal" placeholder="${ph(x, F.a, p)}" value="${esc(x[F.a])}" data-in="sess-set" data-f="${F.a}" data-i="${i}" data-j="${j}" aria-label="${F.aLabel}"></span>
+            <span><input class="${sugCls(x)}" inputmode="${F.b === 'time' ? 'text' : 'numeric'}" placeholder="${ph(x, F.b, p)}" value="${esc(x[F.b])}" data-in="sess-set" data-f="${F.b}" data-i="${i}" data-j="${j}" aria-label="${F.bLabel}"></span>
+            <span>${F.rir ? `<select data-ch="sess-rir" data-i="${i}" data-j="${j}" aria-label="Reps in reserve" class="${x.rir === '' ? 'empty' : ''}">
               <option value="">${x.trir !== '' && x.trir != null ? esc(x.trir) : '–'}</option>${[0, 1, 2, 3, 4, 5].map(r => `<option value="${r}" ${String(x.rir) === String(r) ? 'selected' : ''}>${r}${r === 5 ? '+' : ''}</option>`).join('')}
-            </select></span>
+            </select>` : ''}</span>
             <span><button class="done-btn ${x.done ? 'on' : ''}" data-act="set-done" data-i="${i}" data-j="${j}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${icon('check')}</button></span>
           </div>`;
         }).join('')}
       </div>
       <div class="row gap-s wrap">
-        <button class="btn sm ghost" data-act="set-add" data-ctx="sess" data-i="${i}">${icon('plus')} Add set</button>
+        <button class="btn sm ghost" data-act="set-add" data-ctx="sess" data-i="${i}">${icon('plus')} Set</button>
         <button class="btn sm ghost" data-act="set-add" data-type="D" data-ctx="sess" data-i="${i}">${icon('plus')} Drop set</button>
-        <button class="btn sm ghost" data-act="set-add" data-type="W" data-ctx="sess" data-i="${i}">${icon('plus')} Warm-up</button>
-        ${it.sets.length ? `<button class="btn sm ghost" data-act="set-remove" data-ctx="sess" data-i="${i}" data-j="${it.sets.length - 1}">${icon('x')} Remove last</button>` : ''}
+        ${t === 'wr' || t === 'bw' ? `<button class="btn sm ghost" data-act="warmups" data-i="${i}">${icon('flame')} Warm-ups</button>` : ''}
+        ${isBarbell(e) ? `<button class="btn sm ghost" data-act="plates-item" data-i="${i}">${icon('plates')} Plates</button>` : ''}
       </div>
+      <p class="swipe-hint muted small">Swipe a set left to delete it</p>
     </div>`;
   }
+
+  const isBarbell = e => ['Barbell', 'EZ Bar', 'Trap Bar', 'Smith Machine'].includes(e.equipment) && H.exType(e) === 'wr';
 
   function header(s) {
     const st = H.sessionStats(s);
@@ -112,6 +158,7 @@ window.Views = window.Views || {};
         <label class="field"><span>Duration (min)</span><input type="number" min="1" data-ch="edit-dur" value="${Math.round((s.end - s.start) / 60000)}" inputmode="numeric"></label>
       </div>`;
     }
+    const prs = s.items.reduce((a, it) => a + it.sets.filter(x => x.pr).length, 0);
     return `<div class="session-bar">
       <div class="sb-main">
         <input class="sb-name" data-in="sess-name" value="${esc(s.name)}" aria-label="Workout name">
@@ -119,7 +166,9 @@ window.Views = window.Views || {};
           <span><small>Duration</small><b data-clock-since="${s.start}">${H.fmtDur(st.duration)}</b></span>
           <span><small>Volume</small><b data-live="volume">${H.fmtVol(st.volume)}</b></span>
           <span><small>Sets</small><b data-live="sets">${st.sets}</b></span>
+          ${prs ? `<span><small>PRs</small><b class="pr-count">${icon('trophy')} ${prs}</b></span>` : ''}
         </div>
+        ${s.deload ? '<span class="tag">Deload week · lighter on purpose</span>' : ''}
       </div>
       <div class="sb-actions">
         <button class="icon-btn" data-act="open-timer" aria-label="Timer" data-tip="Timer & stopwatch">${icon('timer')}</button>
@@ -145,7 +194,7 @@ window.Views = window.Views || {};
       ${mode() === 'live' ? `<div class="row gap-s center mt mb-xl"><button class="btn danger" data-act="sess-discard">Discard workout</button><button class="btn primary" data-act="sess-finish">${icon('check')} Finish workout</button></div>` : ''}`;
   }
 
-  Views.session = { title: 'Workout', render: renderSession };
+  Views.session = { title: 'Workout', render: renderSession, mount: () => bindSwipe() };
   Views.session.renderEdit = id => {
     if (!editing || editing.id !== id) {
       const s = Store.data.sessions.find(x => x.id === id);
@@ -153,6 +202,20 @@ window.Views = window.Views || {};
       editing = H.clone(s);
     }
     return renderSession();
+  };
+  Views.session.fromTemplate = fromTemplate;
+  Views.session.begin = begin;
+  /** Deload: about half the working sets, ~90 % of the suggested weight. */
+  Views.session.deload = s => {
+    s.items.forEach(it => {
+      const work = it.sets.filter(x => x.type !== 'W');
+      const keep = Math.max(1, Math.ceil(work.length / 2));
+      let k = 0;
+      it.sets = it.sets.filter(x => x.type === 'W' || k++ < keep);
+      it.sets.forEach(x => { const w = H.num(x.tw); if (w) x.tw = String(Math.round(w * 0.9 / 2.5) * 2.5); });
+      it.sug = 'deload';
+    });
+    return s;
   };
 
   ItemOps.ctx.sess = {
@@ -166,7 +229,7 @@ window.Views = window.Views || {};
         return blankSet('D', { weight: w ? String(Math.round(w * 0.8 * 2) / 2) : '', reps: last ? (last.reps || last.tr) : '' });
       }
       if (type === 'W') return blankSet('W');
-      return blankSet(type, last ? { weight: last.weight || last.tw, reps: last.reps || last.tr, rir: last.rir || last.trir } : {});
+      return blankSet(type, last ? { weight: last.weight || last.tw, reps: last.reps || last.tr, time: last.time || last.tt, dist: last.dist || last.td, rir: last.rir || last.trir } : {});
     },
   };
 
@@ -202,15 +265,46 @@ window.Views = window.Views || {};
     'edit-dur': el => { editing.end = editing.start + Math.max(1, +el.value) * 60000; },
   });
 
+  /** Mark a set done (filling empty fields from targets/previous). Returns false if it can't be completed. */
+  function completeSet(s, i, j) {
+    const it = s.items[i];
+    const x = it.sets[j];
+    const e = H.ex(it.exId), t = H.exType(e), F = H.typeFields(t);
+    const p = prevFor(H.lastSetsFor(it.exId, s.id), it.sets, j);
+    [F.a, F.b].forEach(f => {
+      if (x[f] !== '' && x[f] != null) return;
+      let v = x[TKEY[f]] || (p && p[f]) || '';
+      if (f === 'reps') v = String(v).split('-').pop();
+      if (v !== '' && v !== '0') x[f] = String(v);
+    });
+    if (!H.setFilled(x, t)) return false;
+    x.done = true;
+    x.at = Date.now();
+    recomputePRs(s, it.exId);
+    UI.haptic('light');
+    if (x.pr && mode() === 'live') {
+      UI.haptic('success');
+      UI.toast(`🏆 New PR · ${e.name} — ${x.pr.join(', ')}`, { duration: 3500 });
+    }
+    if (mode() === 'live') maybeRest(s, i, j);
+    return true;
+  }
+  Views.session.completeSet = completeSet;
+
+  /** Next set that isn't done yet: {i, j} or null. */
+  Views.session.nextSet = s => {
+    for (let i = 0; i < s.items.length; i++) for (let j = 0; j < s.items[i].sets.length; j++) if (!s.items[i].sets[j].done) return { i, j };
+    return null;
+  };
+
   App.on({
     'set-copy-prev': el => {
       const s = cur();
       const it = s.items[+el.dataset.i];
-      const prev = H.lastSetsFor(it.exId, s.id);
-      const p = prev && prev[+el.dataset.j];
+      const p = prevFor(H.lastSetsFor(it.exId, s.id), it.sets, +el.dataset.j);
       if (!p) return;
       const x = it.sets[+el.dataset.j];
-      x.weight = p.weight; x.reps = p.reps;
+      ['weight', 'reps', 'time', 'dist'].forEach(f => { if (p[f] != null) x[f] = p[f]; });
       ItemOps.ctx.sess.save(); App.refresh();
     },
     'set-done': el => {
@@ -219,20 +313,52 @@ window.Views = window.Views || {};
       const it = s.items[i];
       const x = it.sets[j];
       if (!x.done) {
-        // fill empty fields from the placeholders (target / previous)
-        const row = el.closest('.set-row');
-        const wIn = row.querySelector('[data-f=weight]'), rIn = row.querySelector('[data-f=reps]');
-        if (x.weight === '' && wIn.placeholder && wIn.placeholder !== '0') x.weight = wIn.placeholder;
-        if (x.reps === '' && rIn.placeholder && rIn.placeholder !== '0') x.reps = String(rIn.placeholder).split('-').pop();
-        if (x.reps === '') { UI.toast('Enter reps first'); rIn.focus(); return; }
-        x.done = true;
-        x.at = Date.now();
-        if (mode() === 'live') maybeRest(s, i, j);
+        if (!completeSet(s, i, j)) {
+          const F = H.typeFields(H.exType(H.ex(it.exId)));
+          UI.toast(`Enter ${F.bLabel.toLowerCase()} first`);
+          const row = el.closest('.set-row');
+          const inp = row && row.querySelector(`[data-f=${F.b}]`);
+          if (inp) inp.focus();
+          return;
+        }
       } else {
         x.done = false;
+        recomputePRs(s, it.exId);
       }
       ItemOps.ctx.sess.save();
       App.refresh();
+      document.dispatchEvent(new CustomEvent('session-changed'));
+    },
+    'warmups': el => {
+      const s = cur();
+      const it = s.items[+el.dataset.i];
+      const e = H.ex(it.exId);
+      const first = it.sets.find(x => x.type !== 'W') || {};
+      const work = H.num(first.weight || first.tw);
+      const inc = H.num(Store.data.settings.increment) || (Store.data.settings.unit === 'lb' ? 5 : 2.5);
+      const round = v => Math.round(v / inc) * inc;
+      it.sets = it.sets.filter(x => x.type !== 'W' || x.done);
+      const ws = [];
+      if (!work) ws.push(blankSet('W', { reps: '10' }));
+      else {
+        const bar = isBarbell(e) ? UI.barWeight() : 0;
+        if (bar && work > bar * 1.5) ws.push(blankSet('W', { weight: String(bar), reps: '10' }));
+        [[0.4, 8], [0.6, 5], [0.8, 3]].forEach(([pct, reps]) => {
+          const w = round(work * pct);
+          if (w > (bar || 0) && w < work && !ws.some(x => x.tw === String(w))) ws.push(blankSet('W', { weight: String(w), reps: String(reps) }));
+        });
+      }
+      it.sets = ws.concat(it.sets);
+      ItemOps.ctx.sess.save(); App.refresh();
+      UI.toast(work ? `Added ${ws.length} warm-up set${ws.length === 1 ? '' : 's'} up to ${H.fmtNum(work, 2)} ${Store.data.settings.unit}` : 'Added a warm-up set — enter your working weight for smart warm-ups');
+    },
+    'plates-item': el => {
+      const s = cur();
+      const it = s.items[+el.dataset.i];
+      const x = it.sets.find(y => !y.done && y.type !== 'W') || it.sets[0];
+      UI.plateModal(x ? (x.weight || x.tw) : '', v => {
+        if (x) { x.weight = v; ItemOps.ctx.sess.save(); App.refresh(); }
+      });
     },
     'sess-finish': async () => {
       const s = Store.data.active;
@@ -252,8 +378,8 @@ window.Views = window.Views || {};
       Store.data.active = null;
       Store.save();
       UI.Timer.stop();
-      UI.toast('Workout saved — nice work!');
-      App.go('history/' + done.id);
+      document.dispatchEvent(new CustomEvent('workout-finished', { detail: done }));
+      App.go('summary/' + done.id);
     },
     'sess-discard': async () => {
       if (await UI.confirm('Discard this workout? Logged sets will be lost.', { ok: 'Discard', danger: true })) discard();
@@ -275,6 +401,7 @@ window.Views = window.Views || {};
     Store.data.active = null;
     Store.save();
     UI.Timer.stop();
+    document.dispatchEvent(new CustomEvent('session-changed'));
     App.go('');
   }
 
@@ -287,6 +414,117 @@ window.Views = window.Views || {};
     if (info && !info.last) return; // go straight to the next exercise of the superset
     if (it.rest > 0) UI.Timer.start(+it.rest, `Rest · ${H.ex(it.exId).name}`);
   }
+
+  /* ---------- swipe a set row left to delete (with undo) ---------- */
+  function bindSwipe() {
+    document.querySelectorAll('.live-sets .set-row:not(.set-head)').forEach(row => {
+      let x0 = null, y0 = 0, dx = 0, active = false;
+      row.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse') return; // touch only
+        x0 = e.clientX; y0 = e.clientY; dx = 0; active = false;
+      });
+      row.addEventListener('pointermove', e => {
+        if (x0 == null) return;
+        const mx = e.clientX - x0, my = e.clientY - y0;
+        if (!active && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.5) { active = true; row.classList.add('swiping'); }
+        if (!active) return;
+        dx = Math.min(0, mx);
+        row.style.transform = `translateX(${dx}px)`;
+        row.classList.toggle('swipe-armed', dx < -90);
+      });
+      const end = () => {
+        if (x0 == null) return;
+        x0 = null;
+        row.classList.remove('swiping');
+        if (active && dx < -90) { deleteSet(+row.dataset.i, +row.dataset.j); return; }
+        row.style.transform = '';
+        row.classList.remove('swipe-armed');
+      };
+      row.addEventListener('pointerup', end);
+      row.addEventListener('pointercancel', end);
+    });
+  }
+  function deleteSet(i, j) {
+    const s = cur();
+    const it = s.items[i];
+    const [removed] = it.sets.splice(j, 1);
+    recomputePRs(s, it.exId);
+    ItemOps.ctx.sess.save(); App.refresh();
+    UI.haptic('light');
+    UI.toast('Set deleted', {
+      action: 'Undo',
+      onAction: () => { const c = cur(); if (!c || !c.items[i]) return; c.items[i].sets.splice(j, 0, removed); recomputePRs(c, c.items[i].exId); ItemOps.ctx.sess.save(); App.refresh(); },
+    });
+  }
+
+  /* ---------- keyboard bar: ± steppers, plates, next, done ---------- */
+  const bar = document.createElement('div');
+  bar.id = 'keybar';
+  bar.hidden = true;
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(bar));
+  let focused = null;
+  const stepFor = f => (f === 'weight' ? H.num(Store.data.settings.increment) || (Store.data.settings.unit === 'lb' ? 5 : 2.5) : f === 'reps' ? 1 : f === 'time' ? 5 : 0.5);
+  function placeBar() {
+    const vv = window.visualViewport;
+    const off = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    bar.style.bottom = off + 'px';
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', placeBar); visualViewport.addEventListener('scroll', placeBar); }
+  document.addEventListener('focusin', e => {
+    const inp = e.target.closest && e.target.closest('[data-in=sess-set]');
+    if (!inp) return;
+    focused = inp;
+    const s = cur(); if (!s) return;
+    const it = s.items[+inp.dataset.i];
+    const f = inp.dataset.f, ex = H.ex(it.exId);
+    const st = stepFor(f);
+    const lbl = f === 'time' ? `${st}s` : H.fmtNum(st, 2);
+    bar.innerHTML = `<div class="kb-inner">
+      <span class="kb-label">${esc(ex.name)} · Set ${ItemOps.setLabels(it.sets)[+inp.dataset.j]}</span>
+      <button data-kb="-1">−${lbl}</button><button data-kb="1">+${lbl}</button>
+      ${f === 'weight' && isBarbell(ex) ? `<button data-kb="plates" aria-label="Plate calculator">${icon('plates')}</button>` : ''}
+      <button data-kb="next">Next</button>
+      <button data-kb="done" class="kb-done" aria-label="Complete set">${icon('check')}</button>
+    </div>`;
+    bar.hidden = false;
+    document.body.classList.add('kb-open');
+    placeBar();
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-in=sess-set]')) return;
+      bar.hidden = true; focused = null;
+      document.body.classList.remove('kb-open');
+    }, 120);
+  });
+  // pointerdown + preventDefault keeps the input focused (keyboard stays open)
+  bar.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-kb]');
+    if (!b || !focused) return;
+    e.preventDefault();
+    const inp = focused, k = b.dataset.kb;
+    if (k === '-1' || k === '1') {
+      const f = inp.dataset.f, st = stepFor(f);
+      let v;
+      if (f === 'time') v = H.fmtClock(Math.max(0, (H.parseTime(inp.value || inp.placeholder) || 0) + st * +k));
+      else v = String(Math.max(0, Math.round(((H.num(inp.value || inp.placeholder) || 0) + st * +k) * 100) / 100));
+      inp.value = v;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      UI.haptic('light');
+    } else if (k === 'next') {
+      const all = [...document.querySelectorAll('[data-in=sess-set]')];
+      const n = all[all.indexOf(inp) + 1];
+      if (n) { n.focus(); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else inp.blur();
+    } else if (k === 'plates') {
+      const x = cur().items[+inp.dataset.i].sets[+inp.dataset.j];
+      inp.blur();
+      UI.plateModal(inp.value || inp.placeholder, v => { x.weight = v; ItemOps.ctx.sess.save(); App.refresh(); });
+    } else if (k === 'done') {
+      const btn = document.querySelector(`[data-act=set-done][data-i="${inp.dataset.i}"][data-j="${inp.dataset.j}"]`);
+      inp.blur();
+      if (btn && !btn.classList.contains('on')) btn.click();
+    }
+  });
 
   window.addEventListener('hashchange', () => { if (!/^#\/history\/[^/]+\/edit/.test(location.hash)) editing = null; });
 })();
