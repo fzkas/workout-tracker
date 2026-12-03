@@ -22,7 +22,7 @@ window.Views = window.Views || {};
           </div>
           <div class="card stack">
             <h2>Training</h2>
-            <div class="setting"><div><b>Progression suggestions</b><small>Suggest next weight/reps from your last session and RIR</small></div>${seg('progression', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>Progression suggestions</b><small>Suggest the next weight or reps from your last session</small></div>${seg('progression', [['true', 'On'], ['false', 'Off']])}</div>
             <div class="setting"><div><b>Weight step</b><small>For suggestions, warm-ups and the ± buttons</small></div>
               <input class="num-input" inputmode="decimal" data-ch="set-num" data-k="increment" value="${H.esc(s.increment || '')}" placeholder="${s.unit === 'lb' ? '5' : '2.5'}"></div>
             <div class="setting"><div><b>Bar weight</b><small>Used by the plate calculator</small></div>

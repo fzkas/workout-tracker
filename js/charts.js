@@ -220,19 +220,19 @@
   }
 
   /** values: {muscle: number}. Renders front + back figures with a sequential heat scale. */
-  function bodyMap(values, { unitLabel = 'sets' } = {}) {
+  function bodyMap(values, { unitLabel = 'sets', tip = null, cls = '', legend = ['Less', 'More'], absolute = false } = {}) {
     const max = Math.max(...Object.values(values), 0);
-    const level = v => (!v || !max ? 0 : Math.min(5, Math.ceil((v / max) * 5)));
+    const level = v => (!v || !max ? 0 : Math.min(5, Math.ceil((v / (absolute ? 100 : max)) * 5)));
     const fig = (shapes, dx, title) => {
       const parts = Object.entries(shapes).filter(([k]) => k !== '_base').map(([m, svg]) => {
         const v = values[m] || 0;
-        const tip = `${ExerciseDB.MUSCLES[m]}: ${H.fmtNum(v, 1)} ${unitLabel}`;
-        return `<g class="muscle lvl-${level(v)}" data-tip="${esc(tip)}">${mirror(svg)}</g>`;
+        const tipText = tip ? tip(m, v) : `${ExerciseDB.MUSCLES[m]}: ${H.fmtNum(v, 1)} ${unitLabel}`;
+        return `<g class="muscle lvl-${level(v)}" data-tip="${esc(tipText)}">${mirror(svg)}</g>`;
       }).join('');
       return `<g transform="translate(${dx},0)"><g class="body-base">${mirror(shapes._base)}</g>${parts}<text x="100" y="412" text-anchor="middle" class="axis-label">${title}</text></g>`;
     };
-    const legend = `<div class="heat-legend"><span>Less</span>${[0, 1, 2, 3, 4, 5].map(l => `<i class="lvl-${l}"></i>`).join('')}<span>More</span></div>`;
-    return `<div class="bodymap"><svg viewBox="0 0 420 420" role="img" aria-label="Muscle map, front and back">${fig(FRONT, 0, 'Front')}${fig(BACK, 220, 'Back')}</svg>${legend}</div>`;
+    const legendHtml = `<div class="heat-legend"><span>${legend[0]}</span>${[0, 1, 2, 3, 4, 5].map(l => `<i class="lvl-${l}"></i>`).join('')}<span>${legend[1]}</span></div>`;
+    return `<div class="bodymap ${cls}"><svg viewBox="0 0 420 420" role="img" aria-label="Muscle map, front and back">${fig(FRONT, 0, 'Front')}${fig(BACK, 220, 'Back')}</svg>${legendHtml}</div>`;
   }
 
   /* ---------------- tooltip ---------------- */

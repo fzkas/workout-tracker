@@ -83,7 +83,7 @@ window.Views = window.Views || {};
           ${recordsCard(id)}
           <div class="card"><div class="card-head"><h2>History</h2></div>
             ${sessions.length ? `<div class="ex-history">${sessions.slice(0, 30).map(s => `<a href="#/history/${s.id}" class="exh-row"><span class="muted small">${H.fmtDate(s.start)}</span><b>${esc(s.name)}</b>
-              <span class="exh-sets">${s.items.filter(it => it.exId === id).flatMap(it => it.sets).map(x => `<span class="set-chip t-${x.type}">${x.pr ? icon('trophy') : ''}${esc(H.fmtSet(x, e))}${x.rir !== '' && x.rir != null ? `<small>@${esc(x.rir)}</small>` : ''}</span>`).join('')}</span></a>`).join('')}</div>`
+              <span class="exh-sets">${s.items.filter(it => it.exId === id).flatMap(it => it.sets).map(x => `<span class="set-chip t-${x.type}">${x.pr ? icon('trophy') : ''}${esc(H.fmtSet(x, e))}</span>`).join('')}</span></a>`).join('')}</div>`
               : '<div class="empty-mini">Not performed yet.</div>'}
           </div>
         </div>

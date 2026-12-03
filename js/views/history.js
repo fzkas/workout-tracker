@@ -47,8 +47,8 @@ window.Views = window.Views || {};
         <div class="item-head"><div class="item-title">${info[i] ? `<span class="ss-badge">${info[i].letter}${info[i].pos}</span>` : ''}<button type="button" class="thumb-btn" data-act="ex-info" data-id="${esc(it.exId)}" aria-label="About ${esc(e.name)}">${Charts.exerciseThumb(e)}</button><div class="min0"><div class="name-line"><a class="item-name" href="#/exercises/${encodeURIComponent(it.exId)}">${esc(e.name)}</a>${UI.infoBtn(it.exId, e.name)}</div><div class="tags">${UI.muscleTags(e)}</div></div></div>
           <div class="muted small">${H.fmtVol(vol)}</div></div>
         ${it.note ? `<p class="muted small">${esc(it.note)}</p>` : ''}
-        <table class="tbl sets-tbl"><thead><tr><th>Set</th><th>${t === 'dist' ? 'Distance · time' : t === 'dur' ? 'Time' : 'Weight × reps'}</th><th>RIR</th><th>${t === 'dur' || t === 'dist' ? '' : 'Est. 1RM'}</th></tr></thead><tbody>
-          ${it.sets.map((x, j) => `<tr class="t-${x.type}"><td><span class="set-badge t-${x.type} static">${labels[j]}</span></td><td>${esc(H.fmtSet(x, e))}</td><td>${x.rir !== '' && x.rir != null ? esc(x.rir) : '–'}</td><td>${H.setE1rm(x, t) ? H.fmtNum(H.setE1rm(x, t), 1) : ''}${x.pr || (j === bestIdx && isPR) ? ` <span class="pr-badge" ${x.pr ? `data-tip="${esc(x.pr.join(' · '))}"` : ''}>${icon('trophy')} PR</span>` : ''}</td></tr>`).join('')}
+        <table class="tbl sets-tbl"><thead><tr><th>Set</th><th>${t === 'dist' ? 'Distance · time' : t === 'dur' ? 'Time' : 'Weight × reps'}</th><th>${t === 'dur' || t === 'dist' ? '' : 'Est. 1RM'}</th></tr></thead><tbody>
+          ${it.sets.map((x, j) => `<tr class="t-${x.type}"><td><span class="set-badge t-${x.type} static">${labels[j]}</span></td><td>${esc(H.fmtSet(x, e))}</td><td>${H.setE1rm(x, t) ? H.fmtNum(H.setE1rm(x, t), 1) : ''}${x.pr || (j === bestIdx && isPR) ? ` <span class="pr-badge" ${x.pr ? `data-tip="${esc(x.pr.join(' · '))}"` : ''}>${icon('trophy')} PR</span>` : ''}</td></tr>`).join('')}
         </tbody></table>
       </div>`;
     }).join('');

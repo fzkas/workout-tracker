@@ -226,13 +226,12 @@ window.Views = window.Views || {};
       ${ItemOps.itemHeader('tpl', it, i, info, n, `<button class="icon-btn" data-act="item-replace" data-ctx="tpl" data-i="${i}" aria-label="Replace" data-tip="Replace exercise">${icon('edit')}</button>`)}
       ${ItemOps.itemOptions('tpl', it, i, info, n)}
       <div class="sets tpl-sets">
-        <div class="set-row set-head"><span>Set</span><span>Type</span><span>${F.bLabel}</span><span>${F.aLabel}</span><span>${F.rir ? 'RIR' : ''}</span><span></span></div>
+        <div class="set-row set-head"><span>Set</span><span>Type</span><span>${F.bLabel}</span><span>${F.aLabel}</span><span></span></div>
         ${it.sets.map((s, j) => `<div class="set-row t-${s.type}">
           <span><button class="set-badge t-${s.type}" data-act="set-type" data-ctx="tpl" data-i="${i}" data-j="${j}" data-tip="Tap to change type">${labels[j]}</button></span>
           <span><select data-ch="set-type-select" data-ctx="tpl" data-i="${i}" data-j="${j}" aria-label="Set type">${Object.entries(SET_TYPES).map(([k, v]) => `<option value="${k}" ${s.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></span>
           <span><input inputmode="text" placeholder="${phB}" value="${esc(s[F.b] || '')}" data-in="tpl-set" data-f="${F.b}" data-i="${i}" data-j="${j}" aria-label="Target ${F.bLabel}"></span>
           <span><input inputmode="decimal" placeholder="–" value="${esc(s[F.a] || '')}" data-in="tpl-set" data-f="${F.a}" data-i="${i}" data-j="${j}" aria-label="Target ${F.aLabel}"></span>
-          <span>${F.rir ? `<input inputmode="numeric" placeholder="–" value="${esc(s.rir)}" data-in="tpl-set" data-f="rir" data-i="${i}" data-j="${j}" aria-label="Target RIR">` : ''}</span>
           <span><button class="icon-btn sm" data-act="set-remove" data-ctx="tpl" data-i="${i}" data-j="${j}" aria-label="Remove set">${icon('x')}</button></span>
         </div>`).join('')}
       </div>

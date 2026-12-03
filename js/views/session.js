@@ -102,7 +102,7 @@ window.Views = window.Views || {};
     const k = sets.slice(0, j).filter(x => (x.type === 'W') === isW).length;
     return prev.filter(p => (p.type === 'W') === isW)[k] || null;
   }
-  const prevText = (p, e) => (p ? H.fmtSet(p, e, true) + (p.rir !== '' && p.rir != null ? ` @${p.rir}` : '') : '–');
+  const prevText = (p, e) => (p ? H.fmtSet(p, e, true) : '–');
 
   function itemCard(s, it, i, info, n) {
     const e = H.ex(it.exId), t = H.exType(e), F = H.typeFields(t);
@@ -117,7 +117,7 @@ window.Views = window.Views || {};
       ${it.sug && mode() === 'live' ? `<div class="sug-line">${icon('trend')} <span>Progression: <b>${esc(it.sug)}</b> vs last time</span></div>` : ''}
       ${ItemOps.itemOptions('sess', it, i, info, n)}
       <div class="sets live-sets">
-        <div class="set-row set-head"><span>Set</span><span>Previous</span><span>${F.aLabel}</span><span>${F.bLabel}</span><span>${F.rir ? 'RIR' : ''}</span><span>${icon('check')}</span></div>
+        <div class="set-row set-head"><span>Set</span><span>Previous</span><span>${F.aLabel}</span><span>${F.bLabel}</span><span>${icon('check')}</span></div>
         ${it.sets.map((x, j) => {
           const p = prevFor(prev, it.sets, j);
           return `<div class="set-row t-${x.type} ${x.done ? 'done' : ''} ${x.pr ? 'is-pr' : ''}" data-i="${i}" data-j="${j}">
@@ -125,9 +125,6 @@ window.Views = window.Views || {};
             <span class="prev" data-act="set-copy-prev" data-i="${i}" data-j="${j}" data-tip="Tap to copy">${x.pr ? `<span class="pr-mark" data-tip="${esc(x.pr.join(' · '))}">${icon('trophy')}</span>` : ''}${esc(prevText(p, e))}</span>
             <span><input class="${sugCls(x)}" inputmode="decimal" placeholder="${ph(x, F.a, p)}" value="${esc(x[F.a])}" data-in="sess-set" data-f="${F.a}" data-i="${i}" data-j="${j}" aria-label="${F.aLabel}"></span>
             <span><input class="${sugCls(x)}" inputmode="${F.b === 'time' ? 'text' : 'numeric'}" placeholder="${ph(x, F.b, p)}" value="${esc(x[F.b])}" data-in="sess-set" data-f="${F.b}" data-i="${i}" data-j="${j}" aria-label="${F.bLabel}"></span>
-            <span>${F.rir ? `<select data-ch="sess-rir" data-i="${i}" data-j="${j}" aria-label="Reps in reserve" class="${x.rir === '' ? 'empty' : ''}">
-              <option value="">${x.trir !== '' && x.trir != null ? esc(x.trir) : '–'}</option>${[0, 1, 2, 3, 4, 5].map(r => `<option value="${r}" ${String(x.rir) === String(r) ? 'selected' : ''}>${r}${r === 5 ? '+' : ''}</option>`).join('')}
-            </select>` : ''}</span>
             <span><button class="done-btn ${x.done ? 'on' : ''}" data-act="set-done" data-i="${i}" data-j="${j}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${icon('check')}</button></span>
           </div>`;
         }).join('')}
