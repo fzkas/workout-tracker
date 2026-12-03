@@ -1,9 +1,9 @@
 {
-  "version": "20261203200745",
+  "version": "20261203202034",
   "minNativeBuild": 2,
-  "notes": "Simpler bottom bar",
-  "published": "2026-12-03T20:07:45.591Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203200745/",
+  "notes": "PRs, summary, smarter logging, gym tools",
+  "published": "2026-12-03T20:20:34.869Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203202034/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 57121,
-      "sha256": "7ebd9b8939de598237917698980fe5ac69e7178b8232bb64ccf3afddb73d9621"
+      "size": 64045,
+      "sha256": "a78be5a822409eb3a2d72d61512d1ec3c7754a8d49f3e839f9fb003dc6d97a8f"
     },
     {
       "path": "icon.png",
@@ -22,13 +22,13 @@
     },
     {
       "path": "index.html",
-      "size": 2019,
-      "sha256": "7f458466d7cec90d9706079a42f608860358c39f35738ae8be60d6f76c7eea31"
+      "size": 2065,
+      "sha256": "344631c004f54bc3fa3ec080635b05ec0d3bed4ce8e21934fc80434c50908364"
     },
     {
       "path": "js/app.js",
-      "size": 7023,
-      "sha256": "13823dd0493c381d3b736c67abee75d230007e081c8413f245288641e0eeb338"
+      "size": 7363,
+      "sha256": "fc1a35b8f91734d22b4d187cde16647f51d7e9512b89bb1678eea92151929d24"
     },
     {
       "path": "js/charts.js",
@@ -42,8 +42,8 @@
     },
     {
       "path": "js/exercises.js",
-      "size": 15850,
-      "sha256": "e7894973dd43a1550730461d5af9b34e58caff6c75c7a5927e4c79a340b33bbd"
+      "size": 16758,
+      "sha256": "c034f4dc144bf7dcbf84a98cca5d3ff475e78008a98ca3fa42567f9cdce8b694"
     },
     {
       "path": "js/mobile.js",
@@ -57,18 +57,18 @@
     },
     {
       "path": "js/store.js",
-      "size": 12579,
-      "sha256": "2523f868d30518dcde980e10527bc606661ab40ef4cfa01fb3028752bb03312c"
+      "size": 22699,
+      "sha256": "9a89e67d9fb01257c08c8a1ba072ac7d13a83750e9b02334ab5930927bd705ff"
     },
     {
       "path": "js/ui.js",
-      "size": 24298,
-      "sha256": "2f16e2312ba2fc1df303b4e83c8b72009b2d116ca487f200b7f9fd21d1a35d41"
+      "size": 32243,
+      "sha256": "566d7df1c95a08c7ee531c1675f005bf15ea61cb22401c90a3c599e12caded67"
     },
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "c4a0ec01de026da40ce4e5f43ca6fbdc8d3d30565d4e8edc849c9bf94633af76"
+      "sha256": "58231820a1d1c062351dcf59629966a042b8e3e7f03ed560f51720b4781f703f"
     },
     {
       "path": "js/views/dashboard.js",
@@ -77,13 +77,13 @@
     },
     {
       "path": "js/views/exercises.js",
-      "size": 7228,
-      "sha256": "cc625d36313f59dbc91ed4f0507743ca2e8744f508cb2d5d5b9a48f00be2dbe3"
+      "size": 9795,
+      "sha256": "207ac3cbc9d5941d5e37627bec8d4aa8ec2d33345d432b0045d30de9fc2c8e5e"
     },
     {
       "path": "js/views/history.js",
-      "size": 7565,
-      "sha256": "ef2b033740a49cb77ba3d95ae5627fbf2c5c77bc95205b72ec109a6a422d9779"
+      "size": 7647,
+      "sha256": "db3f8fdb749930e157ea37f73074d706549448c9f3d6d5ace5789b8f2bb04423"
     },
     {
       "path": "js/views/measurements.js",
@@ -97,13 +97,13 @@
     },
     {
       "path": "js/views/session.js",
-      "size": 15176,
-      "sha256": "eebb0c02b2188f56e013061f862aac9db4536e311d8e424b0b7e2edfd5c8dc24"
+      "size": 26675,
+      "sha256": "8e59412fc10afee5ff989e9fd4bd7502c0ab6066d6df91e665958bc3d2a4a82d"
     },
     {
       "path": "js/views/settings.js",
-      "size": 12212,
-      "sha256": "295b9808d2cb7ecc68ace6c9e644328c482c3cd232cdeda0ad9f7a9b56e3a420"
+      "size": 13942,
+      "sha256": "27b519a51fd3fc04c94e442f8c81d8c1ea1d63337977a47c5e3cc40d7340909e"
     },
     {
       "path": "js/views/stats.js",
@@ -111,9 +111,14 @@
       "sha256": "0525bcbc76f0a2198d4cf32708bb544795bb62ddb48d29f5eb04780e50176116"
     },
     {
+      "path": "js/views/summary.js",
+      "size": 5640,
+      "sha256": "3259551aa8a78273eb70f4e543ae5d892cc9e4555e49195746166c4f7ecac95c"
+    },
+    {
       "path": "js/views/workouts.js",
-      "size": 16728,
-      "sha256": "82cf502bd7b192d67138b4c2d1477610f6fffbd92bdaeebb5d43aed2a42f1e66"
+      "size": 17111,
+      "sha256": "61e53f503e6b108f7cb6a28ed20e62c508e842ebb7df97e25555de1b1b19e0b9"
     }
   ]
 }

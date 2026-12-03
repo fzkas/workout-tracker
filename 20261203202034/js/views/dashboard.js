@@ -107,6 +107,7 @@ window.Views = window.Views || {};
         <header class="page-head">
           <div><h1>${greet}</h1><p class="muted">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
           <div class="row gap-s">
+            <a class="icon-btn phone-only" href="#/settings" aria-label="Settings" data-tip="Settings">${icon('gear')}</a>
             <button class="btn ghost" data-act="open-timer">${icon('timer')} Timer</button>
             ${Store.data.active ? `<a class="btn primary" href="#/session">${icon('play')} Resume workout</a>` : `<button class="btn primary" data-act="start-empty">${icon('play')} Start workout</button>`}
           </div>
