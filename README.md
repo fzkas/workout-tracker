@@ -23,10 +23,10 @@ npm start
 The phone app is the same web app wrapped with Capacitor. Data stays on the phone (no account/sync);
 move data between devices with **Settings → Export backup / Import backup**.
 
-Build the APK (uses the portable Java + Android SDK in `~/Android`):
+Build the APK (uses the portable Java + Android SDK in `~/code/Android`):
 
 ```bash
-export JAVA_HOME=~/Android/jdk ANDROID_HOME=~/Android/Sdk
+export JAVA_HOME=~/code/Android/jdk ANDROID_HOME=~/code/Android/Sdk
 npm run android:build
 ```
 

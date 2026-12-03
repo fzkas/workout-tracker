@@ -44,6 +44,12 @@
     },
     save(text) { mirror(text); return writeFile(text); },
     saveSync(text) { mirror(text); writeFile(text); return true; },
+    async shareFile(name, text, mime) {
+      try {
+        const r = await Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+        await Share.share({ title: name, files: [r.uri], dialogTitle: 'Save or send' });
+      } catch (e) { if (!/cancel/i.test(String(e && e.message))) UI.toast('Could not share: ' + (e.message || e)); }
+    },
     async exportBackup() {
       try {
         const name = `workout-tracker-backup-${H.dayKey(new Date())}.json`;
@@ -104,12 +110,89 @@
     SystemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {});
   }
 
+  /* ---------- ongoing workout notification (lock screen) ---------- */
+  const has = n => C.isPluginAvailable && C.isPluginAvailable(n);
+  const WN = has('WorkoutNotification') ? reg('WorkoutNotification') : { show: async () => {}, hide: async () => {}, addListener: () => {} };
+  let lastPayload = '';
+  function describeNext(sess) {
+    const nx = Views.session.nextSet(sess);
+    if (!nx) return { title: 'All sets done 💪', text: 'Open the app to finish your workout', canComplete: false };
+    const it = sess.items[nx.i], x = it.sets[nx.j], e = H.ex(it.exId), t = H.exType(e);
+    const label = ItemOps.setLabels(it.sets)[nx.j];
+    const total = it.sets.filter(y => y.type !== 'W').length;
+    const prev = H.lastSetsFor(it.exId, sess.id);
+    const guess = { weight: x.weight || x.tw, reps: x.reps || (x.tr || '').split('-').pop(), time: x.time || x.tt, dist: x.dist || x.td };
+    if (prev && !guess.reps && !guess.time && !guess.dist) { const p = prev.filter(y => (y.type === 'W') === (x.type === 'W'))[0]; if (p) Object.assign(guess, { weight: guess.weight || p.weight, reps: p.reps, time: p.time, dist: p.dist }); }
+    const target = H.setFilled(guess, t) ? H.fmtSet(guess, e) : 'enter in the app';
+    return { title: e.name, text: `${label === 'W' ? 'Warm-up' : label === 'D' ? 'Drop set' : `Set ${label} of ${total}`} · ${target}`, canComplete: H.setFilled(guess, t) };
+  }
+  function syncNotification() {
+    const sess = Store.data.active;
+    if (!sess) {
+      if (lastPayload) { WN.hide().catch(() => {}); lastPayload = ''; }
+      return;
+    }
+    const d = describeNext(sess);
+    const T = UI.Timer;
+    const payload = { ...d, sub: sess.name, startedAt: sess.start, restEnd: T.end && !T.paused && T.label !== 'Timer' ? Math.round(T.end) : 0 };
+    const key = JSON.stringify(payload);
+    if (key === lastPayload) return;
+    lastPayload = key;
+    WN.show(payload).catch(() => {});
+  }
+  window.syncWorkoutNotification = syncNotification;
+
+  /* ---------- Health Connect ---------- */
+  const HC = has('HealthConnect') ? reg('HealthConnect') : null;
+  const toKg = w => (Store.data.settings.unit === 'lb' ? w * 0.453592 : w);
+  const fromKg = kg => Math.round((Store.data.settings.unit === 'lb' ? kg / 0.453592 : kg) * 10) / 10;
+  if (HC) window.HealthSync = {
+    status: () => HC.status(),
+    connect: () => HC.connect(),
+    async importWeights() {
+      const { weights } = await HC.readWeights({ since: Date.now() - 365 * 864e5 });
+      let added = 0;
+      weights.filter(w => w.source !== 'app.workouttracker.android').forEach(w => {
+        const date = H.dayKey(w.time);
+        const m = Store.data.measurements.find(x => x.date === date);
+        if (m) { if (m.weight == null) { m.weight = fromKg(w.kg); added++; } }
+        else { Store.data.measurements.push({ id: H.uid(), date, weight: fromKg(w.kg) }); added++; }
+      });
+      Store.save();
+      return added;
+    },
+  };
+  document.addEventListener('workout-finished', e => {
+    if (!HC || !Store.data.settings.hcWorkouts) return;
+    const s = e.detail, st = H.sessionStats(s);
+    HC.writeWorkout({ id: s.id, title: s.name, start: s.start, end: s.end, notes: `${st.sets} sets · ${H.fmtVol(st.volume)} · ${s.items.map(it => H.ex(it.exId).name).join(', ')}` })
+      .catch(err => UI.toast('Health Connect: ' + (err.message || err)));
+  });
+  document.addEventListener('measurement-saved', e => {
+    if (!HC || !Store.data.settings.hcWeight || e.detail.weight == null) return;
+    HC.writeWeight({ kg: toKg(e.detail.weight), time: H.parseDay(e.detail.date).getTime() + 12 * 36e5 }).catch(() => {});
+  });
+
   document.addEventListener('DOMContentLoaded', () => {
+    // notification buttons: complete the next set / skip rest, even with the phone locked
+    WN.addListener('action', ({ action }) => {
+      const sess = Store.data.active;
+      if (!sess) return;
+      if (action === 'complete') {
+        const nx = Views.session.nextSet(sess);
+        if (nx && Views.session.completeSet(sess, nx.i, nx.j)) { Store.save(); if (App.route.name === 'session') App.refresh(); }
+      } else if (action === 'skipRest') UI.Timer.stop();
+      lastPayload = '';
+      syncNotification();
+    });
+    ['session-changed', 'workout-finished', 'hashchange'].forEach(ev => (ev === 'hashchange' ? window : document).addEventListener(ev, () => setTimeout(syncNotification, 50)));
+    setInterval(syncNotification, 4000);
+
     // ask for notification permission the first time a timer starts
     const start = UI.Timer.start.bind(UI.Timer);
-    UI.Timer.start = (sec, label) => { start(sec, label); ensurePermission(); };
+    UI.Timer.start = (sec, label) => { start(sec, label); ensurePermission(); syncNotification(); };
     const stop = UI.Timer.stop.bind(UI.Timer);
-    UI.Timer.stop = () => { stop(); cancelRestNotification(); };
+    UI.Timer.stop = () => { stop(); cancelRestNotification(); syncNotification(); };
 
     AppPlugin.addListener('pause', () => {
       if (Store.flushNow) Store.flushNow();

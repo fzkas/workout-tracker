@@ -69,7 +69,8 @@
       else Hp.impact({ style: 'LIGHT' }).catch(() => {});
       return;
     }
-    if (navigator.vibrate) navigator.vibrate(kind === 'success' ? [30, 60, 30, 60, 60] : kind === 'warn' ? [200, 100, 200] : 15);
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(kind === 'success' ? [30, 60, 30, 60, 60] : kind === 'warn' ? [200, 100, 200] : 15);
   }
 
   /* ---------- modal ---------- */
