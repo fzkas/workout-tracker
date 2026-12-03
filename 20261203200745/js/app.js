@@ -5,13 +5,27 @@
   const NAV = [
     { route: '', label: 'Dashboard', icon: 'home', tab: true },
     { route: 'workouts', label: 'Workouts', icon: 'dumbbell', tab: true },
-    { route: 'history', label: 'History', icon: 'history', tab: true },
+    { route: 'history', label: 'History', icon: 'history' },
     { route: 'stats', label: 'Statistics', icon: 'chart', tab: true },
     { route: 'report', label: 'Monthly report', icon: 'report' },
-    { route: 'measurements', label: 'Measurements', icon: 'ruler', tab: true, short: 'Body' },
+    { route: 'measurements', label: 'Measurements', icon: 'ruler' },
     { route: 'exercises', label: 'Exercises', icon: 'list' },
     { route: 'settings', label: 'Settings', icon: 'gear' },
   ];
+
+  // Phone: three tabs; every other page lives under one of them, reached through a sub-menu at the top.
+  const GROUPS = {
+    workouts: [['workouts', 'Routines'], ['history', 'History'], ['exercises', 'Exercises']],
+    stats: [['stats', 'Overview'], ['report', 'Monthly'], ['measurements', 'Body']],
+  };
+  const TAB_OF = { '': '', settings: '', workouts: 'workouts', history: 'workouts', exercises: 'workouts', session: 'workouts', stats: 'stats', report: 'stats', measurements: 'stats' };
+  const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].some(([r]) => r === name));
+  function subnav(name, parts) {
+    const g = groupOf(name);
+    // only on a section's main pages, not inside an editor or a detail page
+    if (!g || (parts.length > 1 && name !== 'report')) return '';
+    return `<nav class="subnav" aria-label="Section">${GROUPS[g].map(([r, l]) => `<a href="#/${r}" class="${r === name ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
+  }
 
   const App = {
     actions: {},
@@ -31,7 +45,11 @@
       const el = document.getElementById('view');
       const keepScroll = this._lastRaw === raw;
       const y = window.scrollY;
-      el.innerHTML = view.render(parts.slice(1));
+      el.innerHTML = subnav(name, parts) + view.render(parts.slice(1));
+      // entrance animation only when switching pages, not on in-page refreshes
+      clearTimeout(this._enterT);
+      el.classList.remove('enter');
+      if (!keepScroll) { void el.offsetWidth; el.classList.add('enter'); this._enterT = setTimeout(() => el.classList.remove('enter'), 900); }
       view.mount && view.mount(el, parts.slice(1));
       this._lastRaw = raw;
       window.scrollTo(0, keepScroll ? y : 0);
@@ -48,8 +66,8 @@
         ${active ? `<a href="#/session" class="nav-active ${cur === 'session' ? 'on' : ''}"><span class="pulse"></span><span><b>${H.esc(active.name)}</b><small data-clock-since="${active.start}">${H.fmtDur((Date.now() - active.start) / 1000)}</small></span></a>` : ''}
         <nav>${NAV.map(n => `<a href="#/${n.route}" class="${cur === n.route ? 'on' : ''}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}</nav>
         <button class="nav-timer" data-act="open-timer">${icon('timer')}<span>Timer</span></button>`;
-      document.getElementById('tabbar').innerHTML = NAV.filter(n => n.tab).map(n => `<a href="#/${n.route}" class="${cur === n.route ? 'on' : ''}">${icon(n.icon)}<span>${n.short || n.label.split(' ')[0]}</span></a>`).join('') +
-        `<button data-act="more-menu" class="${['report', 'exercises', 'settings'].includes(cur) ? 'on' : ''}">${icon('more')}<span>More</span></button>`;
+      const tab = TAB_OF[cur] !== undefined ? TAB_OF[cur] : '';
+      document.getElementById('tabbar').innerHTML = NAV.filter(n => n.tab).map(n => `<a href="#/${n.route}" class="${tab === n.route ? 'on' : ''}">${icon(n.icon)}<span>${n.label}</span></a>`).join('');
       const pill = document.getElementById('active-pill');
       if (active && cur !== 'session') {
         pill.hidden = false;

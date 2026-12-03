@@ -1,9 +1,9 @@
 {
-  "version": "20261203200516",
+  "version": "20261203200745",
   "minNativeBuild": 2,
-  "notes": "New premium look",
-  "published": "2026-12-03T20:05:16.672Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203200516/",
+  "notes": "Simpler bottom bar",
+  "published": "2026-12-03T20:07:45.591Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203200745/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 56359,
-      "sha256": "e5e0653988d480bf0f630730e7a843d59290eb6f83afa681746a50af143e5784"
+      "size": 57121,
+      "sha256": "7ebd9b8939de598237917698980fe5ac69e7178b8232bb64ccf3afddb73d9621"
     },
     {
       "path": "icon.png",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "size": 6195,
-      "sha256": "232c68664dec139bdeb5a5136a6cf0103dd2f429d3a4d777f7499be6c3d95a9b"
+      "size": 7023,
+      "sha256": "13823dd0493c381d3b736c67abee75d230007e081c8413f245288641e0eeb338"
     },
     {
       "path": "js/charts.js",
@@ -68,12 +68,12 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "e2476adc30ab68bbf1b24e38e70d3333ecd327276bccca5c5dda21493008cd4a"
+      "sha256": "c4a0ec01de026da40ce4e5f43ca6fbdc8d3d30565d4e8edc849c9bf94633af76"
     },
     {
       "path": "js/views/dashboard.js",
-      "size": 7284,
-      "sha256": "82b2755e0004d69ef4769411c8653b7313780d2102f2aecdbc4315be43d01ae4"
+      "size": 7407,
+      "sha256": "68576f549de448f5040dc76a519b80154779535a13d8c5dbbb50ab8a26282065"
     },
     {
       "path": "js/views/exercises.js",
