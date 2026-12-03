@@ -88,13 +88,35 @@ window.Views = window.Views || {};
     </a>`;
   }
 
-  function weekBody() {
-    const since = H.addDays(H.startOfDay(new Date()), -6);
-    const ss = H.sessionsBetween(since, H.addDays(new Date(), 1));
-    const ms = H.muscleSets(ss);
+  /** Recovery: how fatigued each muscle still is from the last ~3 days. */
+  function recovery() {
+    const f = H.muscleFatigue();
+    const groups = Object.entries(ExerciseDB.GROUPS).map(([g, ms]) => [g, Math.max(...ms.map(m => f[m]))]);
+    const ready = groups.filter(([, v]) => v < 30).map(([g]) => g);
+    const tired = groups.filter(([, v]) => v >= 30).sort((a, b) => b[1] - a[1]);
     return `<div class="card">
-      <div class="card-head"><h2>Muscles — last 7 days</h2><a class="link" href="#/stats">Statistics</a></div>
-      ${Charts.bodyMap(ms)}
+      <div class="card-head"><h2>Recovery</h2><span class="muted small">from your last 3 days</span></div>
+      ${Charts.bodyMap(f, { cls: 'recovery', absolute: true, legend: ['Fresh', 'Fatigued'], tip: (m, v) => `${ExerciseDB.MUSCLES[m]}: ${100 - v}% recovered` })}
+      <div class="recovery-lists">
+        <div><small>Ready to train</small><b>${ready.length ? ready.join(', ') : '—'}</b></div>
+        ${tired.length ? `<div><small>Still recovering</small><b>${tired.map(([g, v]) => `${g} ${100 - v}%`).join(', ')}</b></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  /** Active program: what's next. */
+  function upNext() {
+    const p = H.activeProgram();
+    if (!p) return '';
+    const pr = H.programProgress(p);
+    if (pr.finished) return `<div class="card upnext"><div class="card-head"><h2>${icon('trophy')} ${esc(p.name)} complete</h2><a class="link" href="#/programs">Programs</a></div><p class="muted">All ${pr.total} workouts done. Restart it or pick a new program.</p></div>`;
+    return `<div class="card upnext">
+      <div class="card-head"><h2>Up next</h2><a class="link" href="#/programs">${esc(p.name)}</a></div>
+      <div class="upnext-row">
+        <div><b>${pr.routine ? esc(pr.routine.name) : 'Routine missing'}</b><small>Week ${pr.week} of ${p.weeks} · day ${pr.dayInWeek} of ${p.daysPerWeek}${pr.deload ? ' · deload' : ''}</small></div>
+        ${pr.routine ? `<button class="btn primary" data-act="program-start" data-id="${p.id}">${icon('play')} Start</button>` : ''}
+      </div>
+      <div class="progress"><i style="width:${Math.round((pr.done / pr.total) * 100)}%"></i></div>
     </div>`;
   }
 
@@ -115,7 +137,7 @@ window.Views = window.Views || {};
         ${tiles()}
         <div class="grid-2">
           <div class="stack">${calendar()}${recent()}</div>
-          <div class="stack">${quickStart()}${weekBody()}</div>
+          <div class="stack">${upNext()}${quickStart()}${recovery()}</div>
         </div>`;
     },
   };

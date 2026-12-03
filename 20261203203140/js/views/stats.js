@@ -44,6 +44,29 @@ window.Views = window.Views || {};
     }));
   }
 
+  /** This week's working sets per muscle against the target range from Settings. */
+  function weeklyTargets() {
+    const ms = H.weekMuscleSets();
+    const lo = H.num(Store.data.settings.volMin) || 10, hi = Math.max(lo + 1, H.num(Store.data.settings.volMax) || 20);
+    const scale = Math.max(hi * 1.25, ...Object.values(ms));
+    const day = (new Date().getDay() + 6) % 7 + 1;
+    const rows = Object.entries(ExerciseDB.GROUPS).flatMap(([g, list]) => list.map(m => {
+      const v = ms[m] || 0;
+      const st = v < lo ? 'low' : v > hi ? 'high' : 'ok';
+      return `<div class="vt-row" data-tip="${esc(ExerciseDB.MUSCLES[m])}: ${H.fmtNum(v, 1)} sets this week (target ${lo}–${hi})">
+        <span class="vt-name"><i class="swatch" style="background:${Charts.groupColor(g)}"></i>${esc(ExerciseDB.MUSCLES[m])}</span>
+        <span class="vt-track"><span class="vt-zone" style="left:${(lo / scale) * 100}%;width:${((hi - lo) / scale) * 100}%"></span><span class="vt-fill ${st}" style="width:${Math.min(100, (v / scale) * 100)}%"></span></span>
+        <span class="vt-val">${H.fmtNum(v, 1)}</span>
+        <span class="vt-st ${st}">${st === 'low' ? 'Low' : st === 'high' ? 'High' : '✓'}</span>
+      </div>`;
+    })).join('');
+    return `<div class="card">
+      <div class="card-head"><h2>This week vs target</h2><span class="muted small">day ${day} of 7 · target ${lo}–${hi} sets per muscle</span></div>
+      <div class="vt">${rows}</div>
+      <p class="muted small mt-s">Shaded band = target range. Primary muscle = 1 set, secondary = ½. Change the range in Settings.</p>
+    </div>`;
+  }
+
   Views.stats = {
     title: 'Statistics',
     render() {
@@ -78,6 +101,8 @@ window.Views = window.Views || {};
           <div class="tile"><span class="tile-label">Total volume</span><span class="tile-val">${H.fmtVol(sum('volume'))}</span><span class="tile-sub">avg ${H.fmtVol(sum('volume') / ss.length)} / workout</span></div>
           <div class="tile"><span class="tile-label">Working sets</span><span class="tile-val">${H.fmtNum(sum('sets'))}</span><span class="tile-sub">${H.fmtNum(sum('reps'))} reps</span></div>
         </div>
+
+        ${weeklyTargets()}
 
         <div class="grid-2">
           <div class="card">

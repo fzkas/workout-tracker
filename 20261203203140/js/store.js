@@ -413,6 +413,50 @@
     return { weight: top ? String(top) : '', reps: String(Math.min(range[1], lastReps + 1)), note: '+1 rep' };
   }
 
+  /* ---------- recovery & weekly volume ---------- */
+  const RECOVERY_HOURS = 72;
+  /** Fatigue % per muscle (0 = fully recovered). Each recent working set adds load that fades over ~72 h;
+   *  about 8 fresh sets for a muscle means 100 % fatigued. Secondary muscles count half. */
+  function muscleFatigue(now = Date.now()) {
+    const out = {};
+    Object.keys(ExerciseDB.MUSCLES).forEach(m => (out[m] = 0));
+    Store.data.sessions.forEach(sess => {
+      const end = sess.end || sess.start;
+      const hours = (now - end) / 36e5;
+      if (hours < 0 || hours >= RECOVERY_HOURS) return;
+      const fade = 1 - hours / RECOVERY_HOURS;
+      sess.items.forEach(it => {
+        const e = ex(it.exId);
+        const n = doneSets(it).filter(isWorking).length;
+        if (!n) return;
+        e.primary.forEach(m => (out[m] += n * 12.5 * fade));
+        e.secondary.forEach(m => (out[m] += n * 6.25 * fade));
+      });
+    });
+    Object.keys(out).forEach(m => (out[m] = Math.min(100, Math.round(out[m]))));
+    return out;
+  }
+  /** Working sets per muscle this week (Mon → now). */
+  const weekMuscleSets = (d = new Date()) => { const ws = startOfWeek(d); return muscleSets(sessionsBetween(ws, addDays(ws, 7))); };
+
+  /* ---------- programs ---------- */
+  /** Progress of a program: sessions done, current week, next routine, deload flag, finished flag. */
+  function programProgress(p) {
+    const done = Store.data.sessions.filter(s => s.programId === p.id).sort((a, b) => a.start - b.start);
+    const total = p.weeks * p.daysPerWeek;
+    const n = done.length;
+    const week = Math.min(p.weeks, Math.floor(n / p.daysPerWeek) + 1);
+    const routineId = p.routineIds.length ? p.routineIds[n % p.routineIds.length] : null;
+    return {
+      done: n, total, week, finished: n >= total,
+      dayInWeek: (n % p.daysPerWeek) + 1,
+      deload: !!p.deload && week === p.weeks && p.weeks > 1,
+      routine: Store.data.workouts.find(w => w.id === routineId) || null,
+      last: done[n - 1] || null,
+    };
+  }
+  const activeProgram = () => (Store.data.programs || []).find(p => p.active) || null;
+
   /** Workout days map dayKey -> [sessions] */
   function sessionsByDay() {
     const m = {};
@@ -473,6 +517,7 @@
     isWorking, doneSets, setVolume, e1rm, setE1rm, sessionStats, sessionsBetween, sortedSessions,
     TYPE_LABEL, exType, typeFields, parseTime, fmtClock, bodyWeight, loadOf, fmtSet, setFilled,
     exerciseRecords, prKinds, parseRange, suggestNext,
+    muscleFatigue, weekMuscleSets, programProgress, activeProgram,
     muscleSets, groupSets, exerciseStats, prsBetween, bestE1rmBefore, lastSetsFor, sessionsByDay, weekStreak,
     MEASURE_FIELDS, unitFor, sortedMeasurements, latestMeasure, bmi,
   };

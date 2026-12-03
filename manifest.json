@@ -1,9 +1,9 @@
 {
-  "version": "20261203202324",
-  "minNativeBuild": 2,
-  "notes": "Programs, recovery map, weekly targets; RIR removed",
-  "published": "2026-12-03T20:23:24.953Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203202324/",
+  "version": "20261203203140",
+  "minNativeBuild": 3,
+  "notes": "Lock-screen controls, Health Connect, CSV import, progress photos (needs APK 1.2)",
+  "published": "2026-12-03T20:31:41.574Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203203140/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 67670,
-      "sha256": "0f994848e2b151ff2a666a539c3860b4826b5aaee37bd37c37c66d12f66b925e"
+      "size": 68857,
+      "sha256": "5da17bbdc172bf401264bab700ab22b406c4b855a763b337b1ae9416ec40128a"
     },
     {
       "path": "icon.png",
@@ -22,8 +22,8 @@
     },
     {
       "path": "index.html",
-      "size": 2112,
-      "sha256": "2cbc1503d9c402bb3cfbf2038ca6656ef3439d83a503efd47bf6796c70974fcb"
+      "size": 2196,
+      "sha256": "e5bb1a221db2b5ec757ffd936df489381795527ca65eb6602f8c4b9e5d26b961"
     },
     {
       "path": "js/app.js",
@@ -34,6 +34,11 @@
       "path": "js/charts.js",
       "size": 17890,
       "sha256": "adb58f6901160add92ab118fb9c5dc36403e91eb8dcaa1cfe2171c66919fd472"
+    },
+    {
+      "path": "js/dataio.js",
+      "size": 9899,
+      "sha256": "55645e799a9e94e1b3617acac305efc6059dd571512271b27339d01882830a6a"
     },
     {
       "path": "js/exercise-info.js",
@@ -47,13 +52,18 @@
     },
     {
       "path": "js/mobile.js",
-      "size": 6309,
-      "sha256": "a7390b70890dc4930026d44d22804394ebbc503564855405b7a0f5f48ea8710b"
+      "size": 11089,
+      "sha256": "2343e35994eb9f33dfc270b6a3a446107e5e5abd0625ada041ad5194d69e4349"
     },
     {
       "path": "js/ota.js",
       "size": 6367,
       "sha256": "13411a4d0831041aca44d2c9afcd0993662a601cf650078ccd4688e7e41ef191"
+    },
+    {
+      "path": "js/photos.js",
+      "size": 2737,
+      "sha256": "21906ba83ec2cd8c4fc0d302f5922be0ebe4e246871b8e292d05220bee81a999"
     },
     {
       "path": "js/store.js",
@@ -62,13 +72,13 @@
     },
     {
       "path": "js/ui.js",
-      "size": 32343,
-      "sha256": "9c5334a73775fdcab9bf1e17be103496879b7dc4e000b859f36cf9a57d9728a6"
+      "size": 32512,
+      "sha256": "1adb461ea14ba3d538e4df9618a3c7fddf1b192c81a3db304aea7f42dbb66fd4"
     },
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "e59177145afdc452250313a4d4746c43fae8828aeff8399e44d616f4691730e0"
+      "sha256": "0ad8e6199ac9357d3ac96f9f8a802ba570976ebc3e9097021036dddec93d1e1b"
     },
     {
       "path": "js/views/dashboard.js",
@@ -87,8 +97,8 @@
     },
     {
       "path": "js/views/measurements.js",
-      "size": 6431,
-      "sha256": "67a82a51eadb737aa6dd0667e25f815b2cc7e2657acd04b81014da895f195510"
+      "size": 9623,
+      "sha256": "3a697a4bbaeb4b9961598b0032b10c06184d5b94a1fa4381160038a539a84ccd"
     },
     {
       "path": "js/views/programs.js",
@@ -107,8 +117,8 @@
     },
     {
       "path": "js/views/settings.js",
-      "size": 13941,
-      "sha256": "c0ea82e10e4ed695ff82e1bcbf08e64078a269e3eff1b3d8ac0fb0d4dd8d9094"
+      "size": 17189,
+      "sha256": "107d47f350ded2db3bb371ab98957ff9b6895ba9a89f05850e2d5f73586904e3"
     },
     {
       "path": "js/views/stats.js",
