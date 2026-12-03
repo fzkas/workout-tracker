@@ -279,6 +279,7 @@ window.Views = window.Views || {};
     x.at = Date.now();
     recomputePRs(s, it.exId);
     UI.haptic('light');
+    UI.sound(x.pr && mode() === 'live' ? 'pr' : 'tick');
     if (x.pr && mode() === 'live') {
       UI.haptic('success');
       UI.toast(`🏆 New PR · ${e.name} — ${x.pr.join(', ')}`, { duration: 3500 });
