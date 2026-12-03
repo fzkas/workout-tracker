@@ -32,6 +32,10 @@
       const keepScroll = this._lastRaw === raw;
       const y = window.scrollY;
       el.innerHTML = view.render(parts.slice(1));
+      // entrance animation only when switching pages, not on in-page refreshes
+      clearTimeout(this._enterT);
+      el.classList.remove('enter');
+      if (!keepScroll) { void el.offsetWidth; el.classList.add('enter'); this._enterT = setTimeout(() => el.classList.remove('enter'), 900); }
       view.mount && view.mount(el, parts.slice(1));
       this._lastRaw = raw;
       window.scrollTo(0, keepScroll ? y : 0);
