@@ -9,7 +9,7 @@
     measurements: [],    // {id, date, weight, height, bodyFat, ...}
     customExercises: [], // {id, name, primary, secondary, equipment, custom:true}
     active: null,        // in-progress session
-    settings: { unit: 'kg', length: 'cm', defaultRest: 90, theme: 'auto', sound: true, progression: true, increment: '', barWeight: '', haptics: true, volMin: 10, volMax: 20 },
+    settings: { unit: 'kg', length: 'cm', defaultRest: 90, theme: 'auto', sound: true, progression: true, increment: '', barWeight: '', haptics: true, setSound: true, volMin: 10, volMax: 20 },
     favorites: [],       // exercise ids
     programs: [],        // multi-week plans
     photos: [],          // progress photo metadata {id, date, note}

@@ -64,6 +64,39 @@ window.Views = window.Views || {};
     </table></div></div>`;
   }
 
+  /* ---------- progress photos ---------- */
+  let comparing = false, compare = [];
+  function photosCard() {
+    const ps = Photos.list();
+    return `<div class="card">
+      <div class="card-head"><h2>Progress photos</h2>
+        <div class="row gap-s">
+          ${ps.length > 1 ? `<button class="btn sm ghost" data-act="ph-compare">${comparing ? `Cancel (${compare.length}/2)` : 'Compare'}</button>` : ''}
+          <label class="btn sm primary file-btn">${icon('plus')} Add photo<input type="file" accept="image/*" data-ch="ph-add" hidden></label>
+        </div>
+      </div>
+      ${ps.length ? `<div class="photo-grid">${ps.map(p => `<button class="photo-tile ${compare.includes(p.id) ? 'sel' : ''}" data-act="ph-open" data-id="${p.id}">
+          <img data-photo="${p.id}" alt="Progress photo ${esc(p.date)}"><span>${H.fmtDate(H.parseDay(p.date), { month: 'short', day: 'numeric', year: '2-digit' })}</span></button>`).join('')}</div>`
+        : '<p class="muted small">Photos stay on this device (they are not part of backups). Use the same pose and lighting each time for a fair comparison.</p>'}
+    </div>`;
+  }
+
+  function photoViewer(ids) {
+    const items = ids.map(id => (Store.data.photos || []).find(p => p.id === id)).filter(Boolean);
+    const m = UI.modal({
+      title: items.length > 1 ? 'Compare' : H.fmtDate(H.parseDay(items[0].date)), wide: true, cls: 'photo-modal',
+      body: `<div class="photo-view ${items.length > 1 ? 'two' : ''}">${items.map(p => `<figure><img data-photo="${p.id}" alt=""><figcaption>${H.fmtDate(H.parseDay(p.date))}${p.note ? ' · ' + esc(p.note) : ''}</figcaption></figure>`).join('')}</div>`,
+      footer: items.length === 1 ? `<button class="btn danger" data-ph-del="${items[0].id}">${icon('trash')} Delete</button><span class="spacer"></span><button class="btn primary" data-modal-close>Close</button>` : '',
+    });
+    Photos.hydrate(m.el);
+    const del = m.el.querySelector('[data-ph-del]');
+    if (del) del.onclick = async () => {
+      if (!(await UI.confirm('Delete this photo? It cannot be recovered.', { ok: 'Delete', danger: true }))) return;
+      await Photos.remove(del.dataset.phDel);
+      m.close(); App.refresh();
+    };
+  }
+
   Views.measurements = {
     title: 'Measurements',
     render() {
@@ -73,8 +106,10 @@ window.Views = window.Views || {};
           ${form()}
           <div class="stack">${chart() || `<div class="empty card">${icon('ruler', 'big')}<h2>No measurements yet</h2><p class="muted">Add your first entry to start tracking progress.</p></div>`}</div>
         </div>
+        ${photosCard()}
         ${table()}`;
     },
+    mount(el) { Photos.hydrate(el); },
   };
 
   App.on({
@@ -96,6 +131,7 @@ window.Views = window.Views || {};
       }
       editId = null;
       Store.save();
+      document.dispatchEvent(new CustomEvent('measurement-saved', { detail: entry }));
       UI.toast('Measurements saved');
       App.refresh();
     },
@@ -108,5 +144,26 @@ window.Views = window.Views || {};
     },
     'm-chart': el => { chartKey = el.dataset.k; App.refresh(); },
   });
-  App.onChange({ 'm-chart-select': el => { chartKey = el.value; App.refresh(); } });
+  App.on({
+    'ph-open': el => {
+      if (!comparing) { photoViewer([el.dataset.id]); return; }
+      const i = compare.indexOf(el.dataset.id);
+      i >= 0 ? compare.splice(i, 1) : compare.push(el.dataset.id);
+      if (compare.length === 2) { const ids = compare.slice(); comparing = false; compare = []; App.refresh(); photoViewer(ids); return; }
+      App.refresh();
+    },
+    'ph-compare': () => {
+      comparing = !comparing; compare = [];
+      if (comparing) UI.toast('Tap two photos to compare them side by side');
+      App.refresh();
+    },
+  });
+  App.onChange({
+    'ph-add': async el => {
+      const f = el.files[0];
+      el.value = '';
+      if (!f) return;
+      try { await Photos.add(f, H.dayKey(new Date())); UI.toast('Photo added'); App.refresh(); }
+      catch (e) { UI.toast('Could not add photo: ' + (e.message || e)); }
+    }, 'm-chart-select': el => { chartKey = el.value; App.refresh(); } });
 })();

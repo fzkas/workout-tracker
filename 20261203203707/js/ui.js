@@ -69,7 +69,8 @@
       else Hp.impact({ style: 'LIGHT' }).catch(() => {});
       return;
     }
-    if (navigator.vibrate) navigator.vibrate(kind === 'success' ? [30, 60, 30, 60, 60] : kind === 'warn' ? [200, 100, 200] : 15);
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(kind === 'success' ? [30, 60, 30, 60, 60] : kind === 'warn' ? [200, 100, 200] : 15);
   }
 
   /* ---------- modal ---------- */
@@ -425,6 +426,31 @@
     } catch (e) { /* audio unavailable */ }
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
+  /** Short UI sounds: 'tick' when a set is ticked off, 'pr' for a personal record. */
+  function sound(kind = 'tick') {
+    if (Store.data.settings.setSound === false) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const now = actx.currentTime;
+      // a soft bell: sine tone + quiet octave overtone, fast attack, smooth decay
+      const bell = (freq, at, dur, vol) => {
+        [[freq, vol], [freq * 2, vol * 0.25]].forEach(([f, v]) => {
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'sine';
+          o.frequency.value = f;
+          o.connect(g); g.connect(actx.destination);
+          g.gain.setValueAtTime(0.0001, now + at);
+          g.gain.exponentialRampToValueAtTime(v, now + at + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + at + dur);
+          o.start(now + at); o.stop(now + at + dur + 0.02);
+        });
+      };
+      if (kind === 'pr') [1046.5, 1318.5, 1568, 2093].forEach((f, i) => bell(f, i * 0.085, i === 3 ? 0.6 : 0.25, 0.22));
+      else { bell(880, 0, 0.12, 0.18); bell(1318.5, 0.07, 0.22, 0.16); }
+    } catch (e) { /* audio unavailable */ }
+  }
+
   // unlock audio on first interaction (mobile browsers)
   document.addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }, { once: true });
 
@@ -546,5 +572,5 @@
     });
   }
 
-  window.UI = { infoBtn, favBtn, toggleFav, recentExercises, haptic, plates, plateModal, barWeight, exerciseInfo, icon, toast, modal, closeModal: close, confirm, prompt, pickExercises, customExerciseForm, filterExercises, exerciseFilterBar, muscleTags, Timer, timerModal, beep };
+  window.UI = { sound, infoBtn, favBtn, toggleFav, recentExercises, haptic, plates, plateModal, barWeight, exerciseInfo, icon, toast, modal, closeModal: close, confirm, prompt, pickExercises, customExerciseForm, filterExercises, exerciseFilterBar, muscleTags, Timer, timerModal, beep };
 })();

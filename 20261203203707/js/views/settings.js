@@ -2,7 +2,19 @@ window.Views = window.Views || {};
 (function () {
   const icon = UI.icon;
 
+  async function hcStatus() {
+    const el = document.querySelector('[data-hc-status]');
+    if (!el) return;
+    try {
+      const st = await HealthSync.status();
+      el.textContent = !st.available ? (st.updateRequired ? 'Health Connect needs an update from the Play Store.' : 'Health Connect is not available on this phone.') : st.granted ? '✓ Connected' : 'Not connected yet — tap Connect and allow access.';
+      const btn = document.querySelector('[data-act=hc-connect]');
+      if (btn && st.granted) btn.textContent = 'Permissions';
+    } catch (e) { el.textContent = 'Health Connect unavailable'; }
+  }
+
   Views.settings = {
+    mount() { if (window.HealthSync) hcStatus(); },
     title: 'Settings',
     render() {
       const s = Store.data.settings;
@@ -29,9 +41,17 @@ window.Views = window.Views || {};
               <input class="num-input" inputmode="decimal" data-ch="set-num" data-k="barWeight" value="${H.esc(s.barWeight || '')}" placeholder="${s.unit === 'lb' ? '45' : '20'}"></div>
             <div class="setting"><div><b>Weekly sets per muscle</b><small>Target range shown in Statistics</small></div>
               <span class="row gap-s"><input class="num-input" inputmode="numeric" data-ch="set-num" data-k="volMin" value="${s.volMin}">–<input class="num-input" inputmode="numeric" data-ch="set-num" data-k="volMax" value="${s.volMax}"></span></div>
+            <div class="setting"><div><b>Set complete sound</b><small>A soft chime when you tick off a set (a fanfare for PRs)</small></div>${seg('setSound', [['true', 'On'], ['false', 'Off']])}</div>
             <div class="setting"><div><b>Vibration</b><small>On set complete, PRs and timer end</small></div>${seg('haptics', [['true', 'On'], ['false', 'Off']])}</div>
             <div class="row gap-s wrap"><button class="btn ghost" data-act="open-plates">${UI.icon('plates')} Plate calculator</button></div>
           </div>
+          ${window.HealthSync ? `<div class="card stack" data-hc-card>
+            <h2>Health Connect</h2>
+            <p class="muted small" data-hc-status>Checking…</p>
+            <div class="setting"><div><b>Save workouts</b><small>Adds each finished workout as strength training</small></div>${seg('hcWorkouts', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>Save body weight</b><small>When you log a weight measurement</small></div>${seg('hcWeight', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="row gap-s wrap"><button class="btn primary" data-act="hc-connect">Connect</button><button class="btn ghost" data-act="hc-import">Import weight history</button></div>
+          </div>` : ''}
           <div class="card stack">
             <h2>Your data</h2>
             <p class="muted">${Store.desktop ? (Store.desktop.platform === 'android' ? 'Everything is saved on this phone' : 'Everything is saved to a file on this computer') : 'Everything is stored locally in this browser'} (${d.workouts.length} workouts, ${d.sessions.length} logged sessions, ${d.measurements.length} measurements, ${d.customExercises.length} custom exercises). Export a backup regularly.</p>
@@ -40,6 +60,12 @@ window.Views = window.Views || {};
               ${Store.desktop && Store.desktop.openDataFolder ? '<button class="btn ghost" data-act="open-data-folder">Open data folder</button>' : ''}
               <button class="btn primary" data-act="export">Export backup (.json)</button>
               <label class="btn ghost file-btn">Import backup<input type="file" accept="application/json,.json" data-ch="import" hidden></label>
+            </div>
+            <h3 class="sub">Other apps</h3>
+            <p class="muted small">Bring your history over from Strong or Hevy (their CSV export), or export yours as CSV for spreadsheets.</p>
+            <div class="row gap-s wrap">
+              <label class="btn ghost file-btn">Import Strong / Hevy CSV<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" data-ch="import-csv" hidden></label>
+              <button class="btn ghost" data-act="export-csv">Export CSV</button>
             </div>
             ${window.OTA ? `<hr>
             <h3 class="sub">App updates</h3>
@@ -62,6 +88,23 @@ window.Views = window.Views || {};
 
   App.on({
     'open-plates': () => UI.plateModal(''),
+    'hc-connect': async () => {
+      try { const r = await HealthSync.connect(); UI.toast(r.granted ? 'Health Connect connected' : 'Permissions not granted'); if (r.granted) { Store.data.settings.hcWorkouts = true; Store.data.settings.hcWeight = true; Store.save(); App.refresh(); } }
+      catch (e) { UI.toast(e.message || 'Could not open Health Connect'); }
+      hcStatus();
+    },
+    'hc-import': async () => {
+      try { const n = await HealthSync.importWeights(); UI.toast(n ? `Imported ${n} weight entries` : 'No new weight entries'); App.refresh(); }
+      catch (e) { UI.toast(e.message || 'Import failed — connect first'); }
+    },
+    'export-csv': () => {
+      const name = `workout-tracker-${H.dayKey(new Date())}.csv`, text = DataIO.exportCSV();
+      if (Store.desktop && Store.desktop.shareFile) { Store.desktop.shareFile(name, text, 'text/csv'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+      a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    },
     'ota-check': async el => {
       el.disabled = true; el.textContent = 'Checking…';
       const st = await OTA.check({ force: true });
@@ -111,6 +154,7 @@ window.Views = window.Views || {};
     },
   });
   App.onChange({
+    'import-csv': el => { const f = el.files[0]; el.value = ''; if (f) DataIO.importFile(f).catch(e => UI.toast('Import failed: ' + (e.message || e))); },
     'set-num': el => { Store.data.settings[el.dataset.k] = el.value.trim(); Store.save(); UI.toast('Saved'); },
     'set-rest': el => { Store.data.settings.defaultRest = +el.value; Store.save(); },
     import: el => {

@@ -1,9 +1,9 @@
 {
-  "version": "20261203203140",
+  "version": "20261203203707",
   "minNativeBuild": 3,
-  "notes": "Lock-screen controls, Health Connect, CSV import, progress photos (needs APK 1.2)",
-  "published": "2026-12-03T20:31:41.574Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203203140/",
+  "notes": "Sound when ticking off sets",
+  "published": "2026-12-03T20:37:07.835Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203203707/",
   "files": [
     {
       "path": "capacitor.js",
@@ -67,18 +67,18 @@
     },
     {
       "path": "js/store.js",
-      "size": 24869,
-      "sha256": "8b0a25d4d323e7051a1751867d94cca84670cd64d8638bc52c49b5284e6e7000"
+      "size": 24885,
+      "sha256": "a40ee355484672461a3e6a6be2e4d36331ce57f937c36711204064367aa20720"
     },
     {
       "path": "js/ui.js",
-      "size": 32512,
-      "sha256": "1adb461ea14ba3d538e4df9618a3c7fddf1b192c81a3db304aea7f42dbb66fd4"
+      "size": 33765,
+      "sha256": "ff34be340f5cb4cd6c42d9189e2162ed10e381e35de9fc03f364f5ab4ae69976"
     },
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "0ad8e6199ac9357d3ac96f9f8a802ba570976ebc3e9097021036dddec93d1e1b"
+      "sha256": "fd0b3bf9bd5c0072a524cc5615a8c7026458392f2ee0d819433f735023b7d91e"
     },
     {
       "path": "js/views/dashboard.js",
@@ -112,13 +112,13 @@
     },
     {
       "path": "js/views/session.js",
-      "size": 26154,
-      "sha256": "605b9785dbc9a78427311e4fc5d19182856a6cf5ad1d0bbf370c5ab9e57c6db5"
+      "size": 26211,
+      "sha256": "2f6cd55261a08036c07d94a962f62e0de3bac7754cf34f56048e1007f8591e89"
     },
     {
       "path": "js/views/settings.js",
-      "size": 17189,
-      "sha256": "107d47f350ded2db3bb371ab98957ff9b6895ba9a89f05850e2d5f73586904e3"
+      "size": 17390,
+      "sha256": "4014fb421b81e31d3bb1b03d622956092dd129a74047cebf8e809e405fcbb445"
     },
     {
       "path": "js/views/stats.js",
