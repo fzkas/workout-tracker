@@ -1,9 +1,9 @@
 {
-  "version": "20261204182001",
+  "version": "20261204185057",
   "minNativeBuild": 3,
-  "notes": "New look: noir & champagne",
-  "published": "2026-12-04T18:20:02.039Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261204182001/",
+  "notes": "Back to the previous look",
+  "published": "2026-12-04T18:50:57.685Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261204185057/",
   "files": [
     {
       "path": "capacitor.js",
@@ -78,7 +78,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "a26a0e17bd54c82980c314ec90717aaf44dc28f0295f3bdad5cf96c0c4005de9"
+      "sha256": "7ad5c3b6fe34fc4069ffd91109f0a291bdc492817d2d7d265516c62d9c54cd7c"
     },
     {
       "path": "js/views/dashboard.js",
