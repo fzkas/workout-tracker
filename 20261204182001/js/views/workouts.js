@@ -48,7 +48,7 @@ window.Views = window.Views || {};
         <div class="item-title">
           ${info ? `<span class="ss-badge" title="Superset ${info.letter}">${info.letter}${info.pos}</span>` : ''}
           <button type="button" class="thumb-btn" data-act="ex-info" data-id="${esc(it.exId)}" aria-label="About ${esc(e.name)}">${Charts.exerciseThumb(e)}</button>
-          <div class="min0"><div class="name-line"><a class="item-name" href="#/exercises/${encodeURIComponent(it.exId)}">${esc(e.name)}</a>${UI.infoBtn(it.exId, e.name)}</div><div class="tags">${UI.muscleTags(e)}</div></div>
+          <div class="min0"><div class="name-line"><a class="item-name" href="#/exercises/${encodeURIComponent(it.exId)}">${esc(e.name)}</a>${UI.infoBtn(it.exId, e.name)}</div>${ctxName === 'sess' ? '' : `<div class="tags">${UI.muscleTags(e)}</div>`}</div>
         </div>
         <div class="item-tools">
           ${extra}

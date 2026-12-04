@@ -1,9 +1,9 @@
 {
-  "version": "20261203204054",
+  "version": "20261204182001",
   "minNativeBuild": 3,
-  "notes": "Cleaner workout screen",
-  "published": "2026-12-03T20:40:54.751Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261203204054/",
+  "notes": "New look: noir & champagne",
+  "published": "2026-12-04T18:20:02.039Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261204182001/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 68857,
-      "sha256": "5da17bbdc172bf401264bab700ab22b406c4b855a763b337b1ae9416ec40128a"
+      "size": 80381,
+      "sha256": "323c8d790be7699bd6a8eb17adcaa63ab078e9e0c5ab670e560c9b89a42556fa"
     },
     {
       "path": "icon.png",
@@ -23,7 +23,7 @@
     {
       "path": "index.html",
       "size": 2196,
-      "sha256": "e5bb1a221db2b5ec757ffd936df489381795527ca65eb6602f8c4b9e5d26b961"
+      "sha256": "7b15a89086ea32b74bd9cecc9a45d6fc67073f3539a75603a7cf504a25af0688"
     },
     {
       "path": "js/app.js",
@@ -78,7 +78,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "77d82affd3fd1a2306cd752c13d61c14c639ea501c2f9b8aae146dd1d057b87e"
+      "sha256": "a26a0e17bd54c82980c314ec90717aaf44dc28f0295f3bdad5cf96c0c4005de9"
     },
     {
       "path": "js/views/dashboard.js",

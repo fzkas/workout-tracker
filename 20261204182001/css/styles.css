@@ -1130,3 +1130,208 @@ body.kb-open #tabbar, body.kb-open #active-pill, body.kb-open #timerbar { displa
 .photo-view figcaption { font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 4px; }
 .photo-view figure { margin: 0; }
 .map-list { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; overflow-y: auto; }
+
+/* =====================================================================
+   LUXURY THEME — noir & champagne, emerald for completed work.
+   Refined serif display type, hairline surfaces, restrained light.
+   (Layered last: overrides earlier theme values.)
+   ===================================================================== */
+:root {
+  --bg: #f6f4ef;
+  --surface: #fffdf9;
+  --surface-2: #f1eee7;
+  --surface-3: #e7e3da;
+  --border: rgba(40, 32, 20, 0.08);
+  --border-strong: rgba(40, 32, 20, 0.16);
+  --text: #16130e;
+  --text-2: #5a5348;
+  --muted: #8f877a;
+  --accent: #9a7536;
+  --accent-strong: #7d5d27;
+  --accent-soft: #f3ead9;
+  --accent-ink: #fffaf0;
+  --accent-grad: linear-gradient(135deg, #c9a465 0%, #a9823f 55%, #8c6a2e 100%);
+  --gold: #a9823f;
+  --success: #1f8a5b;
+  --success-strong: #17704a;
+  --success-soft: #e3f1ea;
+  --success-ink: #ffffff;
+  --success-grad: linear-gradient(135deg, #2aa36d 0%, #1b7c52 100%);
+  --glow: 0 6px 18px -10px rgba(120, 90, 40, 0.45);
+  --success-glow: 0 6px 18px -10px rgba(27, 124, 82, 0.5);
+  --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+  --shadow: 0 1px 0 rgba(40, 32, 20, 0.03), 0 10px 30px -18px rgba(40, 32, 20, 0.25);
+  --shadow-lg: 0 30px 70px -24px rgba(30, 24, 14, 0.35);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --page-glow: radial-gradient(1100px 600px at 85% -15%, rgba(201, 164, 101, 0.10), transparent 60%);
+  --font-display: "Noto Serif Display", "Noto Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --radius: 18px;
+  --radius-s: 11px;
+  --heat-1: #d3e9dd; --heat-2: #a6d4bb; --heat-3: #5fb48a; --heat-4: #2a8a5d; --heat-5: #145c3c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #09090a;
+    --surface: #111112;
+    --surface-2: #18181a;
+    --surface-3: #212124;
+    --border: rgba(255, 244, 222, 0.07);
+    --border-strong: rgba(255, 244, 222, 0.14);
+    --text: #f4efe6;
+    --text-2: #b4ad9f;
+    --muted: #7c766b;
+    --accent: #d9bd8a;
+    --accent-strong: #ecd7ad;
+    --accent-soft: rgba(217, 189, 138, 0.10);
+    --accent-ink: #1a1408;
+    --accent-grad: linear-gradient(135deg, #f0dcb2 0%, #d4b47c 50%, #b08b4f 100%);
+    --gold: #d9bd8a;
+    --success: #4fbf8b;
+    --success-strong: #7fd8ad;
+    --success-soft: rgba(79, 191, 139, 0.11);
+    --success-ink: #04140c;
+    --success-grad: linear-gradient(135deg, #5ccf99 0%, #2f9c6b 100%);
+    --glow: 0 8px 22px -12px rgba(217, 189, 138, 0.45);
+    --success-glow: 0 8px 22px -12px rgba(79, 191, 139, 0.55);
+    --card-sheen: linear-gradient(180deg, rgba(255, 244, 222, 0.025), rgba(255, 244, 222, 0));
+    --shadow: 0 1px 0 rgba(255, 244, 222, 0.02) inset, 0 16px 40px -24px rgba(0, 0, 0, 0.9);
+    --shadow-lg: 0 36px 90px -24px rgba(0, 0, 0, 0.9);
+    --highlight: inset 0 1px 0 rgba(255, 244, 222, 0.045);
+    --page-glow: radial-gradient(1100px 600px at 85% -15%, rgba(217, 189, 138, 0.07), transparent 60%);
+    --grid: #1c1b1a; --baseline: #2b2a27; --body: #1b1a19; --body-line: #282725;
+    --heat-0: #1b1a19; --heat-1: #173a2a; --heat-2: #1d5a3d; --heat-3: #2b8459; --heat-4: #48b383; --heat-5: #93e3bb;
+    --fig-body: #252422; --fig-line: #37352f; --fig-idle: #33312d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #09090a;
+  --surface: #111112;
+  --surface-2: #18181a;
+  --surface-3: #212124;
+  --border: rgba(255, 244, 222, 0.07);
+  --border-strong: rgba(255, 244, 222, 0.14);
+  --text: #f4efe6;
+  --text-2: #b4ad9f;
+  --muted: #7c766b;
+  --accent: #d9bd8a;
+  --accent-strong: #ecd7ad;
+  --accent-soft: rgba(217, 189, 138, 0.10);
+  --accent-ink: #1a1408;
+  --accent-grad: linear-gradient(135deg, #f0dcb2 0%, #d4b47c 50%, #b08b4f 100%);
+  --gold: #d9bd8a;
+  --success: #4fbf8b;
+  --success-strong: #7fd8ad;
+  --success-soft: rgba(79, 191, 139, 0.11);
+  --success-ink: #04140c;
+  --success-grad: linear-gradient(135deg, #5ccf99 0%, #2f9c6b 100%);
+  --glow: 0 8px 22px -12px rgba(217, 189, 138, 0.45);
+  --success-glow: 0 8px 22px -12px rgba(79, 191, 139, 0.55);
+  --card-sheen: linear-gradient(180deg, rgba(255, 244, 222, 0.025), rgba(255, 244, 222, 0));
+  --shadow: 0 1px 0 rgba(255, 244, 222, 0.02) inset, 0 16px 40px -24px rgba(0, 0, 0, 0.9);
+  --shadow-lg: 0 36px 90px -24px rgba(0, 0, 0, 0.9);
+  --highlight: inset 0 1px 0 rgba(255, 244, 222, 0.045);
+  --page-glow: radial-gradient(1100px 600px at 85% -15%, rgba(217, 189, 138, 0.07), transparent 60%);
+  --grid: #1c1b1a; --baseline: #2b2a27; --body: #1b1a19; --body-line: #282725;
+  --heat-0: #1b1a19; --heat-1: #173a2a; --heat-2: #1d5a3d; --heat-3: #2b8459; --heat-4: #48b383; --heat-5: #93e3bb;
+  --fig-body: #252422; --fig-line: #37352f; --fig-idle: #33312d;
+}
+
+/* ---------- typography: serif display, quiet UI sans ---------- */
+h1 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; font-size: 2.15rem; }
+h2 { font-weight: 600; letter-spacing: -0.01em; }
+.tile-val, .sb-stats b, .tb-time, .sw-display, .donut-center, .upnext-row b, .summary-hero h1 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; }
+.tile-val { font-size: 2rem; }
+.tiles .tile:first-child .tile-val { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--text); }
+.tile-label, h3.sub, .set-head, .tbl th, .list-head, .sb-stats small { letter-spacing: 0.14em; font-weight: 600; font-size: 0.64rem; color: var(--muted); }
+.page-head p.muted { font-size: 0.92rem; letter-spacing: 0.01em; }
+.sb-name { font-family: var(--font-display); font-weight: 500 !important; letter-spacing: -0.01em; }
+.brand span { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; letter-spacing: 0.01em; }
+.ic { stroke-width: 1.7; }
+.link { color: var(--accent); font-weight: 600; letter-spacing: 0.01em; }
+
+/* ---------- surfaces: hairlines, less glow ---------- */
+.card, .tile { border-radius: var(--radius); box-shadow: var(--highlight), var(--shadow); }
+.card { padding: 24px; }
+.tile { padding: 18px 20px; }
+.qs-item { background: transparent; border: 1px solid var(--border); }
+.qs-item:hover { border-color: var(--border-strong); }
+.modal { border-radius: 22px; }
+
+/* ---------- brand + navigation ---------- */
+.brand .ic { background: var(--accent-grad); color: var(--accent-ink); box-shadow: none; border-radius: 9px; }
+#sidebar nav a { font-weight: 500; letter-spacing: 0.01em; }
+#sidebar nav a.on { background: var(--accent-soft); color: var(--accent-strong); }
+#sidebar nav a.on::before { background: var(--accent); }
+.nav-active { background: var(--success-grad); color: var(--success-ink); box-shadow: var(--success-glow); }
+.subnav a.on { color: var(--text); }
+@media (max-width: 900px) {
+  #tabbar .on { color: var(--accent); }
+  #tabbar .on::before { background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); height: 2px; left: 34%; right: 34%; }
+  #tabbar .on .ic { filter: none; }
+  #tabbar a { letter-spacing: 0.02em; font-weight: 600; }
+  #active-pill a { background: var(--success-grad); color: var(--success-ink); box-shadow: var(--success-glow); }
+  h1 { font-size: 1.8rem; }
+  .tile-val { font-size: 1.7rem; }
+  .card { padding: 20px; }
+}
+
+/* ---------- buttons & controls ---------- */
+.btn { font-weight: 600; letter-spacing: 0.01em; border-radius: 12px; }
+.btn.primary { background: var(--accent-grad); color: var(--accent-ink); box-shadow: var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn.primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.btn.ghost { border-color: var(--border-strong); }
+.chip { letter-spacing: 0.01em; }
+.chip.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-strong); }
+.tag { background: transparent; border: 1px solid var(--border-strong); color: var(--text-2); font-weight: 600; letter-spacing: 0.01em; }
+.tag.dim { border-color: var(--border); color: var(--muted); }
+input:focus, select:focus, textarea:focus { border-color: color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* ---------- completed work = emerald ---------- */
+.cal-day.done, .cal-day.done.multi { background: var(--success-grad); color: var(--success-ink); box-shadow: var(--success-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.cal-day.done.multi { box-shadow: var(--success-glow), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--success); }
+.cal-day.today { border-color: var(--accent); color: var(--accent-strong); }
+.cal-day.done.today { box-shadow: var(--success-glow), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
+.cal-key { background: var(--success-grad); }
+.set-row.done { background: linear-gradient(90deg, var(--success-soft), transparent 85%); }
+.done-btn.on { background: var(--success-grad); color: var(--success-ink); box-shadow: var(--success-glow); }
+#keybar .kb-done { background: var(--success-grad); color: var(--success-ink); box-shadow: var(--success-glow); }
+.sr-date { background: var(--accent-soft); color: var(--accent-strong); }
+.sug-line { background: transparent; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.sug-line .ic, .sug-line b { color: var(--accent); }
+input.sug::placeholder { color: color-mix(in srgb, var(--accent) 80%, var(--muted)); }
+.hero-badge { background: var(--accent-grad); color: var(--accent-ink); box-shadow: var(--glow); }
+.vt-fill.ok { background: var(--success-grad); }
+.vt-st.ok { color: var(--success); }
+.wk i.on { background: var(--success); }
+.wk.cur { border-color: var(--accent); }
+.prog-card.is-active { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* ---------- PRs in gold ---------- */
+.pr-mark, .pr-count, .set-chip .ic { color: var(--gold); }
+.set-row.is-pr.done { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 18%, transparent), transparent 85%); }
+.set-row.is-pr .done-btn.on { background: var(--accent-grad); color: var(--accent-ink); box-shadow: var(--glow); }
+.pr-list li { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 12%, transparent), transparent); border-color: color-mix(in srgb, var(--gold) 30%, transparent); }
+.pr-list small, .pr-badge { color: var(--gold); }
+.pr-badge { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.fav-btn.on { color: var(--gold); }
+.fav-btn.on .ic { fill: var(--gold); }
+
+/* ---------- charts: refined gold lines, quieter bars ---------- */
+.line-path { stroke: var(--accent); stroke-width: 2.25; filter: none; }
+.line-dot, .hover-dot, .radar-dot { fill: var(--accent); }
+.radar-area { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.5; }
+.col-bar { fill: var(--accent); }
+.barlist-fill { background: var(--accent-grad); }
+.barlist-track, .vt-track, .progress { height: 8px; }
+.progress i { background: var(--accent-grad); }
+.tb-progress { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent); }
+.confetti i { background: hsl(calc(38 + var(--i) * 3), 60%, calc(55% + var(--i) * 1%)); }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.brand span { white-space: nowrap; }
+.sb-name { font-size: 1.45rem !important; }
+@media (max-width: 560px) {
+  .sb-stats { gap: 14px; flex-wrap: nowrap; }
+  .sb-stats b { font-size: 1.05rem; }
+  .sb-stats small { font-size: 0.58rem; letter-spacing: 0.1em; }
+  .sb-name { font-size: 1.3rem !important; }
+}
