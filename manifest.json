@@ -1,9 +1,9 @@
 {
-  "version": "20261205081713",
+  "version": "20261205083717",
   "minNativeBuild": 3,
-  "notes": "Neutral restyle: graphite surfaces, flat blue accent",
-  "published": "2026-12-05T08:17:14.546Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261205081713/",
+  "notes": "Fixed the Add exercises sheet on phones; smarter recovery map with ready times (Settings → Recovery)",
+  "published": "2026-12-05T08:37:18.414Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261205083717/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 67225,
-      "sha256": "b77ff04af6b66e182dfcca372f151913eb504fb15a448db9e5d7c81b6bf7bddf"
+      "size": 67583,
+      "sha256": "dbff20e7afa6e6d288432f39557e7f24a8b3eedf499b1fd848c8671800fd38d7"
     },
     {
       "path": "icon.png",
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/store.js",
-      "size": 24885,
-      "sha256": "a40ee355484672461a3e6a6be2e4d36331ce57f937c36711204064367aa20720"
+      "size": 28914,
+      "sha256": "d3661358a1e0e1472c99a7ff6167cf6d9a7c2670184619cccc5ba344e037243f"
     },
     {
       "path": "js/ui.js",
@@ -78,12 +78,12 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "0c4b662c9a08d6eb4c62859efe3a6a0835b00175c938e34ff4fdbfbdfbe0057b"
+      "sha256": "6dd04826278e1f772044c8498a9363135ad1c9d2e5c9c932d834986659546173"
     },
     {
       "path": "js/views/dashboard.js",
-      "size": 9100,
-      "sha256": "3d6401d40f4bfe06c2a47f3f32060e2f252a3da0484443600b46361b82f61f14"
+      "size": 9750,
+      "sha256": "ea3b47ea1ea964c2bea753ce35419672a92967673945e0cd27f837f33c5ec15a"
     },
     {
       "path": "js/views/exercises.js",
@@ -117,8 +117,8 @@
     },
     {
       "path": "js/views/settings.js",
-      "size": 17390,
-      "sha256": "4014fb421b81e31d3bb1b03d622956092dd129a74047cebf8e809e405fcbb445"
+      "size": 18283,
+      "sha256": "33bfff2b24f3e8e8646596aa5d986becb98fbc00747ed20ff4ff053d6466af0e"
     },
     {
       "path": "js/views/stats.js",
