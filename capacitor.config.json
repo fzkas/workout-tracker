@@ -3,7 +3,7 @@
   "appName": "Workout Tracker",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#0c0f0e"
+    "backgroundColor": "#0b0b0d"
   },
   "plugins": {
     "SystemBars": {
@@ -11,7 +11,7 @@
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_dumbbell",
-      "iconColor": "#22c55e"
+      "iconColor": "#4a86f7"
     }
   }
 }

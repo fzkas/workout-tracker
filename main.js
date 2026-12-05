@@ -154,7 +154,7 @@ function createWindow() {
     minHeight: 480,
     show: false,
     title: 'Workout Tracker',
-    backgroundColor: '#0c0f0e',
+    backgroundColor: '#0b0b0d',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {

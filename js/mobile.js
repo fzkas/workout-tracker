@@ -83,7 +83,7 @@
         title: timer ? 'Timer finished' : 'Rest is over 💪',
         body: timer ? 'Your countdown has ended.' : `${T.label.replace(/^Rest · /, '')} — time for the next set.`,
         schedule: { at: new Date(T.end), allowWhileIdle: true },
-        smallIcon: 'ic_stat_dumbbell', iconColor: '#22c55e',
+        smallIcon: 'ic_stat_dumbbell', iconColor: '#4a86f7',
       }] });
     } catch (e) { console.warn('schedule failed', e); }
   }
