@@ -1,9 +1,9 @@
 {
-  "version": "20261204185116",
+  "version": "20261205081713",
   "minNativeBuild": 3,
-  "notes": "Back to the previous look",
-  "published": "2026-12-04T18:51:17.211Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261204185116/",
+  "notes": "Neutral restyle: graphite surfaces, flat blue accent",
+  "published": "2026-12-05T08:17:14.546Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261205081713/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,18 +12,18 @@
     },
     {
       "path": "css/styles.css",
-      "size": 68857,
-      "sha256": "5da17bbdc172bf401264bab700ab22b406c4b855a763b337b1ae9416ec40128a"
+      "size": 67225,
+      "sha256": "b77ff04af6b66e182dfcca372f151913eb504fb15a448db9e5d7c81b6bf7bddf"
     },
     {
       "path": "icon.png",
-      "size": 15475,
-      "sha256": "7770f3ba28c8f80aea25f89f7a2c9d2d6bad76e3415aaaa045d8941662ad04eb"
+      "size": 15442,
+      "sha256": "a1b121867556224b071782625e6e69a048cc413d2866d0a38a3e9be339bb1bd3"
     },
     {
       "path": "index.html",
       "size": 2196,
-      "sha256": "e5bb1a221db2b5ec757ffd936df489381795527ca65eb6602f8c4b9e5d26b961"
+      "sha256": "a1fc0931e2e896c706a3c190a9fd9c5983c05ac6dc74a8b3c68f76e1c3d65e00"
     },
     {
       "path": "js/app.js",
@@ -53,7 +53,7 @@
     {
       "path": "js/mobile.js",
       "size": 11089,
-      "sha256": "2343e35994eb9f33dfc270b6a3a446107e5e5abd0625ada041ad5194d69e4349"
+      "sha256": "e4a5037187ed454ba03b01014ce9c50f23f17f59e27d5893ff264ced2ea2a4c4"
     },
     {
       "path": "js/ota.js",
@@ -78,7 +78,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "699dbcc913686c15753927fea0d1459294af54237d0db1b46721b68248c2437a"
+      "sha256": "0c4b662c9a08d6eb4c62859efe3a6a0835b00175c938e34ff4fdbfbdfbe0057b"
     },
     {
       "path": "js/views/dashboard.js",
