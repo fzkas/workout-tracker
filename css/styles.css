@@ -547,12 +547,14 @@ g[data-tip]:hover .col-bar { filter: brightness(1.15); }
 /* ================= Modal / toast / timer ================= */
 .modal-wrap {
   position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; padding: 16px;
+  grid-template-columns: minmax(0, 1fr); /* never let wide content (e.g. the picker's one-line chip row) grow the sheet past the screen */
   opacity: 0; transition: opacity 0.15s;
 }
 .modal-wrap.open { opacity: 1; }
 .modal {
   background: var(--surface); border: 1px solid var(--border); border-radius: 18px; width: min(460px, 100%);
   max-height: min(86vh, 900px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  min-width: 0; max-width: 100%;
 }
 .modal.wide { width: min(720px, 100%); }
 .modal.picker { height: min(86vh, 900px); }
@@ -1153,3 +1155,4 @@ body.kb-open #tabbar, body.kb-open #active-pill, body.kb-open #timerbar { displa
 .photo-view figcaption { font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 4px; }
 .photo-view figure { margin: 0; }
 .map-list { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; overflow-y: auto; }
+.picker-list .tags { flex-wrap: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }

@@ -9,7 +9,7 @@
     measurements: [],    // {id, date, weight, height, bodyFat, ...}
     customExercises: [], // {id, name, primary, secondary, equipment, custom:true}
     active: null,        // in-progress session
-    settings: { unit: 'kg', length: 'cm', defaultRest: 90, theme: 'auto', sound: true, progression: true, increment: '', barWeight: '', haptics: true, setSound: true, volMin: 10, volMax: 20 },
+    settings: { unit: 'kg', length: 'cm', defaultRest: 90, theme: 'auto', sound: true, progression: true, increment: '', barWeight: '', haptics: true, setSound: true, volMin: 10, volMax: 20, fatigueCurve: true, fatigueNovelty: true, fatigueStretch: true, fatigueReadyTime: true },
     favorites: [],       // exercise ids
     programs: [],        // multi-week plans
     photos: [],          // progress photo metadata {id, date, note}
@@ -414,27 +414,86 @@
   }
 
   /* ---------- recovery & weekly volume ---------- */
-  const RECOVERY_HOURS = 72;
-  /** Fatigue % per muscle (0 = fully recovered). Each recent working set adds load that fades over ~72 h;
-   *  about 8 fresh sets for a muscle means 100 % fatigued. Secondary muscles count half. */
-  function muscleFatigue(now = Date.now()) {
-    const out = {};
-    Object.keys(ExerciseDB.MUSCLES).forEach(m => (out[m] = 0));
-    Store.data.sessions.forEach(sess => {
+  // Fatigue model. Each recent working set adds load to its muscles (12.5 % primary, 6.25 % secondary,
+  // so ~8 fresh sets = 100 %), which then fades. Options (Settings → Recovery), all on by default:
+  //  fatigueCurve:   fade fast-then-slow (half-life ~18 h: ~40 % left at 24 h, ~16 % at 48 h) instead of a
+  //                  straight 72 h line — strength mostly returns within 24–48 h (Refalo 2023, Morán-Navarro 2017).
+  //  fatigueNovelty: an exercise not done in the previous 4 weeks counts ×1.5 and recovers 25 % slower
+  //                  (repeated bout effect: the first exposure does the most damage).
+  //  fatigueStretch: exercises loading muscles at long lengths recover 25 % slower (more soreness and
+  //                  slower strength recovery after lengthened-position work).
+  const RECOVERY_HOURS = 72, HALF_LIFE_H = 18, READY_BELOW = 30, NOVEL_DAYS = 28;
+  const STRETCH = new Set([
+    'Chest Fly', 'Incline Chest Fly', 'Decline Chest Fly', 'Cable Crossover', 'Low-to-High Cable Fly', 'High-to-Low Cable Fly',
+    'Suspension Fly', 'Pullover', 'Chest Dip', 'Triceps Dip', 'Deficit Deadlift', 'Romanian Deadlift', 'Stiff-Leg Deadlift',
+    'Single-Leg Romanian Deadlift', 'Good Morning', 'Lean-Away Lateral Raise', 'Incline Curl', 'Bayesian Curl',
+    'Overhead Triceps Extension', 'Skull Crusher', 'Squat', 'Front Squat', 'Pause Squat', 'Hack Squat', 'Pendulum Squat',
+    'Bulgarian Split Squat', 'Split Squat', 'Lunge', 'Reverse Lunge', 'Walking Lunge', 'Lateral Lunge', 'Sissy Squat',
+    'Pistol Squat', 'Seated Leg Curl', 'Nordic Hamstring Curl', 'Glute-Ham Raise', 'Donkey Calf Raise',
+  ]);
+  const isStretchEx = e => STRETCH.has(e.base || e.name);
+  const fatigueOpts = () => {
+    const s = Store.data.settings;
+    return { curve: s.fatigueCurve !== false, novelty: s.fatigueNovelty !== false, stretch: s.fatigueStretch !== false };
+  };
+  /** Share of a set's load still left after `hours`; `slow` stretches the recovery time (1 = normal). */
+  function fatigueLeft(hours, slow, curve) {
+    if (hours < 0) return 0;
+    if (curve) { const h = HALF_LIFE_H * slow; return hours >= h * 8 ? 0 : Math.pow(0.5, hours / h); }
+    return Math.max(0, 1 - hours / (RECOVERY_HOURS * slow));
+  }
+  /** Every recent load on every muscle: [{m, load, end, slow}], ready to evaluate at any time. */
+  function fatigueContribs(now, o) {
+    const horizon = (o.curve ? HALF_LIFE_H * 8 : RECOVERY_HOURS) * 1.6 * 36e5; // covers the slowest case
+    const recent = Store.data.sessions.filter(s => now - (s.end || s.start) < horizon);
+    let lastDone = null;
+    if (o.novelty) { // exId -> session starts where it was trained, to spot exercises new to the lifter
+      lastDone = {};
+      Store.data.sessions.forEach(s => s.items.forEach(it => {
+        if (doneSets(it).some(isWorking)) (lastDone[it.exId] = lastDone[it.exId] || []).push(s.start);
+      }));
+    }
+    const out = [];
+    recent.forEach(sess => {
       const end = sess.end || sess.start;
-      const hours = (now - end) / 36e5;
-      if (hours < 0 || hours >= RECOVERY_HOURS) return;
-      const fade = 1 - hours / RECOVERY_HOURS;
       sess.items.forEach(it => {
         const e = ex(it.exId);
         const n = doneSets(it).filter(isWorking).length;
         if (!n) return;
-        e.primary.forEach(m => (out[m] += n * 12.5 * fade));
-        e.secondary.forEach(m => (out[m] += n * 6.25 * fade));
+        let mult = 1, slow = 1;
+        if (o.novelty && !lastDone[it.exId].some(t => t < sess.start && t >= sess.start - NOVEL_DAYS * 864e5)) { mult *= 1.5; slow *= 1.25; }
+        if (o.stretch && isStretchEx(e)) slow *= 1.25;
+        e.primary.forEach(m => out.push({ m, load: n * 12.5 * mult, end, slow }));
+        e.secondary.forEach(m => out.push({ m, load: n * 6.25 * mult, end, slow }));
       });
     });
+    return out;
+  }
+  function fatigueAt(contribs, t, curve) {
+    const out = {};
+    Object.keys(ExerciseDB.MUSCLES).forEach(m => (out[m] = 0));
+    contribs.forEach(c => (out[c.m] += c.load * fatigueLeft((t - c.end) / 36e5, c.slow, curve)));
     Object.keys(out).forEach(m => (out[m] = Math.min(100, Math.round(out[m]))));
     return out;
+  }
+  /** Fatigue % per muscle (0 = fully recovered). */
+  function muscleFatigue(now = Date.now()) {
+    const o = fatigueOpts();
+    return fatigueAt(fatigueContribs(now, o), now, o.curve);
+  }
+  /** Fatigue % per muscle plus `readyIn`: hours until each muscle drops below the "ready to train" line (0 = ready). */
+  function muscleRecovery(now = Date.now()) {
+    const o = fatigueOpts();
+    const contribs = fatigueContribs(now, o);
+    const fatigue = fatigueAt(contribs, now, o.curve);
+    const readyIn = {};
+    Object.keys(fatigue).forEach(m => (readyIn[m] = 0));
+    let pending = Object.keys(fatigue).filter(m => fatigue[m] >= READY_BELOW);
+    for (let h = 1; pending.length && h <= 24 * 7; h++) { // fatigue only falls, so step forward an hour at a time
+      const f = fatigueAt(contribs, now + h * 36e5, o.curve);
+      pending = pending.filter(m => (f[m] >= READY_BELOW ? true : ((readyIn[m] = h), false)));
+    }
+    return { fatigue, readyIn, readyBelow: READY_BELOW };
   }
   /** Working sets per muscle this week (Mon → now). */
   const weekMuscleSets = (d = new Date()) => { const ws = startOfWeek(d); return muscleSets(sessionsBetween(ws, addDays(ws, 7))); };
@@ -517,7 +576,7 @@
     isWorking, doneSets, setVolume, e1rm, setE1rm, sessionStats, sessionsBetween, sortedSessions,
     TYPE_LABEL, exType, typeFields, parseTime, fmtClock, bodyWeight, loadOf, fmtSet, setFilled,
     exerciseRecords, prKinds, parseRange, suggestNext,
-    muscleFatigue, weekMuscleSets, programProgress, activeProgram,
+    muscleFatigue, muscleRecovery, isStretchEx, weekMuscleSets, programProgress, activeProgram,
     muscleSets, groupSets, exerciseStats, prsBetween, bestE1rmBefore, lastSetsFor, sessionsByDay, weekStreak,
     MEASURE_FIELDS, unitFor, sortedMeasurements, latestMeasure, bmi,
   };

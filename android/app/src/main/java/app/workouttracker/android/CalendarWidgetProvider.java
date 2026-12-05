@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Home-screen widget: this month's calendar with workout days in green, plus a streak line.
+ * Home-screen widget: this month's calendar with workout days in accent, plus a streak line.
  * Reads the same workouts.json the app writes (files/workouts.json) and draws the calendar as a bitmap.
  */
 public class CalendarWidgetProvider extends AppWidgetProvider {
@@ -130,13 +130,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         final float s = scale;
         int W = Math.round(wDp * s), H = Math.round(hDp * s);
 
-        int bg = night ? 0xF0161A18 : 0xF5FFFFFF;
-        int text = night ? 0xFFEEF1EE : 0xFF111412;
-        int muted = night ? 0xFF89908B : 0xFF7B827D;
-        int cell = night ? 0xFF1D2220 : 0xFFF1F2EF;
-        int green = night ? 0xFF22C55E : 0xFF16A34A;
-        int greenStrong = night ? 0xFF4ADE80 : 0xFF15803D;
-        int onGreen = night ? 0xFF06140B : 0xFFFFFFFF;
+        // same palette as the app (css/styles.css): neutral graphite / off-white with one blue accent
+        int bg = night ? 0xF0141417 : 0xF5FFFFFF;
+        int text = night ? 0xFFEDEDF0 : 0xFF111114;
+        int muted = night ? 0xFF8A8A94 : 0xFF868692;
+        int cell = night ? 0xFF1B1B1F : 0xFFF1F1F4;
+        int accent = night ? 0xFF4A86F7 : 0xFF2F6BED;
+        int accentStrong = night ? 0xFF86ADFF : 0xFF1F55C9;
+        int onAccent = 0xFFFFFFFF;
 
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
@@ -185,7 +186,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         p.setTextAlign(Paint.Align.LEFT);
         p.setTypeface(bold);
         p.setTextSize(13 * s);
-        p.setColor(streak > 0 ? greenStrong : muted);
+        p.setColor(streak > 0 ? accentStrong : muted);
         c.drawText(streakText, pad, footerBase, p);
         p.setTypeface(Typeface.DEFAULT);
         p.setColor(muted);
@@ -227,13 +228,13 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             Integer count = days.get(d);
             boolean done = count != null && count > 0;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(done ? green : cell);
+            p.setColor(done ? accent : cell);
             p.setAlpha(done ? 110 : 90);
             c.drawRoundRect(rect, radius, radius, p);
             p.setAlpha(255);
             p.setTypeface(Typeface.DEFAULT);
             p.setTextSize(numSize);
-            p.setColor(done ? onGreen : muted);
+            p.setColor(done ? onAccent : muted);
             p.setAlpha(150);
             Paint.FontMetrics fm = p.getFontMetrics();
             c.drawText(String.valueOf(d.getDayOfMonth()), rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, p);
@@ -248,19 +249,19 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             Integer count = days.get(d);
             boolean done = count != null && count > 0;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(done ? (count > 1 ? greenStrong : green) : cell);
+            p.setColor(done ? (count > 1 ? accentStrong : accent) : cell);
             c.drawRoundRect(rect, radius, radius, p);
             if (d.equals(today)) {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth((compact ? 1.5f : 2f) * s);
-                p.setColor(done ? onGreen : text);
+                p.setColor(done ? onAccent : text);
                 RectF inset = new RectF(rect.left + s, rect.top + s, rect.right - s, rect.bottom - s);
                 c.drawRoundRect(inset, radius, radius, p);
                 p.setStyle(Paint.Style.FILL);
             }
             p.setTypeface(done || d.equals(today) ? bold : Typeface.DEFAULT);
             p.setTextSize(numSize);
-            p.setColor(done ? onGreen : (d.isAfter(today) ? muted : text));
+            p.setColor(done ? onAccent : (d.isAfter(today) ? muted : text));
             Paint.FontMetrics fm = p.getFontMetrics();
             c.drawText(String.valueOf(day), rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, p);
         }

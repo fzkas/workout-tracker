@@ -76,7 +76,7 @@ public class WorkoutNotificationPlugin extends Plugin {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_dumbbell)
-            .setColor(0xFF22C55E)
+            .setColor(0xFF4A86F7)
             .setContentTitle(d.optString("title", "Workout"))
             .setContentText(d.optString("text", ""))
             .setSubText(resting ? "Resting" : d.optString("sub", ""))

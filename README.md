@@ -35,7 +35,7 @@ Copy it to the phone, open it and allow "install unknown apps" for your file man
 Future builds are signed with the same debug key (`~/.android/debug.keystore`), so they install as updates and keep your data —
 don't delete that file.
 
-**Home-screen widget** (`CalendarWidgetProvider.java`): this month with workout days in green, today outlined,
+**Home-screen widget** (`CalendarWidgetProvider.java`): this month with workout days highlighted in the app's blue accent, today outlined,
 and a streak line ("🔥 N-week streak · N workouts this week"). Long-press the home screen → Widgets → Workout Tracker. A 2×2 version ("Workout calendar (small)") shows just the month, day numbers and workout days.
 It reads `workouts.json`, redraws whenever the app saves (via the small `WidgetBridge` plugin) and every 30 minutes,
 and follows the phone's light/dark theme. Tapping it opens the app.

@@ -45,6 +45,13 @@ window.Views = window.Views || {};
             <div class="setting"><div><b>Vibration</b><small>On set complete, PRs and timer end</small></div>${seg('haptics', [['true', 'On'], ['false', 'Off']])}</div>
             <div class="row gap-s wrap"><button class="btn ghost" data-act="open-plates">${UI.icon('plates')} Plate calculator</button></div>
           </div>
+          <div class="card stack">
+            <h2>Recovery</h2>
+            <div class="setting"><div><b>Realistic recovery curve</b><small>Fast at first, then slower. Off: straight 72 h fade</small></div>${seg('fatigueCurve', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>New exercises count more</b><small>Not done in 4 weeks: more fatigue, slower recovery</small></div>${seg('fatigueNovelty', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>Slower recovery after stretch work</b><small>RDLs, deep squats, lunges, flyes: 25% longer</small></div>${seg('fatigueStretch', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>Show time until ready</b><small>On the Dashboard's recovery map</small></div>${seg('fatigueReadyTime', [['true', 'On'], ['false', 'Off']])}</div>
+          </div>
           ${window.HealthSync ? `<div class="card stack" data-hc-card>
             <h2>Health Connect</h2>
             <p class="muted small" data-hc-status>Checking…</p>
