@@ -42,6 +42,9 @@ load order is the `<script>` order in `index.html`.
   `class="glass"` (+ `thick` / `clear` / `tinted` / `interactive`, see the comment there; `js/glass.js` moves the
   rim light) instead of hand-made blur. Content (cards, buttons, inputs) uses plain fills; never glass inside glass.
   View-transition names only exist during a page switch (`.page-switch`): a permanent one blocks backdrop blur.
+  `.glass.lens` (tab bar, toast) also bends the backdrop at its edges: an SVG displacement map from `js/glass.js`,
+  Chromium only (`html.lens-on`); size its `feImage` in percent, since pixel sizes get multiplied by the pixel ratio.
+  Settings → "Glass speed test" measures scrolling with lens, blur only and no glass on the device itself.
   Keep the native Android assets (widget, splash, notification colour) in step with the web colours.
 
 ## Roadmap (from the review, 2026-12-06)
