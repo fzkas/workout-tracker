@@ -49,11 +49,10 @@ load order is the `<script>` order in `index.html`.
 
 ## Roadmap (from the review, 2026-12-06)
 - Done: phase 1 (protect data, error boundary), phase 2 (core tests, edit-workout validation, schema version,
-  settings validation, save on hide) and phase 3 (kg↔lb conversion incl. CSV `weight_unit`; photos in backups,
-  removed after delete-all once no safety copy lists them).
-- Phase 4: dialogs (focus trap, give focus back, Enter confirms); Undo for deleting sessions, routines and programs;
-  the green favicon in `index.html` and stale README text; lint.
-- Phase 5: split saving from the math in `store.js`; stop `mobile.js` rewriting `UI.Timer`/`App.applyTheme`;
-  cache sorted history and records, and redraw less.
+  settings validation, save on hide), phase 3 (kg↔lb conversion incl. CSV `weight_unit`; photos in backups,
+  removed after delete-all once no safety copy lists them), phase 4 (dialog keyboard handling; Undo for deleting
+  sessions, routines and programs; favicon and README; `npm run lint`) and phase 5 (math in `js/calc.js`, saving in
+  `store.js`; `mobile.js` listens to `timer-started`/`timer-stopped`/`theme-applied`; caches keyed on `Store.rev`;
+  History in pages).
 - Phase 6 (before any public release): signed over-the-air updates; an Android release key (decide early: changing
   keys forces a reinstall); a configurable update URL; a packaged desktop app; one version number; CI.
