@@ -4,6 +4,11 @@
  * this APK, every file is downloaded, checked against its SHA-256 and stored in the app's private storage.
  * The switch happens the next time the app goes to the background (or right away from Settings).
  *
+ * Signed: manifest.json carries `signed` (the manifest as exact JSON text) and `signature` (ECDSA P-256 / SHA-256 over
+ * that text, made by `npm run release` with the private key that stays on the laptop). Only the signed text is used;
+ * the plain copy next to it is for builds from before signing. Every installed bundle was signed, so every bundle
+ * that runs this check carries it on (the release script refuses to publish a bundle without PUBLIC_KEY).
+ *
  * Safety: the new bundle is first loaded *without* being made permanent. Only once it has started up
  * correctly does it persist itself. If it fails to start, the next cold start falls back to the previous one.
  * Installing a newer APK always resets to the files inside that APK.
@@ -14,6 +19,8 @@
   // GitHub's API returns the current manifest (raw.githubusercontent.com can serve a copy up to ~5 min old).
   // The bundle files themselves come from raw.githubusercontent.com: each build has its own folder, so never stale.
   const MANIFEST_URL = 'https://api.github.com/repos/fzkas/workout-tracker/contents/manifest.json?ref=ota';
+  // SPKI, base64. Written by `npm run ota-key`; the matching private key never enters the repo.
+  const PUBLIC_KEY = '';
   const CHECK_EVERY = 60 * 60 * 1000; // at most hourly, on start/resume
   const cx = window.capacitorExports;
   const reg = cx.registerPlugin;
@@ -34,6 +41,18 @@
   const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
   const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+  /** The signed manifest, or null if it is unsigned or the signature does not match PUBLIC_KEY. */
+  async function verified(m) {
+    if (!PUBLIC_KEY || !m || typeof m.signed !== 'string' || typeof m.signature !== 'string') return null;
+    try {
+      const key = await crypto.subtle.importKey('spki', unb64(PUBLIC_KEY), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64(m.signature), new TextEncoder().encode(m.signed));
+      return ok ? JSON.parse(m.signed) : null;
+    } catch (e) { return null; } // bad base64 or key: not signed by us
+  }
+
   async function nativeBuild() {
     try { return +(await AppPlugin.getInfo()).build || 0; } catch (e) { return 0; }
   }
@@ -46,9 +65,10 @@
     try {
       const res = await fetch(MANIFEST_URL, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } });
       if (!res.ok) return 'offline';
-      const m = await res.json();
       LS.set('ota-last-check', String(Date.now())); // only throttle after a successful check
-      if (!m || !(+m.version > current())) return 'up-to-date';
+      const m = await verified(await res.json());
+      if (!m) return 'unsigned';
+      if (!(+m.version > current())) return 'up-to-date';
       if (+m.minNativeBuild > (await nativeBuild())) return 'needs-apk';
       if (ready && ready.version === +m.version) return 'ready';
 

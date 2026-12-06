@@ -57,6 +57,17 @@ The Android app updates itself over the air from the `ota` branch of this repo
 npm run release -- "what changed"
 ```
 
+Updates are signed. Once, before the first release, make the signing key:
+
+```bash
+npm run ota-key
+```
+
+It saves the private key to `~/.config/workout-tracker/ota-signing-key.pem` (never commit it; back it up) and writes
+the public key into `js/ota.js` (commit that). The phone refuses any update that isn't signed with this key, so
+someone who can push to the `ota` branch still can't change the app. Lose the key and you need a new one plus one
+APK install.
+
 The phone checks when the app opens or comes back to the foreground (at most hourly; **Settings → Check for updates**
 forces it), downloads and verifies the new files, and switches to them the next time you leave the app.
 An update that fails to start is rolled back automatically; **Settings → Use installed version** goes back by hand.
