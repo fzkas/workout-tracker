@@ -94,9 +94,8 @@ window.Views = window.Views || {};
 
   App.on({
     'sess-del': async el => {
-      if (!(await UI.confirm('Delete this workout from your history? This cannot be undone.', { ok: 'Delete', danger: true }))) return;
-      Store.data.sessions = Store.data.sessions.filter(s => s.id !== el.dataset.id);
-      Store.save();
+      if (!(await UI.confirm('Delete this workout from your history?', { ok: 'Delete', danger: true }))) return;
+      DataIO.removeWithUndo('sessions', el.dataset.id, 'Workout deleted');
       App.go('history');
     },
     'sess-to-tpl': async el => {

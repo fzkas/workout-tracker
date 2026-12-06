@@ -1,9 +1,9 @@
 {
-  "version": "20261206105028",
+  "version": "20261206182012",
   "minNativeBuild": 3,
-  "notes": "Glass lens edges on the tab bar and toast, fewer blurred layers, glass speed test in Settings",
-  "published": "2026-12-06T10:50:28.604Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206105028/",
+  "notes": "Dialogs: focus and Enter confirms; Undo for deleting workouts, routines and programs; blue favicon",
+  "published": "2026-12-06T18:20:12.593Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206182012/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 85220,
-      "sha256": "2384079c34187a3e11c6d46a418c3bc506691c59c8352fae95809602066e09fd"
+      "size": 88091,
+      "sha256": "d5287f930cd41b283dc4dc0023102de344b6c13f9217ac10900717352fa973e8"
     },
     {
       "path": "icon.png",
@@ -21,9 +21,14 @@
       "sha256": "a1b121867556224b071782625e6e69a048cc413d2866d0a38a3e9be339bb1bd3"
     },
     {
+      "path": "icon.svg",
+      "size": 1140,
+      "sha256": "fa9746723c57a6d49e0ce029f4fdd014ecdba93e6c60c67297160efe9f1d653d"
+    },
+    {
       "path": "index.html",
-      "size": 2306,
-      "sha256": "33869e28db04a4bb014a446513abb060a0143bb4c32805533b32cc1847dbb083"
+      "size": 2170,
+      "sha256": "6e87b8ef8535f988e28c0189b3487cd24bfd100ece0b456c99afc105c9d2264f"
     },
     {
       "path": "js/app.js",
@@ -37,8 +42,8 @@
     },
     {
       "path": "js/dataio.js",
-      "size": 11377,
-      "sha256": "a3c38c0593b705d4bfa16fb0ca5508bd4f1782917be9c608c73622ce39a446ed"
+      "size": 13177,
+      "sha256": "cf9eb5d247d6af40b71465cdedd9a448a5d648bf361463ec9bf4b5ae1b659928"
     },
     {
       "path": "js/exercise-info.js",
@@ -57,8 +62,8 @@
     },
     {
       "path": "js/mobile.js",
-      "size": 12153,
-      "sha256": "76ba16db8cdb583a70a391950a0408a56392f8924444075b2a0e0ebbbe41f86f"
+      "size": 12143,
+      "sha256": "37004ca0e654d419677a01916206df75508776e86f830e3472ec847cd3e2760a"
     },
     {
       "path": "js/ota.js",
@@ -67,23 +72,23 @@
     },
     {
       "path": "js/photos.js",
-      "size": 2737,
-      "sha256": "21906ba83ec2cd8c4fc0d302f5922be0ebe4e246871b8e292d05220bee81a999"
+      "size": 5713,
+      "sha256": "1bb6f91eeab8212deb429d6776460780fcd74bbc7c2494bf01f6bd064cd91d0f"
     },
     {
       "path": "js/store.js",
-      "size": 35917,
-      "sha256": "a24d1ac9c0a35f79442b17692650a69173292473ba9f3f64bd65e45a50bcfa8b"
+      "size": 37401,
+      "sha256": "fec9aaebea404f7779d35bdf6581d7b05e972fec52bb4f12deb556f96291b61e"
     },
     {
       "path": "js/ui.js",
-      "size": 33777,
-      "sha256": "0838336b73a3ca4803a8f6f5501f86d0ab538854c6f1adf28203a2d39ab34fd2"
+      "size": 36007,
+      "sha256": "e4ab6ad9306f5d4ba0f0a5dd770415063df6d9058b0b2476680248efb01724ab"
     },
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "da254ff2ce545dceea614a34bfca5b55178eecc263c3b24feeee454e070138df"
+      "sha256": "bec0bb8e3421d85464fbaedae97b965594f10d1c244b488f2d82321520de691b"
     },
     {
       "path": "js/views/dashboard.js",
@@ -97,18 +102,18 @@
     },
     {
       "path": "js/views/history.js",
-      "size": 7573,
-      "sha256": "f6ced8a5a0e448ab2c7dacf8d72fe7287222bab9bf2e91cf6adb63da60e7a31f"
+      "size": 7520,
+      "sha256": "60ecbc525e603739cc2c00fd3001fe0637341754e8c0c2388b0f2375ff42ce77"
     },
     {
       "path": "js/views/measurements.js",
-      "size": 9623,
-      "sha256": "3a697a4bbaeb4b9961598b0032b10c06184d5b94a1fa4381160038a539a84ccd"
+      "size": 9621,
+      "sha256": "f2157bc976eef5048c2e5637b1e5cd61526f8ccf42961f4f84f18f8f57c3b38d"
     },
     {
       "path": "js/views/programs.js",
-      "size": 12312,
-      "sha256": "bf29da32af10669386c2a8d4a86130917aea8563d56dda579d37ff03a33243ca"
+      "size": 12470,
+      "sha256": "a6e7c6ac38cf7076a64d10bd9c85488f521ebb9161709134b21d5715e81ead2f"
     },
     {
       "path": "js/views/report.js",
@@ -117,13 +122,13 @@
     },
     {
       "path": "js/views/session.js",
-      "size": 27342,
-      "sha256": "4f2f0f2d2d14afbeae7a4c6686ea915489fdb75eb2e28f96a67be0dbae0126a2"
+      "size": 25633,
+      "sha256": "8e696756e3760e543a66396556bf0a18fabb9d98b26a02590795ac1704b7c960"
     },
     {
       "path": "js/views/settings.js",
-      "size": 21771,
-      "sha256": "b753f979be8d87cebcba3abb48be5e19c4c799dee2cfd4a68cfdcea2beb0e0f6"
+      "size": 22763,
+      "sha256": "cd7a53f6198ca57be42b8cd9202ed79a188b46d8ef82221f31ec7fc4d3f7b416"
     },
     {
       "path": "js/views/stats.js",
@@ -137,8 +142,8 @@
     },
     {
       "path": "js/views/workouts.js",
-      "size": 16916,
-      "sha256": "b0a050d8462b03979c3d959e657167f4ded7d77e1aa8b1981886664926561afa"
+      "size": 28223,
+      "sha256": "8e875e602046999d7539ae6ac7601f79be45678d8b9eb06d5db55962d029ccb3"
     }
   ]
 }

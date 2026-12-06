@@ -19,6 +19,7 @@
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
     up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    grip: '<path d="M5 9h14M5 15h14"/>',
     down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -73,37 +74,72 @@
     if (touch && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(kind === 'success' ? [30, 60, 30, 60, 60] : kind === 'warn' ? [200, 100, 200] : 15);
   }
 
-  /* ---------- modal ---------- */
+  /* ---------- modal ----------
+   * Keyboard: focus moves into the dialog and Tab stays inside it; Escape closes, Enter presses the dialog's
+   * [data-ok] button (except on buttons, links, selects and text areas); closing gives focus back to what had it. */
   const stack = [];
+  let modalSeq = 0;
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const focusables = el => [...el.querySelectorAll(FOCUSABLE)].filter(x => !x.hidden && x.offsetParent !== null);
+  const focus = el => { try { el.focus({ preventScroll: true }); } catch (e) {} };
   function modal({ title, body, footer = '', wide = false, onClose, cls = '' }) {
     const root = document.getElementById('modal-root');
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
-    wrap.innerHTML = `<div class="modal glass thick ${wide ? 'wide' : ''} ${cls}" role="dialog" aria-modal="true">
-      <header class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-modal-close aria-label="Close">${icon('x')}</button></header>
+    const hid = `modal-title-${++modalSeq}`;
+    wrap.innerHTML = `<div class="modal glass thick ${wide ? 'wide' : ''} ${cls}" role="dialog" aria-modal="true" aria-labelledby="${hid}" tabindex="-1">
+      <header class="modal-head"><h2 id="${hid}">${esc(title)}</h2><button class="icon-btn" data-modal-close aria-label="Close">${icon('x')}</button></header>
       <div class="modal-body">${body}</div>
       ${footer ? `<footer class="modal-foot">${footer}</footer>` : ''}
     </div>`;
-    const entry = { wrap, onClose };
+    const entry = { wrap, onClose, opener: document.activeElement };
     wrap.addEventListener('click', e => {
       if (e.target === wrap || e.target.closest('[data-modal-close]')) close(entry);
     });
     root.appendChild(wrap);
     stack.push(entry);
     requestAnimationFrame(() => wrap.classList.add('open'));
+    // the first field on a desktop; on a phone the dialog itself, so the keyboard doesn't pop up
     const f = wrap.querySelector('[autofocus],[data-focus]');
-    if (f && window.matchMedia('(pointer:fine)').matches) f.focus();
+    focus(f && window.matchMedia('(pointer:fine)').matches ? f : wrap.querySelector('.modal'));
     return { el: wrap.querySelector('.modal'), close: () => close(entry) };
   }
   function close(entry) {
     entry = entry || stack[stack.length - 1];
     if (!entry) return;
     const i = stack.indexOf(entry);
-    if (i >= 0) stack.splice(i, 1);
+    if (i < 0) return;
+    const wasTop = i === stack.length - 1;
+    stack.splice(i, 1);
     entry.wrap.remove();
+    // give focus back to what had it (if it is still on the page), or to the dialog underneath
+    const back = entry.opener && entry.opener.isConnected && entry.opener !== document.body ? entry.opener
+      : stack.length ? stack[stack.length - 1].wrap.querySelector('.modal') : null;
+    if (wasTop && back) focus(back);
     entry.onClose && entry.onClose();
   }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && stack.length) close(); });
+  function onModalKey(e) {
+    const top = stack[stack.length - 1];
+    if (!top) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(top); return; }
+    if (e.key === 'Tab') {
+      const list = focusables(top.wrap), a = document.activeElement;
+      if (!list.length) { e.preventDefault(); focus(top.wrap.querySelector('.modal')); return; }
+      const first = list[0], last = list[list.length - 1], inside = top.wrap.contains(a) && list.includes(a);
+      if (e.shiftKey && (!inside || a === first)) { e.preventDefault(); focus(last); }
+      else if (!e.shiftKey && (!inside || a === last)) { e.preventDefault(); focus(first); }
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      const t = e.target;
+      if (t && t.closest && t.closest('button, a[href], select, textarea, [contenteditable]')) return; // they handle Enter themselves
+      const ok = top.wrap.querySelector('[data-ok]');
+      if (!ok || ok.disabled) return;
+      e.preventDefault();
+      ok.click();
+    }
+  }
+  document.addEventListener('keydown', onModalKey);
 
   function confirm(message, { ok = 'Confirm', danger = false, title = 'Are you sure?' } = {}) {
     return new Promise(res => {
@@ -130,7 +166,6 @@
       const inp = m.el.querySelector('input');
       const submit = () => { done = true; const v = inp.value.trim(); m.close(); res(v); };
       m.el.querySelector('[data-ok]').onclick = submit;
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
       inp.focus();
       inp.select();
     });
@@ -572,5 +607,5 @@
     });
   }
 
-  window.UI = { sound, infoBtn, favBtn, toggleFav, recentExercises, haptic, plates, plateModal, barWeight, exerciseInfo, icon, toast, modal, closeModal: close, confirm, prompt, pickExercises, customExerciseForm, filterExercises, exerciseFilterBar, muscleTags, Timer, timerModal, beep };
+  window.UI = { _modal: { stack, onModalKey }, sound, infoBtn, favBtn, toggleFav, recentExercises, haptic, plates, plateModal, barWeight, exerciseInfo, icon, toast, modal, closeModal: close, confirm, prompt, pickExercises, customExerciseForm, filterExercises, exerciseFilterBar, muscleTags, Timer, timerModal, beep };
 })();

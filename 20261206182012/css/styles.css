@@ -559,6 +559,7 @@ g[data-tip]:hover .col-bar { filter: brightness(1.15); }
   min-width: 0; max-width: 100%;
 }
 .modal.wide { width: min(720px, 100%); }
+.modal:focus { outline: none; } /* focus sits on the dialog itself until Tab moves it to a control */
 .modal.picker { height: min(86vh, 900px); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 12px 20px; border-bottom: 1px solid var(--border); }
 .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
@@ -1036,12 +1037,49 @@ input.sug::placeholder { color: color-mix(in srgb, var(--accent) 75%, var(--mute
 .pr-count .ic { width: 16px; height: 16px; }
 .set-chip .ic { width: 12px; height: 12px; color: #f5b301; vertical-align: -1px; margin-right: 2px; }
 
-/* swipe to delete */
-.live-sets .set-row:not(.set-head) { touch-action: pan-y; position: relative; transition: transform 0.2s var(--ease), background 0.25s var(--ease); }
-.live-sets .set-row.swiping { transition: none; }
-.live-sets .set-row.swipe-armed { background: color-mix(in srgb, var(--danger) 22%, transparent); }
-.swipe-hint { display: none; margin: -4px 0 0; }
-@media (pointer: coarse) { .item-card:first-of-type .swipe-hint { display: block; } }
+/* swipe a set left to delete (js/views/workouts.js): the row follows the finger and a red "Delete" panel trails
+   it, getting stronger towards the threshold; let go and it springs back, or slides out and folds away */
+.sets { overflow-x: clip; }
+.sets .set-row:not(.set-head) {
+  touch-action: pan-y; position: relative; --swipe: 0;
+  transition: transform 0.38s cubic-bezier(0.34, 1.4, 0.64, 1), background 0.25s var(--ease);
+}
+.sets .set-row:not(.set-head)::after {
+  content: "Delete"; position: absolute; top: 0; bottom: 0; left: calc(100% + 6px); width: 100%;
+  display: flex; align-items: center; padding-left: 16px; border-radius: 12px;
+  font-weight: 650; font-size: 0.9rem; color: #fff; pointer-events: none;
+  background: color-mix(in srgb, var(--danger) calc(35% + var(--swipe) * 65%), transparent);
+  opacity: min(1, calc(var(--swipe) * 2.5));
+}
+.sets .set-row.swiping { transition: background 0.25s var(--ease); }
+.sets .set-row.swipe-armed::after { background: var(--danger); }
+.sets .set-row.swipe-out { transition: transform 0.18s cubic-bezier(0.4, 0, 1, 1), height 0.18s var(--ease), padding 0.18s var(--ease), margin 0.18s var(--ease), opacity 0.18s; overflow: visible; }
+.sets .set-row.fold { padding-top: 0; padding-bottom: 0; margin-top: -4px; opacity: 0; }
+
+/* hold an exercise to reorder: a compact list of names over the page */
+.item-head .item-title { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.reorder-wrap {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+  background: rgba(0, 0, 0, 0.35); opacity: 0; transition: opacity 0.2s var(--ease);
+}
+.reorder-wrap.open { opacity: 1; }
+.reorder {
+  position: relative; width: min(420px, 100%); max-height: min(80vh, 640px); display: flex; flex-direction: column;
+  border-radius: 22px; padding: 12px; transform: scale(0.97); transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.reorder-wrap.open .reorder { transform: none; }
+.reorder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 10px 8px; }
+.reorder-list { list-style: none; margin: 0 -6px; padding: 4px 6px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; }
+.reorder-row {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 14px;
+  background: var(--surface-2); font-weight: 600; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
+  transition: transform 0.22s var(--ease), box-shadow 0.2s var(--ease);
+}
+.reorder-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reorder-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reorder-n { width: 22px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.reorder-grip { color: var(--muted); display: inline-grid; }
+.reorder-row.lifted { position: relative; z-index: 2; cursor: grabbing; background: color-mix(in srgb, var(--accent) 14%, var(--bg)); transition: box-shadow 0.2s var(--ease); box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.5); }
 
 /* keyboard bar */
 #keybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
@@ -1439,6 +1477,26 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
 :root[data-nav-dir="back"] { --page-out: 18px; --page-in: -24px; }
 @keyframes page-out { to { opacity: 0; transform: translateX(var(--page-out)); } }
 @keyframes page-in { from { opacity: 0; transform: translateX(var(--page-in)); } }
+
+/* ---------- lens (js/glass.js): the backdrop bends near the edges ----------
+   Only where js/glass.js found support (.lens-on) and drew a map for the element (--lens); a lighter blur than
+   plain glass, or the bending can't be seen. Never with reduced transparency, more contrast or forced colours. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .lens-on .glass.lens { backdrop-filter: blur(var(--lens-blur, 6px)) saturate(180%) var(--lens, blur(0)); }
+}
+
+/* ---------- phone: fewer blurred layers (each one costs a full pass over what's behind it) ----------
+   The session bar already covers the status-bar strip: one glass there, not two stacked.
+   While typing, the session bar sits on solid fill: the keyboard bar is glass too, and the page scrolls a lot. */
+.is-native body:has(.session-bar)::before { display: none; }
+body.kb-open .session-bar { --fill: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* glass speed test (Settings): the "No glass" run */
+.bench-noblur .glass, .bench-noblur.is-native body::before { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.bench-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bench-table th, .bench-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--border); }
+.bench-table th:first-child, .bench-table td:first-child { text-align: left; }
+.bench-table th { font-weight: 600; font-size: 12px; color: var(--muted); }
 
 /* =====================================================================
    ACCESSIBILITY: solid fallbacks for the glass

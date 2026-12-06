@@ -70,7 +70,7 @@
     async exportBackup() {
       try {
         const name = `workout-tracker-backup-${H.dayKey(new Date())}.json`;
-        const r = await Filesystem.writeFile({ path: name, data: JSON.stringify(Store.data, null, 2), directory: 'CACHE', encoding: 'utf8' });
+        const r = await Filesystem.writeFile({ path: name, data: await DataIO.backupText(), directory: 'CACHE', encoding: 'utf8' });
         await Share.share({ title: 'Workout Tracker backup', text: 'Workout Tracker backup', files: [r.uri], dialogTitle: 'Save or send your backup' });
       } catch (e) {
         if (!/cancel/i.test(String(e && e.message))) UI.toast('Could not export: ' + (e.message || e));
