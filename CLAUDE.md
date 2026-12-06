@@ -48,9 +48,9 @@ load order is the `<script>` order in `index.html`.
   Keep the native Android assets (widget, splash, notification colour) in step with the web colours.
 
 ## Roadmap (from the review, 2026-12-06)
-- Done: phase 1 (protect data, error boundary) and phase 2 (core tests, edit-workout validation, schema version,
-  settings validation, save on hide).
-- Phase 3: convert kg↔lb when switching units (and the CSV `weight_unit`); include photos in backups and remove them on delete-all.
+- Done: phase 1 (protect data, error boundary), phase 2 (core tests, edit-workout validation, schema version,
+  settings validation, save on hide) and phase 3 (kg↔lb conversion incl. CSV `weight_unit`; photos in backups,
+  removed after delete-all once no safety copy lists them).
 - Phase 4: dialogs (focus trap, give focus back, Enter confirms); Undo for deleting sessions, routines and programs;
   the green favicon in `index.html` and stale README text; lint.
 - Phase 5: split saving from the math in `store.js`; stop `mobile.js` rewriting `UI.Timer`/`App.applyTheme`;
