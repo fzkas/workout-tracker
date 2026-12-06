@@ -180,6 +180,28 @@
     return JSON.stringify(Object.assign({}, Store.data, { photoData }), null, 2);
   }
 
+  /** Remove the entry `id` from Store.data[key] (sessions, workouts, programs…) and show `msg` with Undo, which puts
+   *  it back in its place. A small, targeted undo: unlike a safety copy it leaves the rest of the data and the
+   *  safety copy alone. `onUndo(item, list)` can fix things up before it is saved. Returns the removed entry. */
+  function removeWithUndo(key, id, msg, onUndo) {
+    const data = Store.data, list = data[key], i = list.findIndex(x => x.id === id);
+    if (i < 0) return null;
+    const [item] = list.splice(i, 1);
+    Store.save();
+    UI.toast(msg, {
+      action: 'Undo',
+      onAction: () => {
+        const now = Store.data[key];
+        if (Store.data !== data || now.some(x => x.id === id)) return; // the data was replaced meanwhile
+        now.splice(Math.min(i, now.length), 0, item);
+        if (onUndo) onUndo(item, now);
+        Store.save();
+        App.refresh();
+      },
+    });
+    return item;
+  }
+
   /** Swap the current data with the safety copy (used by Undo toasts and Settings → Restore). */
   async function restoreSafetyCopy() {
     try {
@@ -226,5 +248,5 @@
     });
   }
 
-  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions, safetyCopy, restoreSafetyCopy, reasonText, backupText };
+  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions, safetyCopy, restoreSafetyCopy, reasonText, backupText, removeWithUndo };
 })();

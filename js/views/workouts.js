@@ -502,8 +502,8 @@ window.Views = window.Views || {};
     'tpl-del': async el => {
       const w = Store.data.workouts.find(x => x.id === el.dataset.id);
       if (!(await UI.confirm(`Delete “${w.name}”? Your logged history is kept.`, { ok: 'Delete', danger: true }))) return;
-      Store.data.workouts = Store.data.workouts.filter(x => x.id !== w.id);
-      Store.save(); App.refresh();
+      DataIO.removeWithUndo('workouts', w.id, `“${w.name}” deleted`);
+      App.refresh();
     },
   });
 

@@ -173,8 +173,9 @@ window.Views = window.Views || {};
     'program-del': async el => {
       const p = Store.data.programs.find(x => x.id === el.dataset.id);
       if (!(await UI.confirm(`Delete the program “${p.name}”? Its routines and your logged workouts are kept.`, { ok: 'Delete', danger: true }))) return;
-      Store.data.programs = Store.data.programs.filter(x => x.id !== p.id);
-      Store.save(); App.refresh();
+      // if another program was started meanwhile, the restored one comes back inactive
+      DataIO.removeWithUndo('programs', p.id, `“${p.name}” deleted`, (item, list) => { if (list.some(x => x !== item && x.active)) item.active = false; });
+      App.refresh();
     },
   });
 
