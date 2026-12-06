@@ -1,9 +1,9 @@
 {
-  "version": "20261206103715",
+  "version": "20261206104044",
   "minNativeBuild": 3,
-  "notes": "Glass primitive, pointer-following rim, plainer cards",
-  "published": "2026-12-06T10:37:15.744Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206103715/",
+  "notes": "Accessibility fallbacks for the glass",
+  "published": "2026-12-06T10:40:44.856Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206104044/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 81088,
-      "sha256": "dc9838b1043b07af09ca7d894ce3173724bab39682ad114bcc8a6b587ab34a7e"
+      "size": 83648,
+      "sha256": "2efe3f3a983646709a7223f5290883eee5b8e2feb8c69804d2ad5b2c0db79c68"
     },
     {
       "path": "icon.png",
@@ -83,7 +83,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "b794e7e06d574fa2be2353474ac95c4d94fcdf35fb384fb5b3ab966493385baa"
+      "sha256": "8bcfda70245f47bacf02fd8bc9b23fa6744a614e1c1ebcb60853f32e2e4fcda3"
     },
     {
       "path": "js/views/dashboard.js",

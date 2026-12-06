@@ -79,7 +79,7 @@
     const root = document.getElementById('modal-root');
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
-    wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''} ${cls}" role="dialog" aria-modal="true">
+    wrap.innerHTML = `<div class="modal glass thick ${wide ? 'wide' : ''} ${cls}" role="dialog" aria-modal="true">
       <header class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-modal-close aria-label="Close">${icon('x')}</button></header>
       <div class="modal-body">${body}</div>
       ${footer ? `<footer class="modal-foot">${footer}</footer>` : ''}
