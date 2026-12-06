@@ -1,9 +1,9 @@
 {
-  "version": "20261206102449",
+  "version": "20261206102834",
   "minNativeBuild": 3,
-  "notes": "Smooth page switches and sliding menu pills",
-  "published": "2026-12-06T10:24:50.407Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206102449/",
+  "notes": "Fix pill switches flickering",
+  "published": "2026-12-06T10:28:34.848Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206102834/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 81721,
-      "sha256": "cecf713e108553d5ddd42a49f20176889b0e7c88401d46a4cc6f75fae19a2b35"
+      "size": 81955,
+      "sha256": "ed89b477fe3d9c74c35fa94d551e4ecd4d5bb1e7a96ed0462ad91753b2787981"
     },
     {
       "path": "icon.png",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "size": 16204,
-      "sha256": "4260254e46605ec82d6cd1df03b9f022e0da9df7bb1a02c12b035527c3015098"
+      "size": 16653,
+      "sha256": "c8d839dac17ba72d149da49622d92803e4a37b43e10ea895ac6e149023c8315d"
     },
     {
       "path": "js/charts.js",
@@ -78,7 +78,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "1e6bab64541e25c5821582f90d4c86cb78eda4a1392c2628343f6e1f8b1dc672"
+      "sha256": "8d329556b870b6a387e0d77c402749fa9e4a74ec71bd5ef43224117ee0015fe4"
     },
     {
       "path": "js/views/dashboard.js",
