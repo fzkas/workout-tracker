@@ -84,6 +84,11 @@
     const has = c => k.includes(c);
     const lb = Store.data.settings.unit === 'lb';
     const toUnit = (kg) => (kg === '' || kg == null ? '' : String(Math.round((lb ? +kg * 2.20462 : +kg) * 100) / 100));
+    // Our own CSV says which unit each weight is in: bring it into the current unit.
+    const ownWeight = r => {
+      const from = String(r.weight_unit || '').trim().toLowerCase();
+      return H.convertWeight(r.weight || '', from === 'lb' || from === 'lbs' ? 'lb' : from === 'kg' ? 'kg' : Store.data.settings.unit, Store.data.settings.unit);
+    };
     if (has('Exercise Name') && has('Set Order')) {
       return {
         format: 'Strong', sets: rows.map(r => {
@@ -104,7 +109,7 @@
           workout: r.title || 'Workout', start: parseDate(r.start_time), end: parseDate(r.end_time), notes: r.description || '',
           exercise: r.exercise_title, group: r.superset_id || null, exNote: r.exercise_notes || '',
           setType: ({ warmup: 'W', dropset: 'D', failure: 'F' })[r.set_type] || 'N',
-          weight: own ? (r.weight || '') : toUnit(r.weight_kg), reps: r.reps && +r.reps ? String(+r.reps) : '',
+          weight: own ? ownWeight(r) : toUnit(r.weight_kg), reps: r.reps && +r.reps ? String(+r.reps) : '',
           dist: own ? (r.distance || '') : (r.distance_km && +r.distance_km ? String(+r.distance_km) : ''),
           time: r.duration_seconds && +r.duration_seconds ? H.fmtClock(+r.duration_seconds) : '',
         })),
@@ -153,7 +158,7 @@
   }
 
   /* ---------- safety copy before destructive actions ---------- */
-  const REASONS = { import: 'importing a backup', reset: 'deleting all data', 'csv-import': 'a CSV import', restore: 'restoring a safety copy' };
+  const REASONS = { unit: 'switching the weight unit', import: 'importing a backup', reset: 'deleting all data', 'csv-import': 'a CSV import', restore: 'restoring a safety copy' };
   const reasonText = r => REASONS[r] || r;
 
   /** Keep a copy of the data (default: current) before a destructive action. Resolves false if the user backs out. */

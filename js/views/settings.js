@@ -160,9 +160,24 @@ window.Views = window.Views || {};
       if (!(await UI.confirm(`Replace your current data with the safety copy from ${H.fmtDate(snap.at)} ${H.fmtTime(snap.at)} (taken before ${DataIO.reasonText(snap.reason)})? Your current data becomes the new safety copy, so you can switch back.`, { ok: 'Restore', title: 'Restore safety copy?' }))) return;
       DataIO.restoreSafetyCopy();
     },
-    'set-setting': el => {
+    'set-setting': async el => {
       let v = el.dataset.v;
       if (v === 'true' || v === 'false') v = v === 'true';
+      const from = Store.data.settings.unit;
+      if (el.dataset.k === 'unit' && v !== from) {
+        const d = Store.data;
+        const has = d.sessions.length || d.workouts.length || d.measurements.length || d.active;
+        if (has) {
+          const ex = `${H.fmtNum(100)} ${from} becomes ${H.fmtNum(H.convertWeight(100, from, v), 2)} ${v}`;
+          if (!(await UI.confirm(`All your weights (history, routines, body weight) will be converted to ${v}: ${ex}.`, { ok: `Convert to ${v}`, title: `Switch to ${v}?` }))) return;
+          if (!(await DataIO.safetyCopy('unit'))) return;
+        }
+        H.convertWeights(d, from, v);
+        Store.save();
+        App.refresh();
+        if (has) UI.toast(`Weights converted to ${v}`, { action: 'Undo', onAction: DataIO.restoreSafetyCopy });
+        return;
+      }
       Store.data.settings[el.dataset.k] = v;
       Store.save();
       App.applyTheme();

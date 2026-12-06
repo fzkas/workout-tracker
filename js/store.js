@@ -681,8 +681,31 @@
     return kg / Math.pow(cm / 100, 2);
   }
 
+  /* ---------- weight unit ---------- */
+  const LB_PER_KG = 2.20462;
+  /** One weight in `to` units (kg / lb), rounded to 0.01 so kg → lb → kg gives back the same number.
+   *  Keeps the type (string sets, number measurements); blank or unreadable values are left as they are. */
+  function convertWeight(v, from, to) {
+    const n = num(v);
+    if (from === to || n == null || (typeof v === 'string' && v.trim() === '')) return v;
+    const r = Math.round((to === 'lb' ? n * LB_PER_KG : n / LB_PER_KG) * 100) / 100;
+    return typeof v === 'number' ? r : String(r);
+  }
+  /** Converts every stored weight in `d` (routines, sessions, the active session, body weight, weight step and
+   *  bar weight) from one unit to the other and sets settings.unit. Changes `d` in place. */
+  function convertWeights(d, from, to) {
+    const cw = v => convertWeight(v, from, to);
+    const sets = list => (list || []).forEach(w => (w && w.items || []).forEach(it => (it.sets || []).forEach(s => { if ('weight' in s) s.weight = cw(s.weight); })));
+    sets(d.workouts); sets(d.sessions); if (d.active) sets([d.active]);
+    (d.measurements || []).forEach(m => { if (m.weight != null) m.weight = cw(m.weight); });
+    ['increment', 'barWeight'].forEach(k => { if (d.settings[k] !== '') d.settings[k] = cw(d.settings[k]); });
+    d.settings.unit = to;
+    return d;
+  }
+
   window.Store = Store;
   window.H = {
+    convertWeight, convertWeights,
     uid, clone, pad, dayKey, parseDay, startOfDay, startOfWeek, startOfMonth, addDays, addMonths, num,
     fmtDur, fmtDurLong, fmtNum, fmtVol, fmtDate, fmtTime, esc,
     ex, allExercises, rebuildExIndex,
