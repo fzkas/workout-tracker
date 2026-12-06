@@ -1,9 +1,9 @@
 {
-  "version": "20261206104044",
+  "version": "20261206105028",
   "minNativeBuild": 3,
-  "notes": "Accessibility fallbacks for the glass",
-  "published": "2026-12-06T10:40:44.856Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206104044/",
+  "notes": "Glass lens edges on the tab bar and toast, fewer blurred layers, glass speed test in Settings",
+  "published": "2026-12-06T10:50:28.604Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206105028/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 83648,
-      "sha256": "2efe3f3a983646709a7223f5290883eee5b8e2feb8c69804d2ad5b2c0db79c68"
+      "size": 85220,
+      "sha256": "2384079c34187a3e11c6d46a418c3bc506691c59c8352fae95809602066e09fd"
     },
     {
       "path": "icon.png",
@@ -22,8 +22,8 @@
     },
     {
       "path": "index.html",
-      "size": 2296,
-      "sha256": "80e60ade600cf567a61e2bce402d90cfddef75d64c061d9d72ac4c68d098c162"
+      "size": 2306,
+      "sha256": "33869e28db04a4bb014a446513abb060a0143bb4c32805533b32cc1847dbb083"
     },
     {
       "path": "js/app.js",
@@ -52,8 +52,8 @@
     },
     {
       "path": "js/glass.js",
-      "size": 1605,
-      "sha256": "93f7816dadcd8a8a015d5fbb4a49fec82c38a6ab74b749dfded5bb0764d2e19d"
+      "size": 8166,
+      "sha256": "b2fd3fd7471e54c2c9e6de6b1ff17973479ec696164f23e18a643b24446ea347"
     },
     {
       "path": "js/mobile.js",
@@ -83,7 +83,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "8bcfda70245f47bacf02fd8bc9b23fa6744a614e1c1ebcb60853f32e2e4fcda3"
+      "sha256": "da254ff2ce545dceea614a34bfca5b55178eecc263c3b24feeee454e070138df"
     },
     {
       "path": "js/views/dashboard.js",
@@ -122,8 +122,8 @@
     },
     {
       "path": "js/views/settings.js",
-      "size": 20451,
-      "sha256": "cce340e6e50db5e69f220771753bf42aff0ecadcad9083cd37abca9c491c8157"
+      "size": 21771,
+      "sha256": "b753f979be8d87cebcba3abb48be5e19c4c799dee2cfd4a68cfdcea2beb0e0f6"
     },
     {
       "path": "js/views/stats.js",

@@ -93,6 +93,10 @@ window.Views = window.Views || {};
               <button class="btn ghost" data-act="ota-check">Check for updates</button>
               <button class="btn ghost" data-act="ota-reset">Use installed version</button>
             </div>` : ''}
+            ${window.Glass ? `<hr>
+            <h3 class="sub">Glass speed test</h3>
+            <p class="muted small">Scrolls this page for a few seconds with and without the glass effects and shows how smooth each one was.</p>
+            <div class="row gap-s wrap"><button class="btn ghost" data-act="glass-bench">Run speed test</button></div>` : ''}
             <hr>
             <h3 class="sub">Try it out</h3>
             <p class="muted small">Loads 3 example workouts and ~12 weeks of logged sessions and measurements so you can explore the dashboard, statistics and reports.</p>
@@ -133,6 +137,18 @@ window.Views = window.Views || {};
       } else {
         UI.toast({ 'up-to-date': 'You have the latest version', offline: 'Could not reach the update server', 'needs-apk': 'This update needs a new APK install', error: 'Update failed — try again later', busy: 'Already checking…' }[st] || st);
       }
+    },
+    'glass-bench': async el => {
+      el.disabled = true; el.textContent = 'Measuring… (don\'t touch the screen)';
+      let r;
+      try { r = await Glass.bench(); } finally { el.disabled = false; el.textContent = 'Run speed test'; }
+      const names = { lens: 'Lens + blur', blur: 'Blur only', none: 'No glass' };
+      const rows = Object.keys(r).map(k => `<tr><td>${names[k]}</td><td>${r[k].avg ? Math.round(1000 / r[k].avg) : 0}</td><td>${r[k].p95}</td><td>${Math.round(r[k].slow * 100)}%</td></tr>`).join('');
+      UI.modal({
+        title: 'Glass speed test',
+        body: `<table class="bench-table"><thead><tr><th></th><th>FPS</th><th>Slowest 5% (ms)</th><th>Slow frames</th></tr></thead><tbody>${rows}</tbody></table>
+          <p class="muted small">Smooth is about 60 FPS (or your screen's rate) with few slow frames (over 25 ms). If the glass rows are much worse than "No glass", the effect costs too much on this device.</p>`,
+      });
     },
     'ota-reset': async () => {
       if (await UI.confirm('Go back to the version that came with the installed APK? Your data is kept.', { ok: 'Reset' })) OTA.resetToBuiltIn();
