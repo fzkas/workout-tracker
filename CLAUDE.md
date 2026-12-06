@@ -37,10 +37,12 @@ load order is the `<script>` order in `index.html`.
   toast (at most one every 3 s). Don't add blanket try/catch that hides errors from these.
 
 ## Design
-- Liquid glass (the "LIQUID GLASS" layer at the end of `styles.css`): translucent panels with a bright rim over a
-  soft colour wallpaper (`body::after`), one blue accent, pill and circle controls. Only chrome that floats over
-  content uses `backdrop-filter` (it's slow on phones). Keep the native Android assets (widget, splash, notification
-  colour) in step with the web colours.
+- Liquid glass (the "LIQUID GLASS" layer at the end of `styles.css`) over a soft colour wallpaper (`body::after`),
+  one blue accent, pill and circle controls. Glass is only for chrome that floats over content: give it
+  `class="glass"` (+ `thick` / `clear` / `tinted` / `interactive`, see the comment there; `js/glass.js` moves the
+  rim light) instead of hand-made blur. Content (cards, buttons, inputs) uses plain fills; never glass inside glass.
+  View-transition names only exist during a page switch (`.page-switch`): a permanent one blocks backdrop blur.
+  Keep the native Android assets (widget, splash, notification colour) in step with the web colours.
 
 ## Roadmap (from the review, 2026-12-06)
 - Done: phase 1 (protect data, error boundary) and phase 2 (core tests, edit-workout validation, schema version,

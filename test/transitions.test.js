@@ -128,3 +128,42 @@ test('selected pills: every bar is switched over before any is measured (no flic
   assert.ok(bars.every(c => marked.has(c)), 'every bar gets its pill');
   assert.equal(readsTooEarly, 0);
 });
+
+test('transition names are only set during a page switch (they would stop the session bar blurring the wallpaper)', async () => {
+  const env = appEnv({ views });
+  let finish;
+  env.document.startViewTransition = cb => {
+    env.ctx.__cb = cb;
+    return { ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), finished: new Promise(r => { finish = r; }) };
+  };
+  const cls = env.document.documentElement.classList;
+  env.ctx.App.render();
+  assert.equal(cls.contains('page-switch'), false);
+  env.ctx.location.hash = '#/stats';
+  env.ctx.App.render();
+  assert.equal(cls.contains('page-switch'), true, 'set before the old page is captured');
+  env.ctx.__cb();
+  assert.equal(cls.contains('page-switch'), true, 'kept while the new page is captured');
+  finish();
+  await settle();
+  assert.equal(cls.contains('page-switch'), false);
+});
+
+test('an older switch ending does not clear the names a newer switch still uses', async () => {
+  const env = appEnv({ views });
+  const finishers = [];
+  env.document.startViewTransition = cb => {
+    env.ctx.__cb = cb;
+    return { ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), finished: new Promise(r => finishers.push(r)) };
+  };
+  const cls = env.document.documentElement.classList;
+  env.ctx.App.render();
+  env.ctx.location.hash = '#/stats'; env.ctx.App.render(); env.ctx.__cb();
+  env.ctx.location.hash = '#/workouts'; env.ctx.App.render(); env.ctx.__cb();
+  finishers[0](); // the first one ends (skipped by the second)
+  await settle();
+  assert.equal(cls.contains('page-switch'), true);
+  finishers[1]();
+  await settle();
+  assert.equal(cls.contains('page-switch'), false);
+});
