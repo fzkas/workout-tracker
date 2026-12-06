@@ -358,6 +358,9 @@ textarea { resize: vertical; }
 .sr-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .sr-main small { color: var(--muted); }
 .month-block { display: flex; flex-direction: column; gap: 10px; }
+/* long lists: the browser skips layout and paint for rows that are off screen */
+.month-block { content-visibility: auto; contain-intrinsic-size: auto 600px; }
+.lib-row { content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .month-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .tpl-card { display: flex; flex-direction: column; }
 .tpl-ex { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 0.9rem; color: var(--text-2); }

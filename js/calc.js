@@ -23,7 +23,21 @@
   const startOfMonth = d => { d = new Date(d); return new Date(d.getFullYear(), d.getMonth(), 1); };
   const addDays = (d, n) => { d = new Date(d); d.setDate(d.getDate() + n); return d; };
   const addMonths = (d, n) => { d = new Date(d); return new Date(d.getFullYear(), d.getMonth() + n, 1); };
-  const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
+  /** A number from user input ("82,5" → 82.5), or null. Called very often (every set, every render): fast paths
+   *  for numbers and strings without a comma; same results as parseFloat(String(v).replace(',', '.')). */
+  const num = v => {
+    if (typeof v === 'number') return isNaN(v) ? null : v;
+    const n = parseFloat(typeof v === 'string' && v.indexOf(',') < 0 ? v : String(v).replace(',', '.'));
+    return isNaN(n) ? null : n;
+  };
+  // Building an Intl formatter is slow and toLocale*String builds one on every call: keep one per option set.
+  const formatters = new Map();
+  const formatter = (kind, opts) => {
+    const key = kind + JSON.stringify(opts);
+    let f = formatters.get(key);
+    if (!f) formatters.set(key, (f = kind === 'n' ? new Intl.NumberFormat(undefined, opts) : new Intl.DateTimeFormat(undefined, opts)));
+    return f;
+  };
 
   const fmtDur = sec => {
     sec = Math.max(0, Math.round(sec || 0));
@@ -35,15 +49,16 @@
     const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
     return h ? `${h}h ${m}m` : `${m}m`;
   };
-  const fmtNum = (n, dec = 0) => (n == null || isNaN(n) ? '–' : Number(n).toLocaleString(undefined, { maximumFractionDigits: dec, minimumFractionDigits: 0 }));
+  const fmtNum = (n, dec = 0) => (n == null || isNaN(n) ? '–' : formatter('n', { maximumFractionDigits: dec, minimumFractionDigits: 0 }).format(Number(n)));
   const fmtVol = n => {
     const u = Store.data.settings.unit;
     if (n >= 1e6) return `${fmtNum(n / 1e6, 2)}M ${u}`;
     if (n >= 1e4) return `${fmtNum(n / 1e3, 1)}k ${u}`;
     return `${fmtNum(n)} ${u}`;
   };
-  const fmtDate = (d, opts = { month: 'short', day: 'numeric', year: 'numeric' }) => new Date(d).toLocaleDateString(undefined, opts);
-  const fmtTime = d => new Date(d).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  /** A date; `opts` are date fields only (Intl.DateTimeFormat options). */
+  const fmtDate = (d, opts = { month: 'short', day: 'numeric', year: 'numeric' }) => formatter('d', opts).format(new Date(d));
+  const fmtTime = d => formatter('d', { hour: '2-digit', minute: '2-digit' }).format(new Date(d));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ---------- exercise types ----------
@@ -124,8 +139,28 @@
     return !!num(s.reps);
   }
 
+  /* ---------- caches ----------
+   * Results that depend only on stored data are kept until it changes. Store.rev goes up on every save, load,
+   * replace and reset; the data object and the number of sessions are checked too, so a change not yet saved
+   * (a session just pushed) is never hidden. Only finished, stored sessions are cached: the workout in progress
+   * and a copy being edited change without saving. */
+  let cache = null;
+  function memo() {
+    const d = Store.data, rev = Store.rev || 0, n = d.sessions.length;
+    if (!cache || cache.d !== d || cache.rev !== rev || cache.n !== n) cache = { d, rev, n, stored: null, stats: new WeakMap(), map: new Map() };
+    return cache;
+  }
+  const isStored = s => { const c = memo(); return (c.stored || (c.stored = new Set(c.d.sessions))).has(s); };
+
   /* ---------- session calculations ---------- */
   function sessionStats(sess) {
+    if (!sess.end || !isStored(sess)) return computeStats(sess);
+    const c = memo();
+    let st = c.stats.get(sess);
+    if (!st) c.stats.set(sess, (st = computeStats(sess)));
+    return { ...st };
+  }
+  function computeStats(sess) {
     let volume = 0, sets = 0, reps = 0;
     sess.items.forEach(it => {
       const e = ex(it.exId);
@@ -140,7 +175,12 @@
   }
 
   const sessionsBetween = (from, to) => Store.data.sessions.filter(s => s.start >= +from && s.start < +to);
-  const sortedSessions = () => Store.data.sessions.slice().sort((a, b) => b.start - a.start);
+  /** Stored sessions, newest first (a copy: callers may change the array). */
+  const sortedSessions = () => {
+    const c = memo();
+    if (!c.map.has('sorted')) c.map.set('sorted', Store.data.sessions.slice().sort((a, b) => b.start - a.start));
+    return c.map.get('sorted').slice();
+  };
 
   /** Sets per muscle. Primary muscle = 1 set, secondary = 0.5 set. Warm-ups excluded. */
   function muscleSets(sessions) {
@@ -170,8 +210,14 @@
     return out;
   }
 
-  /** Per-exercise aggregates across sessions. */
+  /** Per-exercise aggregates across sessions (cached when it is the whole stored history; returns copies). */
   function exerciseStats(sessions) {
+    if (sessions !== Store.data.sessions) return computeExerciseStats(sessions);
+    const c = memo();
+    if (!c.map.has('exstats')) c.map.set('exstats', computeExerciseStats(sessions));
+    return c.map.get('exstats').map(m => ({ ...m }));
+  }
+  function computeExerciseStats(sessions) {
     const map = {};
     sessions.forEach(sess => sess.items.forEach(it => {
       const ds = doneSets(it).filter(isWorking);
@@ -237,9 +283,19 @@
   /* ---------- records & personal bests ---------- */
   /** All-time records for an exercise, from finished sessions (optionally excluding one) plus `extraSets`. */
   function exerciseRecords(exId, { excludeId = null, extraSets = [] } = {}) {
-    const e = ex(exId), t = exType(e);
-    const r = { type: t, count: 0, e1rm: null, load: null, reps: null, time: null, dist: null, volume: null, repMax: {} };
-    const consider = (s, date, sessId) => {
+    // the stored history part is cached; extra sets (this workout's) are added to a copy
+    const c = memo(), key = 'rec|' + exId + '|' + excludeId;
+    if (!c.map.has(key)) c.map.set(key, historyRecords(exId, excludeId));
+    const r = { ...c.map.get(key) };
+    r.repMax = { ...r.repMax };
+    const add = recordAdder(r);
+    extraSets.forEach(s => add(s, Date.now(), null));
+    return r;
+  }
+  /** Adds one set to records `r` (mutates r). */
+  function recordAdder(r) {
+    const t = r.type;
+    return (s, date, sessId) => {
       if (!isWorking(s)) return;
       r.count++;
       const est = setE1rm(s, t), load = loadOf(s, t), reps = num(s.reps) || 0;
@@ -254,6 +310,11 @@
         for (let n = 1; n <= reps; n++) if (!r.repMax[n] || load > r.repMax[n].value) r.repMax[n] = { value: load, set: s, date, sessId };
       }
     };
+  }
+  function historyRecords(exId, excludeId) {
+    const e = ex(exId), t = exType(e);
+    const r = { type: t, count: 0, e1rm: null, load: null, reps: null, time: null, dist: null, volume: null, repMax: {} };
+    const consider = recordAdder(r);
     Store.data.sessions.forEach(sess => {
       if (sess.id === excludeId) return;
       sess.items.forEach(it => {
@@ -263,7 +324,6 @@
         if (vol && (!r.volume || vol > r.volume.value)) r.volume = { value: vol, date: sess.start, sessId: sess.id };
       });
     });
-    extraSets.forEach(s => consider(s, Date.now(), null));
     return r;
   }
 

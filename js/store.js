@@ -91,6 +91,8 @@
   const Store = {
     data: defaults(),
     desktop,
+    /** Goes up whenever the data is saved, loaded, replaced or reset: calc.js keeps results until it changes. */
+    rev: 0,
     /** Set when saved data couldn't be read: {message, raw}. While set nothing is saved, so the original is never overwritten. */
     loadError: null,
     /** Write any pending change right away. Resolves once it is written. */
@@ -102,6 +104,7 @@
       delete data.photoData; // backup files carry the images; the saved data never does
       data.settings = cleanSettings(Object.assign(defaults().settings, d.settings || {}));
       this.data = data;
+      this.rev++;
     },
     /** Throws a readable Error if `d` can't be imported. */
     validate(d) { upgrade(JSON.parse(JSON.stringify(d))); },
@@ -167,6 +170,7 @@
       return snap;
     },
     save() {
+      this.rev++;
       if (this.loadError) { console.warn('Not saving: the saved data could not be read'); return; }
       if (desktop) {
         pending = JSON.stringify(this.data);
@@ -198,6 +202,7 @@
     },
     reset() {
       this.data = defaults();
+      this.rev++;
       H.rebuildExIndex();
       this.save();
     },
