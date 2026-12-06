@@ -36,7 +36,7 @@ async function exportData(win) {
   });
   if (canceled || !filePath) return;
   try {
-    const text = await win.webContents.executeJavaScript('JSON.stringify(Store.data, null, 2)');
+    const text = await win.webContents.executeJavaScript('DataIO.backupText()');
     fs.writeFileSync(filePath, text, 'utf8');
   } catch (e) {
     dialog.showErrorBox('Export failed', String(e.message || e));

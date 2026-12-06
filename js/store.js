@@ -99,6 +99,7 @@
     apply(d) {
       d = upgrade(d);
       const data = Object.assign(defaults(), d);
+      delete data.photoData; // backup files carry the images; the saved data never does
       data.settings = cleanSettings(Object.assign(defaults().settings, d.settings || {}));
       this.data = data;
     },

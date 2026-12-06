@@ -183,9 +183,9 @@ window.Views = window.Views || {};
       App.applyTheme();
       App.refresh();
     },
-    export: () => {
+    export: async () => {
       if (Store.desktop) { Store.desktop.exportBackup(); return; }
-      const blob = new Blob([JSON.stringify(Store.data, null, 2)], { type: 'application/json' });
+      const blob = new Blob([await DataIO.backupText()], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `workout-tracker-backup-${H.dayKey(new Date())}.json`;
@@ -201,7 +201,7 @@ window.Views = window.Views || {};
       App.go('');
     },
     reset: async () => {
-      if (!(await UI.confirm('This deletes all workouts, history, measurements and custom exercises. A safety copy is kept on this device until the next import or delete; export a backup too if you might need it.', { ok: 'Delete everything', danger: true, title: 'Delete all data?' }))) return;
+      if (!(await UI.confirm('This deletes all workouts, history, measurements, progress photos and custom exercises. A safety copy is kept on this device until the next import or delete; export a backup too if you might need it.', { ok: 'Delete everything', danger: true, title: 'Delete all data?' }))) return;
       if (!(await DataIO.safetyCopy('reset'))) return;
       UI.Timer.stop();
       Store.reset();
@@ -237,6 +237,8 @@ window.Views = window.Views || {};
               await Store.clearLoadError({ force: true });
             }
           } else if (!(await DataIO.safetyCopy('import'))) return;
+          // images first: if one is damaged, nothing has been replaced yet
+          if (window.Photos) await Photos.importData(d.photoData, d.photos);
           Store.replace(d);
           App.applyTheme();
           UI.toast('Backup imported', recovering ? {} : { action: 'Undo', onAction: DataIO.restoreSafetyCopy });

@@ -165,11 +165,19 @@
   async function safetyCopy(reason, data) {
     try {
       await Store.snapshot(reason, data);
-      return true;
     } catch (e) {
       console.error('Safety copy failed', e);
       return UI.confirm(`Couldn't save a safety copy of your data first (${e.message}). Continue anyway? Export a backup first if you're unsure.`, { ok: 'Continue anyway', danger: true, title: 'No safety copy' });
     }
+    // the old safety copy is gone: so are the photos only it listed
+    if (window.Photos) await Photos.prune().catch(e => console.error('Could not tidy up photos', e));
+    return true;
+  }
+
+  /** The backup file's text: the data plus the photos' images (photoData). */
+  async function backupText() {
+    const photoData = window.Photos ? await Photos.exportData() : {};
+    return JSON.stringify(Object.assign({}, Store.data, { photoData }), null, 2);
   }
 
   /** Swap the current data with the safety copy (used by Undo toasts and Settings → Restore). */
@@ -218,5 +226,5 @@
     });
   }
 
-  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions, safetyCopy, restoreSafetyCopy, reasonText };
+  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions, safetyCopy, restoreSafetyCopy, reasonText, backupText };
 })();

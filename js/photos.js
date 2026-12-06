@@ -1,4 +1,6 @@
-/* Progress photos: images live in IndexedDB on this device; Store.data.photos keeps the list (id, date, note). */
+/* Progress photos: images live in IndexedDB on this device; Store.data.photos keeps the list (id, date, note).
+ * Backups carry the images as data URLs in `photoData` {id: "data:image/jpeg;base64,…"} (only in the backup
+ * file, never in the saved data). An image is deleted once neither the data nor the safety copy lists it. */
 (function () {
   const DB = 'workout-tracker-photos', STORE = 'photos';
   let dbp = null;
@@ -17,7 +19,15 @@
       t.onerror = () => rej(t.error);
     });
   };
+  /** Where the image blobs are kept (tests swap in a Map-backed one). */
+  const idb = {
+    get: id => tx('readonly', s => s.get(id)),
+    put: (id, blob) => tx('readwrite', s => s.put(blob, id)),
+    del: id => tx('readwrite', s => s.delete(id)),
+    keys: () => tx('readonly', s => s.getAllKeys()),
+  };
   const urls = new Map();
+  const forget = id => { if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); } };
 
   /** Shrink to max 1280 px and JPEG-encode, so photos stay small. */
   async function shrink(file) {
@@ -33,23 +43,23 @@
   async function add(file, date, note = '') {
     const blob = await shrink(file);
     const id = H.uid();
-    await tx('readwrite', s => s.put(blob, id));
+    await Photos.backend.put(id, blob);
     (Store.data.photos || (Store.data.photos = [])).push({ id, date: date || H.dayKey(new Date()), note });
     Store.save();
     return id;
   }
   async function url(id) {
     if (urls.has(id)) return urls.get(id);
-    const blob = await tx('readonly', s => s.get(id));
+    const blob = await Photos.backend.get(id);
     if (!blob) return null;
     const u = URL.createObjectURL(blob);
     urls.set(id, u);
     return u;
   }
   async function remove(id) {
-    await tx('readwrite', s => s.delete(id));
+    await Photos.backend.del(id);
     Store.data.photos = (Store.data.photos || []).filter(p => p.id !== id);
-    if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); }
+    forget(id);
     Store.save();
   }
   /** Fill every <img data-photo="id"> inside `root`. */
@@ -61,5 +71,51 @@
   }
   const list = () => (Store.data.photos || []).slice().sort((a, b) => b.date.localeCompare(a.date));
 
-  window.Photos = { add, url, remove, hydrate, list };
+  /* ---------- backups ---------- */
+  async function toDataURL(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return `data:${blob.type || 'image/jpeg'};base64,${btoa(bin)}`;
+  }
+  function fromDataURL(s) {
+    const m = /^data:(image\/[\w.+-]+);base64,([A-Za-z0-9+/=\s]*)$/.exec(s);
+    if (!m) throw new Error('A photo in the backup is damaged');
+    const bin = atob(m[2].replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: m[1] });
+  }
+  /** The images of the photos in `photos` (default: the current data), for a backup: {id: dataURL}. Missing ones are skipped. */
+  async function exportData(photos = Store.data.photos || []) {
+    const out = {};
+    for (const p of photos) {
+      const blob = await Photos.backend.get(p.id);
+      if (blob) out[p.id] = await toDataURL(blob);
+    }
+    return out;
+  }
+  /** Store the images from a backup's photoData, only those its photo list names. Throws (before writing
+   *  anything) if one is damaged. Returns how many were written. */
+  async function importData(photoData, photos) {
+    if (!photoData || typeof photoData !== 'object') return 0;
+    const wanted = new Set((photos || []).map(p => p && p.id));
+    const blobs = Object.entries(photoData).filter(([id, v]) => wanted.has(id) && typeof v === 'string').map(([id, v]) => [id, fromDataURL(v)]);
+    for (const [id, blob] of blobs) { forget(id); await Photos.backend.put(id, blob); }
+    return blobs.length;
+  }
+  /** Delete the images that neither the data nor the safety copy lists. Does nothing while the data couldn't
+   *  be read or the safety copy can't be checked, so a photo is never lost by mistake. Returns how many went. */
+  async function prune() {
+    if (Store.loadError) return 0;
+    let snap;
+    try { snap = await Store.loadSnapshot(); } catch (e) { return 0; }
+    const keep = new Set([...(Store.data.photos || []), ...((snap && snap.data && snap.data.photos) || [])].map(p => p && p.id));
+    let n = 0;
+    for (const id of await Photos.backend.keys()) if (!keep.has(id)) { await Photos.backend.del(id); forget(id); n++; }
+    return n;
+  }
+
+  const Photos = { add, url, remove, hydrate, list, exportData, importData, prune, backend: idb };
+  window.Photos = Photos;
 })();
