@@ -140,6 +140,35 @@ window.Views = window.Views || {};
     </div>`;
   }
 
+  /** Duration, volume, sets and PR count in the session bar. */
+  function barStats(s, st = H.sessionStats(s)) {
+    const prs = s.items.reduce((a, it) => a + it.sets.filter(x => x.pr).length, 0);
+    return `<span><small>Duration</small><b data-clock-since="${s.start}">${H.fmtDur(st.duration)}</b></span>
+          <span><small>Volume</small><b data-live="volume">${H.fmtVol(st.volume)}</b></span>
+          <span><small>Sets</small><b data-live="sets">${st.sets}</b></span>
+          ${prs ? `<span><small>PRs</small><b class="pr-count">${icon('trophy')} ${prs}</b></span>` : ''}`;
+  }
+
+  /**
+   * After a set is ticked or unticked, redraw only what that can change: the cards of that exercise (PR flags
+   * can move between them) and the stats in the session bar, not the whole page. Anything missing → full refresh.
+   */
+  function refreshSets(s, exId) {
+    const view = document.getElementById('view');
+    const info = ItemOps.info(s.items), n = s.items.length;
+    const cards = [];
+    for (let i = 0; i < n; i++) {
+      if (s.items[i].exId !== exId) continue;
+      const el = view.querySelector(`.item-card[data-item="${i}"]`);
+      if (!el) return App.refresh();
+      cards.push([el, itemCard(s, s.items[i], i, info[i], n)]);
+    }
+    const stats = mode() === 'live' ? view.querySelector('.session-bar .sb-stats') : null;
+    if (mode() === 'live' && !stats) return App.refresh();
+    cards.forEach(([el, html]) => { el.outerHTML = html; });
+    if (stats) stats.innerHTML = barStats(s);
+  }
+
   const isBarbell = e => ['Barbell', 'EZ Bar', 'Trap Bar', 'Smith Machine'].includes(e.equipment) && H.exType(e) === 'wr';
 
   function header(s) {
@@ -156,16 +185,10 @@ window.Views = window.Views || {};
         <label class="field"><span>Duration (min)</span><input type="number" min="1" data-ch="edit-dur" value="${Math.round((s.end - s.start) / 60000)}" inputmode="numeric"></label>
       </div>`;
     }
-    const prs = s.items.reduce((a, it) => a + it.sets.filter(x => x.pr).length, 0);
     return `<div class="session-bar glass">
       <div class="sb-main">
         <input class="sb-name" data-in="sess-name" value="${esc(s.name)}" aria-label="Workout name">
-        <div class="sb-stats">
-          <span><small>Duration</small><b data-clock-since="${s.start}">${H.fmtDur(st.duration)}</b></span>
-          <span><small>Volume</small><b data-live="volume">${H.fmtVol(st.volume)}</b></span>
-          <span><small>Sets</small><b data-live="sets">${st.sets}</b></span>
-          ${prs ? `<span><small>PRs</small><b class="pr-count">${icon('trophy')} ${prs}</b></span>` : ''}
-        </div>
+        <div class="sb-stats">${barStats(s, st)}</div>
         ${s.deload ? '<span class="tag">Deload week · lighter on purpose</span>' : ''}
       </div>
       <div class="sb-actions">
@@ -336,7 +359,7 @@ window.Views = window.Views || {};
         recomputePRs(s, it.exId);
       }
       ItemOps.ctx.sess.save();
-      App.refresh();
+      refreshSets(s, it.exId);
       document.dispatchEvent(new CustomEvent('session-changed'));
     },
     'warmups': el => {
