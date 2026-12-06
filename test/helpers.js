@@ -84,7 +84,7 @@ function storeEnv({ storage, desktop, toasts = [] } = {}) {
   const globals = { UI: { toast: msg => toasts.push(msg) } };
   if (desktop) globals.desktop = desktop;
   const env = makeEnv({ storage, globals });
-  env.load('js/exercises.js', 'js/store.js');
+  env.load('js/exercises.js', 'js/calc.js', 'js/store.js');
   // start up like the app does (builds the exercise index); desktop tests call `await Store.init()` themselves
   if (!desktop) env.ctx.Store.load();
   env.toasts = toasts;
@@ -108,7 +108,7 @@ function appEnv({ storage, desktop, confirm = true, views = {}, files = [], real
   if (!realUI) globals.UI = UI;
   if (desktop) globals.desktop = desktop;
   const env = makeEnv({ storage, globals });
-  env.load('js/exercises.js', 'js/store.js');
+  env.load('js/exercises.js', 'js/calc.js', 'js/store.js');
   if (realUI) { env.load('js/charts.js', 'js/ui.js'); Object.assign(env.ctx.UI, fakes); }
   env.load('js/app.js', ...files);
   if (!desktop) env.ctx.Store.load();

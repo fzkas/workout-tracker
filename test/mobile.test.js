@@ -27,7 +27,7 @@ function setup({ files = {}, mirror, readdirFails = false, readFails = false } =
       UI: { toast() {} },
     },
   });
-  env.load('js/mobile.js', 'js/exercises.js', 'js/store.js');
+  env.load('js/mobile.js', 'js/exercises.js', 'js/calc.js', 'js/store.js');
   env.disk = disk;
   return env;
 }

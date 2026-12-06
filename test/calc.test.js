@@ -1,4 +1,4 @@
-// Core training math in js/store.js: parsing, volume, e1RM, PRs, progression, fatigue, streaks.
+// Core training math in js/calc.js: parsing, volume, e1RM, PRs, progression, fatigue, streaks.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { storeEnv, plain, HOUR, DAY } = require('./helpers');

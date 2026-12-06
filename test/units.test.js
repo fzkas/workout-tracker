@@ -1,4 +1,4 @@
-// Switching the weight unit converts stored weights (js/store.js, js/views/settings.js) and the own CSV
+// Switching the weight unit converts stored weights (js/calc.js, js/views/settings.js) and the own CSV
 // format's weight_unit column is honoured on import (js/dataio.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');

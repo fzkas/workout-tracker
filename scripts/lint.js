@@ -65,7 +65,7 @@ function registeredHandlers() {
   const { appEnv } = require(path.join(ROOT, 'test/helpers.js'));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  const skip = new Set(['js/exercises.js', 'js/store.js', 'js/charts.js', 'js/ui.js', 'js/app.js']); // appEnv loads these
+  const skip = new Set(['js/exercises.js', 'js/calc.js', 'js/store.js', 'js/charts.js', 'js/ui.js', 'js/app.js']); // appEnv loads these
   const env = appEnv({ realUI: true, files: scripts.filter(s => !skip.has(s)) });
   const { App } = env.ctx;
   return { act: Object.keys(App.actions), ch: Object.keys(App.changes), in: Object.keys(App.inputs) };
