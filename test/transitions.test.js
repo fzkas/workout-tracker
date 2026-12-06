@@ -99,3 +99,32 @@ test('a skipped transition is not reported as an error', async () => {
   assert.equal(env.toasts.length, 0);
   assert.match(env.view.innerHTML, /stats page/);
 });
+
+test('selected pills: every bar is switched over before any is measured (no flicker)', () => {
+  // Measuring (offsetLeft…) makes the browser compute styles. If a bar still shows its own highlight
+  // then, switching it off afterwards makes that highlight fade out: every switch on the page flickers.
+  const marked = new Set(), all = [];
+  let readsTooEarly = 0;
+  const check = () => { if (all.some(c => !marked.has(c))) readsTooEarly++; };
+  const bar = () => {
+    const kids = [];
+    const on = { className: 'on' };
+    for (const k of ['offsetLeft', 'offsetTop', 'offsetWidth', 'offsetHeight']) Object.defineProperty(on, k, { get: () => (check(), 10) });
+    const c = {
+      id: '', classList: { add: n => n === 'slides' && marked.add(c), contains: n => n === 'seg' },
+      querySelector: s => (s === ':scope > .on' ? on : kids.find(k => k.className === 'slide-ind') || null),
+      prepend: el => kids.unshift(el),
+      get offsetWidth() { check(); return 100; },
+    };
+    all.push(c);
+    return c;
+  };
+  let bars = [];
+  const env = appEnv({ views: { ...views, settings: { title: 'Settings', render: () => { bars = [bar(), bar(), bar()]; return '<p>settings</p>'; } } } });
+  env.document.querySelectorAll = () => bars;
+  env.ctx.location.hash = '#/settings';
+  env.ctx.App.render();
+  assert.equal(bars.length, 3);
+  assert.ok(bars.every(c => marked.has(c)), 'every bar gets its pill');
+  assert.equal(readsTooEarly, 0);
+});

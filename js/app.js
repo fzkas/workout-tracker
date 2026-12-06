@@ -53,9 +53,11 @@
       return out;
     },
     apply(from, raw) {
+      // First give every bar its indicator and hide the items' own highlight, then measure. Measuring makes the
+      // browser compute styles; a highlight switched off after that fades out, and every switch flickers.
+      const bars = [];
       this.each(raw, (c, key) => {
-        const r = this.rect(c);
-        if (!r) return;
+        if (!c.querySelector(':scope > .on')) return;
         let ind = c.querySelector(':scope > .slide-ind');
         if (!ind) {
           ind = document.createElement('span');
@@ -64,6 +66,11 @@
           c.prepend(ind);
         }
         c.classList.add('slides');
+        bars.push([c, key, ind]);
+      });
+      bars.forEach(([c, key, ind]) => {
+        const r = this.rect(c);
+        if (!r) return; // hidden at this width: placed by the resize handler once it shows
         const box = b => ({ width: b.w + 'px', height: b.h + 'px', transform: `translate(${b.x}px, ${b.y}px)` });
         Object.assign(ind.style, box(r));
         const f = from[key];
