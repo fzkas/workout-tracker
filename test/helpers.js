@@ -39,6 +39,7 @@ function makeEnv({ storage = {}, globals = {} } = {}) {
     createTextNode: t => ({ textContent: t }),
     querySelector: () => null, querySelectorAll: () => [],
     addEventListener: adder(listeners.document), removeEventListener() {},
+    dispatchEvent: e => { (listeners.document[e.type] || []).slice().forEach(fn => fn(e)); return true; },
   };
   const mem = new Map(Object.entries(storage));
   const localStorage = {
@@ -59,6 +60,8 @@ function makeEnv({ storage = {}, globals = {} } = {}) {
     matchMedia: () => ({ matches: false }), requestAnimationFrame: fn => fn(),
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     addEventListener: adder(listeners.window), removeEventListener() {},
+    dispatchEvent: e => { (listeners.window[e.type] || []).slice().forEach(fn => fn(e)); return true; },
+    CustomEvent: class CustomEvent { constructor(type, o = {}) { this.type = type; this.detail = o.detail == null ? null : o.detail; } },
     ...globals,
   };
   ctx.window = ctx;

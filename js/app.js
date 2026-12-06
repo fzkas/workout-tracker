@@ -218,6 +218,7 @@
       const t = Store.data.settings.theme;
       if (t === 'auto') document.documentElement.removeAttribute('data-theme');
       else document.documentElement.setAttribute('data-theme', t);
+      document.dispatchEvent(new CustomEvent('theme-applied', { detail: { theme: t } })); // js/mobile.js: status bar
     },
   };
   window.App = App;

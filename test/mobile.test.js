@@ -76,3 +76,39 @@ test('keepAside and the safety copy are separate files in app storage', async ()
   assert.equal(await desktop.loadSnapshot(), '{"reason":"reset","data":{}}');
   assert.equal(env.disk['workouts.json'], DATA, 'the data file is untouched');
 });
+
+// Phone-only reactions to the rest timer and theme come from events (timer-started / timer-stopped /
+// theme-applied); mobile.js must not replace UI.Timer.start / stop or App.applyTheme.
+test('timer and theme: mobile.js listens to events instead of rewriting UI.Timer and App.applyTheme', async () => {
+  const calls = [];
+  const rec = name => async (...a) => { calls.push(name); return name === 'checkPermissions' ? { display: 'granted' } : undefined; };
+  const plugins = {
+    Filesystem: { readdir: async () => ({ files: [] }), readFile: async () => { throw new Error('File does not exist'); }, writeFile: async () => ({}) },
+    App: { addListener() {} }, Share: {}, WidgetBridge: { refresh: async () => {} },
+    LocalNotifications: { checkPermissions: rec('checkPermissions'), requestPermissions: rec('requestPermissions'), createChannel: rec('createChannel'), cancel: rec('cancel'), schedule: rec('schedule') },
+    SystemBars: { setStyle: async o => { calls.push('setStyle:' + o.style); } },
+  };
+  const env = makeEnv({ globals: {
+    Views: { dashboard: { title: 'Dashboard', render: () => '' } },
+    Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false },
+    capacitorExports: { registerPlugin: name => plugins[name] || {} },
+  } });
+  env.load('js/mobile.js', 'js/exercises.js', 'js/calc.js', 'js/store.js', 'js/charts.js', 'js/ui.js', 'js/app.js');
+  const { UI, App, Store } = env.ctx;
+  const own = { start: UI.Timer.start, stop: UI.Timer.stop, theme: App.applyTheme };
+  env.fire('document', 'DOMContentLoaded');
+  assert.equal(UI.Timer.start, own.start, 'UI.Timer.start is not replaced');
+  assert.equal(UI.Timer.stop, own.stop, 'UI.Timer.stop is not replaced');
+  assert.equal(App.applyTheme, own.theme, 'App.applyTheme is not replaced');
+
+  UI.Timer.start(90, 'Rest');
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(calls.includes('checkPermissions'), 'starting the timer asks for notification permission');
+  UI.Timer.stop();
+  assert.ok(calls.includes('cancel'), 'stopping the timer cancels the rest notification');
+
+  Store.data.settings.theme = 'dark';
+  App.applyTheme();
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(calls.includes('setStyle:DARK'), 'applying the theme sets the status bar style');
+});

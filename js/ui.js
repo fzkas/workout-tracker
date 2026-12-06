@@ -492,10 +492,12 @@
   /* ---------- countdown timer (rest + manual) ---------- */
   const Timer = {
     end: 0, total: 0, label: 'Rest', paused: 0, int: null,
+    // 'timer-started' / 'timer-stopped' on document let other code react (js/mobile.js: notifications)
     start(sec, label = 'Rest') {
       if (!sec || sec <= 0) return;
       this.total = sec; this.end = Date.now() + sec * 1000; this.paused = 0; this.label = label;
       this.run();
+      document.dispatchEvent(new CustomEvent('timer-started', { detail: { sec, label } }));
     },
     run() {
       clearInterval(this.int);
@@ -515,7 +517,10 @@
       else { this.paused = this.remaining(); }
       this.tick();
     },
-    stop() { clearInterval(this.int); this.end = 0; this.paused = 0; this.render(false); },
+    stop() {
+      clearInterval(this.int); this.end = 0; this.paused = 0; this.render(false);
+      document.dispatchEvent(new CustomEvent('timer-stopped'));
+    },
     tick() {
       const r = this.remaining();
       if (r <= 0 && !this.paused) {

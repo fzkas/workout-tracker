@@ -205,11 +205,9 @@
     ['session-changed', 'workout-finished', 'hashchange'].forEach(ev => (ev === 'hashchange' ? window : document).addEventListener(ev, () => setTimeout(syncNotification, 50)));
     setInterval(syncNotification, 4000);
 
-    // ask for notification permission the first time a timer starts
-    const start = UI.Timer.start.bind(UI.Timer);
-    UI.Timer.start = (sec, label) => { start(sec, label); ensurePermission(); syncNotification(); };
-    const stop = UI.Timer.stop.bind(UI.Timer);
-    UI.Timer.stop = () => { stop(); cancelRestNotification(); syncNotification(); };
+    // ask for notification permission the first time a timer starts (events from UI.Timer, js/ui.js)
+    document.addEventListener('timer-started', () => { ensurePermission(); syncNotification(); });
+    document.addEventListener('timer-stopped', () => { cancelRestNotification(); syncNotification(); });
 
     AppPlugin.addListener('pause', () => {
       if (Store.flushNow) Store.flushNow();
@@ -232,7 +230,6 @@
     window.addEventListener('hashchange', updateWakeLock);
     document.addEventListener('visibilitychange', updateWakeLock);
     setTimeout(() => { updateWakeLock(); applyBarStyle(); }, 500);
-    const applyTheme = App.applyTheme.bind(App);
-    App.applyTheme = () => { applyTheme(); applyBarStyle(); };
+    document.addEventListener('theme-applied', applyBarStyle); // from App.applyTheme (js/app.js)
   });
 })();
