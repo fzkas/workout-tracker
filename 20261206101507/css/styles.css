@@ -250,6 +250,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .delta.down { color: var(--danger); }
 .empty { text-align: center; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .empty-mini { color: var(--muted); font-size: 0.9rem; padding: 18px 4px; text-align: center; }
+.error-card { max-width: 640px; margin: 24px auto; }
+.error-details { width: 100%; text-align: left; color: var(--muted); font-size: 0.8rem; }
+.error-details pre { white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; background: var(--surface-2); padding: 10px; border-radius: 8px; }
 
 /* ================= Controls ================= */
 .btn {
@@ -475,6 +478,7 @@ textarea { resize: vertical; }
 /* ================= Measurements / settings ================= */
 .measure-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; flex-wrap: wrap; }
+.setting[hidden] { display: none; }
 .setting div:first-child { display: flex; flex-direction: column; }
 .setting small { color: var(--muted); font-size: 0.8rem; }
 .setting select { width: auto; }
@@ -1156,3 +1160,242 @@ body.kb-open #tabbar, body.kb-open #active-pill, body.kb-open #timerbar { displa
 .photo-view figure { margin: 0; }
 .map-list { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; overflow-y: auto; }
 .picker-list .tags { flex-wrap: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+
+/* =====================================================================
+   LIQUID GLASS — translucent panels with a bright rim over a soft colour
+   wallpaper. Layered on top of everything above (later rules win).
+   Cards and tiles don't use backdrop-filter: the wallpaper is already soft,
+   so blurring it looks the same and only costs frames on phones. Chrome that
+   floats over content (tab bar, session bar, dialogs, toast, timer) blurs.
+   --surface stays solid: charts use it for strokes and gap rings.
+   ===================================================================== */
+:root {
+  --bg: #eef0f6;
+  --surface: #f8f9fc;
+  --surface-2: rgba(30, 40, 80, 0.055);
+  --surface-3: rgba(30, 40, 80, 0.1);
+  --border: rgba(30, 40, 80, 0.09);
+  --border-strong: rgba(30, 40, 80, 0.17);
+  --text: #0f1118;
+  --text-2: #424656;
+  --muted: #6c7082;
+  --accent-soft: rgba(47, 107, 237, 0.13);
+  --glass: rgba(255, 255, 255, 0.5);            /* cards, tiles, sidebar */
+  --glass-hover: rgba(255, 255, 255, 0.72);
+  --glass-control: rgba(255, 255, 255, 0.62);   /* buttons, chips */
+  --glass-well: rgba(255, 255, 255, 0.6);       /* inputs, segmented tracks */
+  --glass-pill: #ffffff;                        /* selected segment / tab */
+  --glass-bar: rgba(248, 249, 252, 0.62);       /* chrome over content, with blur */
+  --glass-sheet: rgba(248, 249, 252, 0.78);     /* dialogs, toast */
+  --glass-edge: rgba(255, 255, 255, 0.8);
+  --glass-rim: linear-gradient(150deg, #fff, rgba(255, 255, 255, 0.55) 30%, rgba(255, 255, 255, 0.3) 65%, rgba(255, 255, 255, 0.85));
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 1px 2px rgba(30, 40, 80, 0.05), 0 12px 32px -12px rgba(30, 40, 80, 0.18);
+  --glass-blur: blur(28px) saturate(180%);
+  --shadow-lg: 0 30px 70px -20px rgba(20, 25, 60, 0.35);
+  --wallpaper:
+    radial-gradient(60% 50% at 8% 4%, rgba(90, 135, 255, 0.42), transparent 70%),
+    radial-gradient(50% 42% at 96% 14%, rgba(165, 120, 255, 0.36), transparent 70%),
+    radial-gradient(60% 50% at 86% 96%, rgba(255, 120, 180, 0.3), transparent 70%),
+    radial-gradient(50% 42% at 4% 92%, rgba(70, 200, 220, 0.26), transparent 70%);
+  --radius: 22px;
+  --radius-s: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b0b0d;
+    --surface: #17181f;
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --surface-3: rgba(255, 255, 255, 0.11);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.17);
+    --text: #f1f2f6;
+    --text-2: #b4b7c4;
+    --muted: #868a9b;
+    --accent-soft: rgba(74, 134, 247, 0.18);
+    --glass: rgba(255, 255, 255, 0.075);
+    --glass-hover: rgba(255, 255, 255, 0.1);
+    --glass-control: rgba(255, 255, 255, 0.09);
+    --glass-well: rgba(0, 0, 0, 0.22);
+    --glass-pill: rgba(255, 255, 255, 0.17);
+    --glass-bar: rgba(22, 23, 32, 0.55);
+    --glass-sheet: rgba(26, 27, 36, 0.74);
+    --glass-edge: rgba(255, 255, 255, 0.1);
+    --glass-rim: linear-gradient(150deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.22));
+    --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+    --wallpaper:
+      radial-gradient(60% 50% at 8% 4%, rgba(47, 107, 237, 0.48), transparent 70%),
+      radial-gradient(50% 42% at 96% 14%, rgba(120, 70, 230, 0.4), transparent 70%),
+      radial-gradient(60% 50% at 86% 96%, rgba(200, 45, 125, 0.34), transparent 70%),
+      radial-gradient(50% 42% at 4% 92%, rgba(20, 150, 180, 0.22), transparent 70%);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b0b0d;
+  --surface: #17181f;
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --surface-3: rgba(255, 255, 255, 0.11);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --text: #f1f2f6;
+  --text-2: #b4b7c4;
+  --muted: #868a9b;
+  --accent-soft: rgba(74, 134, 247, 0.18);
+  --glass: rgba(255, 255, 255, 0.075);
+  --glass-hover: rgba(255, 255, 255, 0.1);
+  --glass-control: rgba(255, 255, 255, 0.09);
+  --glass-well: rgba(0, 0, 0, 0.22);
+  --glass-pill: rgba(255, 255, 255, 0.17);
+  --glass-bar: rgba(22, 23, 32, 0.55);
+  --glass-sheet: rgba(26, 27, 36, 0.74);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-rim: linear-gradient(150deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.22));
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+  --wallpaper:
+    radial-gradient(60% 50% at 8% 4%, rgba(47, 107, 237, 0.48), transparent 70%),
+    radial-gradient(50% 42% at 96% 14%, rgba(120, 70, 230, 0.4), transparent 70%),
+    radial-gradient(60% 50% at 86% 96%, rgba(200, 45, 125, 0.34), transparent 70%),
+    radial-gradient(50% 42% at 4% 92%, rgba(20, 150, 180, 0.22), transparent 70%);
+}
+
+/* ---------- wallpaper: one fixed layer behind everything ---------- */
+html { background: var(--bg); }
+body { background: transparent; }
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--wallpaper); transform: translateZ(0);
+}
+
+/* ---------- glass panels ---------- */
+.card, .tile {
+  position: relative;
+  background: var(--glass);
+  border: 1px solid transparent;
+  box-shadow: var(--glass-hi), var(--glass-shadow);
+}
+.tile-btn:hover { background: var(--glass-hover); }
+/* the bright, uneven rim that makes it read as glass (a 1px ring drawn with a mask) */
+.card::before, .tile::before, .modal::before, #tabbar::before, #toast::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* ---------- controls: pills and circles ---------- */
+.btn, .btn.sm {
+  border-radius: 999px;
+  background: var(--glass-control); border-color: var(--glass-edge);
+  box-shadow: var(--glass-hi);
+}
+.btn:hover { background: var(--glass-hover); border-color: var(--glass-edge); }
+.btn.primary, .btn.danger { border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.12); }
+.btn.primary:hover { background: var(--accent); }
+.btn.danger:hover { background: var(--danger); }
+.btn.ghost { background: transparent; border-color: var(--border); box-shadow: none; }
+.btn.ghost:hover { background: var(--glass-control); }
+.icon-btn { border-radius: 50%; }
+.icon-btn:hover { background: var(--glass-hover); }
+.chip { background: var(--glass-control); border-color: var(--glass-edge); box-shadow: var(--glass-hi); }
+.chip:hover { background: var(--glass-hover); }
+input:not([type=checkbox]):not([type=file]), select, textarea {
+  background: var(--glass-well); border-color: var(--border);
+}
+input:focus, select:focus, textarea:focus { background: var(--glass-well); }
+.seg, .subnav {
+  background: var(--glass-well); border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+}
+.seg button, .subnav a { border-radius: 999px; }
+.seg button.on, .subnav a.on {
+  background: var(--glass-pill); color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 10px -2px rgba(0, 0, 0, 0.18);
+}
+.sr-date { border-radius: 14px; }
+.cal-day { border-radius: 14px; }
+.done-btn { background: var(--glass-control); border-color: var(--glass-edge); }
+.done-btn.on, .btn.primary, #active-pill a, .nav-active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.12); }
+
+/* ---------- desktop sidebar: a floating glass panel ---------- */
+@media (min-width: 901px) {
+  #sidebar {
+    top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px;
+    border: 1px solid var(--glass-edge); border-radius: 26px;
+    background: var(--glass); backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: var(--glass-hi), var(--glass-shadow);
+  }
+  #keybar { left: 248px; }
+}
+#sidebar nav a, .nav-timer { border-radius: 999px; }
+#sidebar nav a.on { background: var(--glass-pill); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 10px -2px rgba(0, 0, 0, 0.18); }
+.nav-active { border-radius: 18px; }
+
+/* ---------- chrome over content: real blur ---------- */
+.session-bar, #keybar, .is-native body::before {
+  background: var(--glass-bar);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+.session-bar, #keybar { border-color: var(--glass-edge); }
+#keybar button { background: var(--glass-control); border-color: var(--glass-edge); border-radius: 999px; }
+#keybar .kb-done { background: var(--accent); border-color: transparent; }
+#timerbar {
+  background: var(--glass-bar); border-color: var(--glass-edge); border-radius: 26px;
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
+}
+#toast {
+  background: var(--glass-sheet); color: var(--text); border-radius: 999px;
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
+}
+.toast-action { background: var(--surface-3); border-radius: 999px; }
+
+/* Dialogs: dim the page without blurring it. A blurred backdrop (or a fade on
+   the backdrop) would stop the dialog's own glass blur from seeing the page. */
+.modal-wrap {
+  opacity: 1; background: rgba(0, 0, 0, 0); backdrop-filter: none; -webkit-backdrop-filter: none;
+  transition: background-color 0.25s var(--ease);
+}
+.modal-wrap.open { background: rgba(0, 0, 0, 0.38); }
+.modal {
+  position: relative; border: 1px solid transparent; border-radius: 28px;
+  background: var(--glass-sheet);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
+  opacity: 0; transition: transform 0.35s var(--ease), opacity 0.2s var(--ease);
+}
+.modal-wrap.open .modal { opacity: 1; }
+.modal-head, .picker-filters { border-bottom-color: var(--border); }
+.modal-foot { border-top-color: var(--border); }
+
+/* ---------- phone: floating glass tab bar ---------- */
+@media (max-width: 900px) {
+  #view { padding-bottom: calc(var(--tabbar-h) + 38px + env(safe-area-inset-bottom)); }
+  body.has-timer #view { padding-bottom: calc(var(--tabbar-h) + 110px + env(safe-area-inset-bottom)); }
+  #tabbar {
+    left: max(14px, calc(50% - 260px)); right: max(14px, calc(50% - 260px));
+    bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h);
+    padding: 6px; gap: 2px; border: 0; border-radius: 999px;
+    background: var(--glass-bar);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-hi), var(--shadow-lg);
+  }
+  #tabbar a, #tabbar button { border-radius: 999px; transition: color 0.2s var(--ease), background 0.25s var(--ease); }
+  #tabbar .on { background: var(--glass-pill); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+  #active-pill:not([hidden]), #timerbar { bottom: calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom)); }
+  #active-pill a { border-radius: 999px; }
+  #toast { bottom: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
+  .modal, .modal.wide { border-radius: 28px 28px 0 0; }
+}
+
+/* ---------- print: plain paper ---------- */
+@media print {
+  html { background: #fff; }
+  body::after, .card::before, .tile::before { display: none; }
+  .card, .tile { background: #fff; border-color: #ddd; }
+}

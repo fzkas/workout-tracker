@@ -1,9 +1,9 @@
 {
-  "version": "20261206095258",
+  "version": "20261206101507",
   "minNativeBuild": 3,
-  "notes": "",
-  "published": "2026-12-06T09:52:59.266Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206095258/",
+  "notes": "Liquid glass theme",
+  "published": "2026-12-06T10:15:08.115Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206101507/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 67932,
-      "sha256": "107c21dcdcbfa8372939c66648b6c6bf2ae2fc4ed758e727f938c0b25992bfd7"
+      "size": 79645,
+      "sha256": "f6f402652f40258ddfa12fde2423b3e18a9694d5da295d23636ba17525175aa7"
     },
     {
       "path": "icon.png",
@@ -78,7 +78,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "213d089d087770e2750c381ff2ac0a2efd0e547b3c41e2441b26e6c53031ed9c"
+      "sha256": "4530949422523eac071b0b694b6ea1c3ed115dd57cfcbfa20998733668c6ec04"
     },
     {
       "path": "js/views/dashboard.js",
