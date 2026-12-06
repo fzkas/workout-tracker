@@ -16,7 +16,8 @@ npm start
   Ctrl+1…7 switch pages, Ctrl+, settings, Ctrl+S export backup, Ctrl+O import backup, Alt+←/→ back/forward.
   Press Alt to show the menu bar.
 - You get a desktop notification when the rest timer ends while the window is in the background.
-- Unit tests (no dependencies, Node 20+): `npm test`.
+- Unit tests and lint (no dependencies, Node 22+): `npm test`, `npm run lint`. GitHub Actions runs both on every push
+  to `main` and every pull request (`.github/workflows/ci.yml`, Node 22 / 24 / 26).
 - Smoke test (uses a throwaway folder, never your real data):
   `WORKOUT_DATA_DIR=/tmp/wt-test SMOKE_PHASE=write npm run smoke`, then the same with `SMOKE_PHASE=read`.
 

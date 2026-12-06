@@ -1,0 +1,32 @@
+# Tests and lint on every push to main and every pull request.
+# No `npm install`: the tests and the linter use only Node itself (keep it that way; see CLAUDE.md).
+# The desktop smoke test needs a screen and Electron, so it stays a local check (README).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    env:
+      TZ: UTC # the tests use local dates; pin the zone so runs are repeatable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Tests
+        run: node --test test/*.test.js
+      - name: Lint
+        run: node scripts/lint.js
