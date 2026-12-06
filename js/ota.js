@@ -79,7 +79,7 @@
   /** Switch the WebView to the downloaded bundle (reloads the page). */
   async function apply() {
     if (!ready) return false;
-    if (window.Store && Store.flushNow) Store.flushNow();
+    if (window.Store && Store.flushNow) await Store.flushNow(); // written before the page reloads
     LS.set('ota-trial', JSON.stringify(ready));
     await WebView.setServerBasePath({ path: ready.path }); // not persisted yet
     return true;
@@ -113,7 +113,7 @@
 
   /** Go back to the files that came inside the installed APK. */
   async function resetToBuiltIn() {
-    if (window.Store && Store.flushNow) Store.flushNow();
+    if (window.Store && Store.flushNow) await Store.flushNow(); // written before the page reloads
     LS.del('ota-trial');
     LS.del('ota-applied');
     // 'public' is the asset folder inside the APK; once persisted, startup ignores it (not a real file path)

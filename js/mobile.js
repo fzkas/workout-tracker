@@ -35,15 +35,32 @@
   window.desktop = {
     platform: 'android',
     dataPath: 'Phone app storage › workouts.json',
+    // A file that exists but can't be read throws, so Store never mistakes it for a first launch and saves over it.
     async load() {
+      let exists = true;
       try {
-        const r = await Filesystem.readFile({ path: FILE, directory: 'DATA', encoding: 'utf8' });
-        if (r && typeof r.data === 'string' && r.data) return r.data;
-      } catch (e) { /* first launch: no file yet */ }
+        const { files } = await Filesystem.readdir({ path: '', directory: 'DATA' });
+        exists = files.some(f => (typeof f === 'string' ? f : f.name) === FILE);
+      } catch (e) { /* can't list: try reading anyway */ }
+      if (exists) {
+        try {
+          const r = await Filesystem.readFile({ path: FILE, directory: 'DATA', encoding: 'utf8' });
+          if (r && typeof r.data === 'string' && r.data) return r.data;
+        } catch (e) {
+          throw new Error(`could not open ${FILE}: ${(e && e.message) || e}`);
+        }
+      }
+      // no file yet (first launch, or a build that only saved to localStorage)
       try { return localStorage.getItem(KEY); } catch (e) { return null; }
     },
     save(text) { mirror(text); return writeFile(text); },
     saveSync(text) { mirror(text); writeFile(text); return true; },
+    keepAside: text => Filesystem.writeFile({ path: `workouts.unreadable-${Date.now()}.json`, data: text, directory: 'DATA', encoding: 'utf8' }),
+    saveSnapshot: text => Filesystem.writeFile({ path: 'workouts.before-change.json', data: text, directory: 'DATA', encoding: 'utf8' }),
+    async loadSnapshot() {
+      try { return (await Filesystem.readFile({ path: 'workouts.before-change.json', directory: 'DATA', encoding: 'utf8' })).data || null; }
+      catch (e) { return null; } // no safety copy yet
+    },
     async shareFile(name, text, mime) {
       try {
         const r = await Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });

@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld('desktop', {
   load: () => ipcRenderer.invoke('data:load'),
   save: (text) => ipcRenderer.invoke('data:save', text),
   saveSync: (text) => ipcRenderer.sendSync('data:save-sync', text),
+  keepAside: (text) => ipcRenderer.invoke('data:keep-aside', text),
+  saveSnapshot: (text) => ipcRenderer.invoke('data:snapshot-save', text),
+  loadSnapshot: () => ipcRenderer.invoke('data:snapshot-load'),
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
   exportBackup: () => ipcRenderer.invoke('app:export'),
 });

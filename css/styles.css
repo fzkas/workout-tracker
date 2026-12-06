@@ -250,6 +250,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .delta.down { color: var(--danger); }
 .empty { text-align: center; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .empty-mini { color: var(--muted); font-size: 0.9rem; padding: 18px 4px; text-align: center; }
+.error-card { max-width: 640px; margin: 24px auto; }
+.error-details { width: 100%; text-align: left; color: var(--muted); font-size: 0.8rem; }
+.error-details pre { white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; background: var(--surface-2); padding: 10px; border-radius: 8px; }
 
 /* ================= Controls ================= */
 .btn {
@@ -475,6 +478,7 @@ textarea { resize: vertical; }
 /* ================= Measurements / settings ================= */
 .measure-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; flex-wrap: wrap; }
+.setting[hidden] { display: none; }
 .setting div:first-child { display: flex; flex-direction: column; }
 .setting small { color: var(--muted); font-size: 0.8rem; }
 .setting select { width: auto; }

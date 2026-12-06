@@ -4,6 +4,9 @@ window.Views = window.Views || {};
   const icon = UI.icon;
 
   let editing = null; // a cloned past session being edited (#/history/:id/edit)
+  let editingFrom = ''; // the same session as JSON when editing began, to spot unsaved changes
+  /** ms timestamp → value for <input type="datetime-local"> (local time) */
+  const localInput = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const mode = () => (App.route.name === 'history' ? 'edit' : 'live');
   const cur = () => (mode() === 'edit' ? editing : Store.data.active);
 
@@ -142,7 +145,7 @@ window.Views = window.Views || {};
   function header(s) {
     const st = H.sessionStats(s);
     if (mode() === 'edit') {
-      const startLocal = new Date(s.start - new Date(s.start).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const startLocal = localInput(s.start);
       return `<header class="page-head">
         <div><a class="link back" href="#/history/${s.id}">${icon('chevL')} Back</a><h1>Edit workout</h1></div>
         <div class="row gap-s"><a class="btn ghost" href="#/history/${s.id}">Cancel</a><button class="btn primary" data-act="edit-save">${icon('check')} Save changes</button></div>
@@ -195,6 +198,7 @@ window.Views = window.Views || {};
       const s = Store.data.sessions.find(x => x.id === id);
       if (!s) return '<div class="empty card"><h2>Workout not found</h2></div>';
       editing = H.clone(s);
+      editingFrom = JSON.stringify(editing);
     }
     return renderSession();
   };
@@ -256,8 +260,17 @@ window.Views = window.Views || {};
       el.classList.toggle('empty', el.value === '');
       ItemOps.ctx.sess.save();
     },
-    'edit-start': el => { const dur = editing.end - editing.start; editing.start = new Date(el.value).getTime(); editing.end = editing.start + dur; },
-    'edit-dur': el => { editing.end = editing.start + Math.max(1, +el.value) * 60000; },
+    'edit-start': el => {
+      const t = el.value ? new Date(el.value).getTime() : NaN;
+      if (isNaN(t)) { UI.toast('Enter a valid start date and time'); el.value = localInput(editing.start); return; }
+      const dur = editing.end - editing.start;
+      editing.start = t; editing.end = t + dur;
+    },
+    'edit-dur': el => {
+      const min = Math.round(H.num(el.value));
+      if (!(min >= 1)) { UI.toast('Duration must be at least 1 minute'); el.value = Math.round((editing.end - editing.start) / 60000); return; }
+      editing.end = editing.start + min * 60000;
+    },
   });
 
   /** Mark a set done (filling empty fields from targets/previous). Returns false if it can't be completed. */
@@ -384,6 +397,7 @@ window.Views = window.Views || {};
       editing.items = editing.items.map(it => ({ ...it, sets: it.sets.filter(x => x.done) })).filter(it => it.sets.length);
       ItemOps.normalize(editing.items);
       const i = Store.data.sessions.findIndex(x => x.id === editing.id);
+      if (i < 0) { editing = null; UI.toast('This workout was deleted, so the changes could not be saved'); App.go('history'); return; }
       Store.data.sessions[i] = editing;
       Store.save();
       const id = editing.id;
@@ -522,5 +536,16 @@ window.Views = window.Views || {};
     }
   });
 
-  window.addEventListener('hashchange', () => { if (!/^#\/history\/[^/]+\/edit/.test(location.hash)) editing = null; });
+  // Leaving the edit page with unsaved changes asks first; "keep editing" goes back to it with the changes intact.
+  window.addEventListener('hashchange', async () => {
+    if (!editing) return;
+    const back = `#/history/${editing.id}/edit`;
+    if (location.hash === back) return;
+    if (JSON.stringify(editing) === editingFrom) { editing = null; return; }
+    const pending = editing;
+    const discard = await UI.confirm('You changed this workout but haven’t saved. Discard the changes?', { ok: 'Discard changes', danger: true, title: 'Unsaved changes' });
+    if (discard) { if (editing === pending) editing = null; return; }
+    editing = pending;
+    location.hash = back;
+  });
 })();

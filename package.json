@@ -8,6 +8,7 @@
   "private": true,
   "scripts": {
     "start": "electron --ozone-platform=x11 .",
+    "test": "node --test test/*.test.js",
     "smoke": "electron --ozone-platform=x11 smoke.js",
     "build:www": "node scripts/build-www.js",
     "android:sync": "node scripts/build-www.js && cap sync android",

@@ -10,52 +10,20 @@ app.setName('Workout Tracker');
 if (process.env.WORKOUT_DATA_DIR) app.setPath('userData', path.join(process.env.WORKOUT_DATA_DIR, 'profile'));
 const dataDir = process.env.WORKOUT_DATA_DIR || app.getPath('userData');
 const dataFile = path.join(dataDir, 'workouts.json');
-const backupFile = path.join(dataDir, 'workouts.bak.json');
 const windowFile = path.join(dataDir, 'window.json');
-const MAX_BYTES = 50 * 1024 * 1024;
-
-function writeAtomic(file, text) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, text, 'utf8');
-  fs.renameSync(tmp, file);
-}
-
-// Returns the saved data as text, or null on first launch.
-// A good file is copied to workouts.bak.json on every load; an unreadable one is moved aside, never overwritten.
-function loadData() {
-  let text;
-  try {
-    text = fs.readFileSync(dataFile, 'utf8');
-  } catch (e) {
-    if (e.code !== 'ENOENT') console.error('Could not read data:', e);
-    return null;
-  }
-  try {
-    JSON.parse(text);
-  } catch {
-    const aside = path.join(dataDir, `workouts.unreadable-${Date.now()}.json`);
-    try { fs.renameSync(dataFile, aside); } catch {}
-    return null;
-  }
-  try { fs.copyFileSync(dataFile, backupFile); } catch {}
-  return text;
-}
-
-function checkText(text) {
-  if (typeof text !== 'string' || text.length > MAX_BYTES) throw new Error('Invalid data');
-  JSON.parse(text);
-  return text;
-}
+const DataFile = require('./datafile.js');
 
 ipcMain.on('app:info', (e) => { e.returnValue = { dataFile }; });
-ipcMain.handle('data:load', () => loadData());
-ipcMain.handle('data:save', (_e, text) => { writeAtomic(dataFile, checkText(text)); return true; });
+ipcMain.handle('data:load', () => DataFile.loadData(dataDir));
+ipcMain.handle('data:save', (_e, text) => { DataFile.saveData(dataDir, text); return true; });
 // Used when the window closes, so the last few keystrokes are never lost.
 ipcMain.on('data:save-sync', (e, text) => {
-  try { writeAtomic(dataFile, checkText(text)); e.returnValue = true; }
+  try { DataFile.saveData(dataDir, text); e.returnValue = true; }
   catch (err) { console.error(err); e.returnValue = false; }
 });
+ipcMain.handle('data:keep-aside', (_e, text) => DataFile.keepAside(dataDir, text));
+ipcMain.handle('data:snapshot-save', (_e, text) => { DataFile.saveSnapshot(dataDir, text); return true; });
+ipcMain.handle('data:snapshot-load', () => DataFile.loadSnapshot(dataDir));
 ipcMain.handle('app:open-data-folder', () => shell.openPath(dataDir));
 ipcMain.handle('app:export', (e) => exportData(BrowserWindow.fromWebContents(e.sender)));
 

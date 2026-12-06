@@ -15,6 +15,7 @@ npm start
 - Menu shortcuts: Ctrl+N start empty workout, Ctrl+R resume, Ctrl+T timer, Ctrl+1…7 switch pages, Ctrl+, settings,
   Ctrl+S export backup, Ctrl+O import backup. Press Alt to show the menu bar.
 - You get a desktop notification when the rest timer ends while the window is in the background.
+- Unit tests (no dependencies, Node 20+): `npm test`.
 - Smoke test (uses a throwaway folder, never your real data):
   `WORKOUT_DATA_DIR=/tmp/wt-test SMOKE_PHASE=write npm run smoke`, then the same with `SMOKE_PHASE=read`.
 
@@ -90,5 +91,14 @@ then visit http://localhost:8765.
 In the desktop app data lives in the JSON file above. In a browser it is stored in `localStorage` (per browser, per address).
 To move data between them, export a backup in one and import it in the other. Use **Settings → Export backup**
 regularly; **Import backup** restores it. **Settings → Load sample data** fills in ~12 weeks of example data to explore.
+
+Safety nets:
+- Before **Import backup**, **Delete all data** and **CSV import**, the app keeps a *safety copy* of your data
+  (desktop: `workouts.before-change.json`; phone: app storage; browser: localStorage). The toast after the action has
+  **Undo**, and **Settings → Safety copy → Restore** brings it back later (restoring swaps, so it can be undone too).
+  Only the latest copy is kept.
+- If the saved data can't be read (damaged file, or saved by a newer version), the app shows a recovery screen and
+  saves nothing until you choose: save a copy of the data, restore a backup, or start fresh. Starting fresh or restoring
+  keeps the unreadable data as `workouts.unreadable-<time>.json` (browser: a localStorage key).
 
 Muscle set counting: a working set counts 1 for each primary muscle and ½ for each secondary muscle; warm-ups are excluded.
