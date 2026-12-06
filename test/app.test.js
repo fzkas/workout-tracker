@@ -73,3 +73,59 @@ test('backing out of Start fresh changes nothing', async () => {
   assert.ok(ctx.Store.loadError);
   assert.equal(env.localStorage.getItem('workout-tracker-v1'), '{"broken');
 });
+
+/* ---------- recovery from a last-good copy (phone: js/mobile.js loadBackups) ---------- */
+const GOOD = '{"version":1,"workouts":[],"sessions":[{"id":"a","name":"Kept","start":1,"end":2,"items":[]}]}';
+function phone({ confirm = true, keepAsideFails = false } = {}) {
+  const disk = { 'workouts.json': '{"cut' };
+  const desktop = {
+    platform: 'android',
+    load: async () => disk['workouts.json'],
+    save: async t => { disk['workouts.json'] = t; },
+    saveSync() {},
+    keepAside: async t => { if (keepAsideFails) throw new Error('disk full'); disk.aside = t; },
+    saveSnapshot: async () => {}, loadSnapshot: async () => null,
+    saveBackup: async () => {},
+    loadBackups: async () => [{ kind: 'memory', text: GOOD }],
+  };
+  const env = appEnv({ desktop, confirm });
+  return { env, ctx: env.ctx, view: env.view, disk };
+}
+
+test('recovery screen offers the last-good copy, with how many workouts it holds', async () => {
+  const { ctx, view } = phone();
+  await ctx.Store.init();
+  ctx.App.render();
+  assert.match(view.innerHTML, /data-act="recovery-use" data-i="0"/);
+  assert.match(view.innerHTML, /1 workout/);
+});
+
+test('using the last-good copy keeps the unreadable data aside, loads the copy and saves it', async () => {
+  const { ctx, disk } = phone();
+  await ctx.Store.init();
+  await ctx.App.actions['recovery-use']({ dataset: { i: '0' } });
+  assert.equal(ctx.Store.loadError, null);
+  assert.equal(disk.aside, '{"cut');
+  assert.equal(ctx.Store.data.sessions[0].name, 'Kept');
+  await ctx.Store.flushNow();
+  assert.equal(JSON.parse(disk['workouts.json']).sessions[0].name, 'Kept');
+});
+
+test('backing out of using the last-good copy changes nothing', async () => {
+  const { ctx, disk } = phone({ confirm: false });
+  await ctx.Store.init();
+  await ctx.App.actions['recovery-use']({ dataset: { i: '0' } });
+  assert.ok(ctx.Store.loadError);
+  assert.equal(disk['workouts.json'], '{"cut');
+  assert.equal(disk.aside, undefined);
+});
+
+test('if the unreadable data cannot be kept aside, it asks again; saying no changes nothing', async () => {
+  let n = 0;
+  const { ctx, disk } = phone({ keepAsideFails: true, confirm: () => ++n === 1 });
+  await ctx.Store.init();
+  await ctx.App.actions['recovery-use']({ dataset: { i: '0' } });
+  assert.equal(n, 2);
+  assert.ok(ctx.Store.loadError);
+  assert.equal(disk['workouts.json'], '{"cut');
+});

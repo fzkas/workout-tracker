@@ -121,5 +121,7 @@ Safety nets:
 - If the saved data can't be read (damaged file, or saved by a newer version), the app shows a recovery screen and
   saves nothing until you choose: save a copy of the data, restore a backup, or start fresh. Starting fresh or restoring
   keeps the unreadable data as `workouts.unreadable-<time>.json` (browser: a localStorage key).
+  On the phone, saves go to a temporary file that replaces `workouts.json` only once it is complete, and the recovery
+  screen also offers the last saved copy (kept in app memory) and `workouts.bak.json` (the data from the last start that read fine).
 
 Muscle set counting: a working set counts 1 for each primary muscle and ½ for each secondary muscle; warm-ups are excluded.

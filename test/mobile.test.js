@@ -2,9 +2,10 @@
 // be read must never look like a first launch (which would let Store save empty data over it).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeEnv } = require('./helpers');
+const { makeEnv, plain } = require('./helpers');
 
-function setup({ files = {}, mirror, readdirFails = false, readFails = false } = {}) {
+// `crashOn`: writing to that path stops half-way (the app is killed mid-write): half the text lands, then it throws.
+function setup({ files = {}, mirror, readdirFails = false, readFails = false, crashOn = null } = {}) {
   const disk = { ...files };
   const Filesystem = {
     async readdir() { if (readdirFails) throw new Error('readdir failed'); return { files: Object.keys(disk).map(name => ({ name })) }; },
@@ -13,7 +14,18 @@ function setup({ files = {}, mirror, readdirFails = false, readFails = false } =
       if (!(path in disk)) throw new Error('File does not exist');
       return { data: disk[path] };
     },
-    async writeFile({ path, data }) { disk[path] = data; return { uri: 'file:///data/' + path }; },
+    async writeFile({ path, data }) {
+      if (path === crashOn) { disk[path] = data.slice(0, data.length >> 1); throw new Error('killed'); }
+      disk[path] = data;
+      return { uri: 'file:///data/' + path };
+    },
+    // like Capacitor on Android: the old file is deleted first, then the new one is renamed into place
+    async rename({ from, to }) {
+      if (!(from in disk)) throw new Error('File does not exist');
+      delete disk[to];
+      disk[to] = disk[from];
+      delete disk[from];
+    },
   };
   const plugins = {
     Filesystem, App: { addListener() {} }, Share: {}, LocalNotifications: {}, SystemBars: { setStyle: async () => {} },
@@ -75,6 +87,68 @@ test('keepAside and the safety copy are separate files in app storage', async ()
   await desktop.saveSnapshot('{"reason":"reset","data":{}}');
   assert.equal(await desktop.loadSnapshot(), '{"reason":"reset","data":{}}');
   assert.equal(env.disk['workouts.json'], DATA, 'the data file is untouched');
+});
+
+/* ---------- crash-safe saving ---------- */
+const NEW = '{"version":1,"workouts":[],"sessions":[]}';
+
+test('saving goes through a temporary file: killed mid-write, workouts.json is still the old, whole file', async () => {
+  const env = setup({ files: { 'workouts.json': DATA }, crashOn: 'workouts.json.tmp' });
+  await assert.rejects(env.ctx.desktop.save(NEW));
+  assert.equal(env.disk['workouts.json'], DATA);
+});
+
+test('a finished save replaces workouts.json and leaves no temporary file', async () => {
+  const env = setup({ files: { 'workouts.json': DATA } });
+  await env.ctx.desktop.save(NEW);
+  assert.equal(env.disk['workouts.json'], NEW);
+  assert.ok(!('workouts.json.tmp' in env.disk));
+});
+
+test('killed after the old file was deleted but before the rename: the finished temporary file is loaded', async () => {
+  const env = setup({ files: { 'workouts.json.tmp': DATA }, mirror: NEW });
+  assert.equal(await env.ctx.desktop.load(), DATA);
+});
+
+test('the safety copy and the last-good copy are written through a temporary file too', async () => {
+  const env = setup({ files: { 'workouts.json': DATA, 'workouts.before-change.json': 'old', 'workouts.bak.json': DATA }, crashOn: 'workouts.before-change.json.tmp' });
+  await assert.rejects(env.ctx.desktop.saveSnapshot(NEW));
+  assert.equal(env.disk['workouts.before-change.json'], 'old');
+  const env2 = setup({ files: { 'workouts.json': DATA, 'workouts.bak.json': DATA }, crashOn: 'workouts.bak.json.tmp' });
+  await assert.rejects(env2.ctx.desktop.saveBackup(NEW));
+  assert.equal(env2.disk['workouts.bak.json'], DATA);
+});
+
+/* ---------- last-good copy and recovery ---------- */
+test('Store: data that loads fine is kept as workouts.bak.json', async () => {
+  const env = setup({ files: { 'workouts.json': DATA } });
+  await env.ctx.Store.init();
+  await env.ctx.Store.flushNow();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(env.disk['workouts.bak.json'], DATA);
+});
+
+test('Store: damaged data never replaces workouts.bak.json', async () => {
+  const env = setup({ files: { 'workouts.json': DATA.slice(0, 40), 'workouts.bak.json': DATA } });
+  await env.ctx.Store.init();
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(env.ctx.Store.loadError);
+  assert.equal(env.disk['workouts.bak.json'], DATA);
+});
+
+test('Store: a cut-off workouts.json offers the app-memory copy and workouts.bak.json on the recovery screen', async () => {
+  const two = '{"version":1,"workouts":[],"sessions":[{"id":"a","start":1,"end":2,"items":[]},{"id":"b","start":3,"end":4,"items":[]}]}';
+  const env = setup({ files: { 'workouts.json': two.slice(0, 50), 'workouts.bak.json': DATA }, mirror: two });
+  await env.ctx.Store.init();
+  const b = env.ctx.Store.loadError.backups;
+  assert.deepEqual(plain(b.map(x => [x.kind, x.sessions])), [['memory', 2], ['bak', 1]]);
+  assert.equal(b[0].text, two);
+});
+
+test('Store: copies that are damaged too, or the same as the unreadable data, are not offered', async () => {
+  const env = setup({ files: { 'workouts.json': '{"cut', 'workouts.bak.json': '{"also cut' }, mirror: '{"cut' });
+  await env.ctx.Store.init();
+  assert.deepEqual(env.ctx.Store.loadError.backups.length, 0);
 });
 
 // Phone-only reactions to the rest timer and theme come from events (timer-started / timer-stopped /

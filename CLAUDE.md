@@ -26,7 +26,9 @@ load order is the `<script>` order in `index.html`.
   a toast with `{ action: 'Undo', onAction: DataIO.restoreSafetyCopy }`. Add new reasons to `REASONS` in `dataio.js`.
 - **Storage adapter** (`window.desktop`): `load, save, saveSync, keepAside, saveSnapshot, loadSnapshot`. It is
   implemented twice, in `preload.js`→`main.js`→`datafile.js` (desktop) and in `js/mobile.js` (Android), with
-  localStorage fallbacks in `store.js`. Keep all of them in sync.
+  localStorage fallbacks in `store.js`. Keep all of them in sync. Optional, phone only so far: `saveBackup` (last-good
+  copy, written by `Store.init` after a good load) and `loadBackups` (copies the recovery screen offers). On the phone
+  every file write goes through `safeWrite` (temporary file + rename), never a plain `Filesystem.writeFile`.
 - **Schema:** data carries `version`. To change the shape, bump `SCHEMA` in `store.js` and add
   `MIGRATIONS[oldVersion]`. Data from a newer version is refused, never saved over.
 - **Number settings** go through `H.checkSetting` (input) and `cleanSettings` (on load).

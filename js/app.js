@@ -116,11 +116,17 @@
   window.addEventListener('unhandledrejection', e => reportError(e.reason));
 
   /** Shown instead of every page while the saved data can't be read (Store.loadError). Nothing is saved meanwhile. */
+  // Last-good copies the storage adapter offers (phone: js/mobile.js loadBackups, checked by Store.init)
+  const BACKUP_LABEL = { memory: 'the last saved copy', bak: 'the copy from the last time the app started' };
+  const backupLabel = b => BACKUP_LABEL[b.kind] || 'a saved copy';
+  const workoutsText = n => `${n} workout${n === 1 ? '' : 's'}`;
   function recoveryView(le) {
     const electron = Store.desktop && !Store.desktop.platform;
+    const backups = le.backups || [];
     return `<div class="empty card error-card">${icon('x', 'big')}<h2>Your saved data couldn't be opened</h2>
       <p>${H.esc(le.message)}</p>
       <p class="muted">Nothing has been changed or overwritten: the app won't save anything until you choose what to do.</p>
+      ${backups.length ? `<div class="row gap-s center wrap">${backups.map((b, i) => `<button class="btn primary" data-act="recovery-use" data-i="${i}">Use ${H.esc(backupLabel(b))} · ${workoutsText(b.sessions)}</button>`).join('')}</div>` : ''}
       <div class="row gap-s center wrap">
         ${le.raw ? '<button class="btn" data-act="recovery-copy">Save a copy of the data</button>' : '<button class="btn" data-act="reload">Try again</button>'}
         <label class="btn primary file-btn">Restore a backup…<input type="file" accept="application/json,.json" data-ch="import" hidden></label>
@@ -252,6 +258,20 @@
         await Store.clearLoadError({ force: true });
       }
       Store.reset();
+      App.go('');
+    },
+    'recovery-use': async el => {
+      const b = (Store.loadError.backups || [])[+el.dataset.i];
+      if (!b) return;
+      if (!(await UI.confirm(`Use ${backupLabel(b)} (${workoutsText(b.sessions)})? The unreadable data is kept in a separate file on this device.`, { ok: 'Use this copy', title: 'Use a saved copy?' }))) return;
+      try { await Store.clearLoadError(); }
+      catch (e) {
+        if (!(await UI.confirm(`Couldn't keep a copy of the unreadable data (${e.message}). Use “Save a copy” first. Continue anyway?`, { ok: 'Continue anyway', danger: true, title: 'No copy kept' }))) return;
+        await Store.clearLoadError({ force: true });
+      }
+      Store.replace(JSON.parse(b.text));
+      App.applyTheme();
+      UI.toast(`Restored ${backupLabel(b)}`);
       App.go('');
     },
     'more-menu': () => {

@@ -125,6 +125,18 @@
       catch (e) { this._loadFailed(`Your data couldn't be read from storage (${(e && e.message) || e}).`, null); }
       if (text) this._loadText(text);
       H.rebuildExIndex();
+      // optional adapter methods (phone, js/mobile.js): keep data that loaded fine as the last-good copy, and
+      // offer the copies that still read fine when it didn't
+      if (!this.loadError && text && desktop.saveBackup) desktop.saveBackup(text).catch(e => console.error('Could not keep a last-good copy', e));
+      if (this.loadError && desktop.loadBackups) this.loadError.backups = this._usableBackups(await desktop.loadBackups());
+    },
+    /** The copies that read fine, can be loaded and differ from the unreadable data: [{kind, text, sessions}]. */
+    _usableBackups(list) {
+      const raw = this.loadError.raw;
+      return (list || []).filter(b => b && b.text && b.text !== raw).map(b => {
+        try { const d = JSON.parse(b.text); this.validate(d); return { kind: b.kind, text: b.text, sessions: (d.sessions || []).length }; }
+        catch (e) { return null; }
+      }).filter(Boolean);
     },
     load() {
       let raw = null;
