@@ -1,6 +1,6 @@
 # Workout Tracker
 
-A self-contained workout tracker. No install, no build step, no account — plain HTML/CSS/JS.
+A self-contained workout tracker for desktop, Android and the browser. No account, no bundler — plain HTML/CSS/JS.
 
 ## Desktop app (Electron)
 
@@ -12,8 +12,9 @@ npm start
 
 - Data is saved to `~/.config/Workout Tracker/workouts.json` (`workouts.bak.json` is a copy made at every launch).
   **Tracker → Open data folder** opens it.
-- Menu shortcuts: Ctrl+N start empty workout, Ctrl+R resume, Ctrl+T timer, Ctrl+1…7 switch pages, Ctrl+, settings,
-  Ctrl+S export backup, Ctrl+O import backup. Press Alt to show the menu bar.
+- Menu shortcuts: Ctrl+N start empty workout, Ctrl+Shift+N new workout template, Ctrl+R resume, Ctrl+T timer,
+  Ctrl+1…7 switch pages, Ctrl+, settings, Ctrl+S export backup, Ctrl+O import backup, Alt+←/→ back/forward.
+  Press Alt to show the menu bar.
 - You get a desktop notification when the rest timer ends while the window is in the background.
 - Unit tests (no dependencies, Node 20+): `npm test`.
 - Smoke test (uses a throwaway folder, never your real data):
@@ -42,7 +43,8 @@ It reads `workouts.json`, redraws whenever the app saves (via the small `WidgetB
 and follows the phone's light/dark theme. Tapping it opens the app.
 
 Phone-only extras (`js/mobile.js`): data saved to the app's private storage, back button support,
-"rest is over" notification when the phone is locked, backups shared through the Android share sheet,
+a lock-screen workout notification (complete the set or skip the rest from it), "rest is over" notification,
+Health Connect (workouts and body weight), haptics, backups shared through the Android share sheet,
 and the screen stays on during a workout.
 
 ## Publishing updates to the phone (no reinstall)
@@ -64,10 +66,10 @@ Native changes (widgets, permissions, Capacitor plugins) still need a new APK: b
 
 ## Run it in a browser
 
-Open `index.html` in a browser, or serve the folder:
+Open `index.html` in a browser, or serve this folder:
 
 ```bash
-python3 -m http.server 8765 --directory ~/workout-tracker
+python3 -m http.server 8765
 ```
 
 then visit http://localhost:8765.
@@ -75,16 +77,22 @@ then visit http://localhost:8765.
 ## Features
 
 - **Workouts** — unlimited templates, 380 built-in exercises (+ custom ones), filter by equipment and muscle.
-  Per exercise: sets with target reps / weight / RIR, set types (normal, warm-up, drop set, to failure),
-  supersets (link with next), rest time and notes.
+  Per exercise: sets with target weight / reps, set types (normal, warm-up, drop set, to failure),
+  supersets (link with next), rest time and notes. Hold an exercise to drag it into a new order;
+  swipe a set left to delete it.
+- **Programs** — multi-week plans that rotate your routines, with an optional deload week.
 - **Live workout** — duration clock, running total volume and set count, previous performance per set,
-  RIR per set, automatic rest timer (skipped mid-superset and before drop sets), timer & stopwatch.
-- **Dashboard** — calendar with workout days in green, weekly/monthly tiles, streak, quick start, last-7-days muscle map.
+  progression suggestions, warm-up sets, plate calculator, automatic rest timer (skipped mid-superset and before
+  drop sets), timer & stopwatch, PR celebration.
+- **Dashboard** — calendar with workout days in blue, weekly/monthly tiles, streak, quick start, recovery map.
 - **Statistics** — sets per body group, muscle distribution (radar + donut), front/back body heat map,
   sets per muscle, main exercises with best set and estimated 1RM, weekly volume and frequency.
 - **Monthly report** — summary, comparison with the previous month, PRs, highlights, measurement changes; printable.
-- **Measurements** — weight, height, body fat, neck, shoulders, chest, waist, hips, biceps, forearms, thighs, calves; BMI and charts.
-- **History** — every session with edit, repeat, save-as-workout and delete.
+- **Measurements** — weight, height, body fat, neck, shoulders, chest, waist, hips, biceps, forearms, thighs, calves;
+  BMI, charts and progress photos (side-by-side compare).
+- **History** — every session with edit, repeat, save-as-workout and delete (with Undo).
+- **Import / export** — CSV import from Strong, Hevy or this app; CSV export; full JSON backups (photos included).
+- **Units** — kg or lb (switching converts every stored weight), cm or in.
 
 ## Data
 
@@ -93,10 +101,11 @@ To move data between them, export a backup in one and import it in the other. Us
 regularly; **Import backup** restores it. **Settings → Load sample data** fills in ~12 weeks of example data to explore.
 
 Safety nets:
-- Before **Import backup**, **Delete all data** and **CSV import**, the app keeps a *safety copy* of your data
+- Before **Import backup**, **Delete all data**, **CSV import** and switching the weight unit, the app keeps a *safety copy* of your data
   (desktop: `workouts.before-change.json`; phone: app storage; browser: localStorage). The toast after the action has
   **Undo**, and **Settings → Safety copy → Restore** brings it back later (restoring swaps, so it can be undone too).
-  Only the latest copy is kept.
+  Only the latest copy is kept. Progress photos stay on the device until neither your data nor the safety copy lists them.
+- Deleting a logged workout, a routine or a program also shows **Undo** (just that item comes back).
 - If the saved data can't be read (damaged file, or saved by a newer version), the app shows a recovery screen and
   saves nothing until you choose: save a copy of the data, restore a backup, or start fresh. Starting fresh or restoring
   keeps the unreadable data as `workouts.unreadable-<time>.json` (browser: a localStorage key).

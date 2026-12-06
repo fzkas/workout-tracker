@@ -10,7 +10,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
 for (const dir of ['css', 'js']) fs.cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
-fs.copyFileSync(path.join(root, 'icon.png'), path.join(out, 'icon.png'));
+for (const f of ['icon.png', 'icon.svg']) fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.copyFileSync(path.join(root, 'node_modules/@capacitor/core/dist/capacitor.js'), path.join(out, 'capacitor.js'));
 
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
