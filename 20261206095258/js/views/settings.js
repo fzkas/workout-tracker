@@ -2,6 +2,17 @@ window.Views = window.Views || {};
 (function () {
   const icon = UI.icon;
 
+  /** "Safety copy from <date>, before <reason> [Restore]", once one exists. */
+  async function showSafetyCopy() {
+    const el = document.querySelector('[data-safety]');
+    if (!el) return;
+    const snap = await Store.loadSnapshot().catch(() => null);
+    if (!snap) return;
+    el.innerHTML = `<div><b>Safety copy</b><small>Your data from ${H.esc(H.fmtDate(snap.at))} ${H.esc(H.fmtTime(snap.at))}, before ${H.esc(DataIO.reasonText(snap.reason))}</small></div>
+      <button class="btn ghost" data-act="restore-safety">Restore</button>`;
+    el.hidden = false;
+  }
+
   async function hcStatus() {
     const el = document.querySelector('[data-hc-status]');
     if (!el) return;
@@ -14,7 +25,7 @@ window.Views = window.Views || {};
   }
 
   Views.settings = {
-    mount() { if (window.HealthSync) hcStatus(); },
+    mount() { if (window.HealthSync) hcStatus(); showSafetyCopy(); },
     title: 'Settings',
     render() {
       const s = Store.data.settings;
@@ -45,6 +56,13 @@ window.Views = window.Views || {};
             <div class="setting"><div><b>Vibration</b><small>On set complete, PRs and timer end</small></div>${seg('haptics', [['true', 'On'], ['false', 'Off']])}</div>
             <div class="row gap-s wrap"><button class="btn ghost" data-act="open-plates">${UI.icon('plates')} Plate calculator</button></div>
           </div>
+          <div class="card stack">
+            <h2>Recovery</h2>
+            <div class="setting"><div><b>Realistic recovery curve</b><small>Fast at first, then slower. Off: straight 72 h fade</small></div>${seg('fatigueCurve', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>New exercises count more</b><small>Not done in 4 weeks: more fatigue, slower recovery</small></div>${seg('fatigueNovelty', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>Slower recovery after stretch work</b><small>RDLs, deep squats, lunges, flyes: 25% longer</small></div>${seg('fatigueStretch', [['true', 'On'], ['false', 'Off']])}</div>
+            <div class="setting"><div><b>Show time until ready</b><small>On the Dashboard's recovery map</small></div>${seg('fatigueReadyTime', [['true', 'On'], ['false', 'Off']])}</div>
+          </div>
           ${window.HealthSync ? `<div class="card stack" data-hc-card>
             <h2>Health Connect</h2>
             <p class="muted small" data-hc-status>Checking…</p>
@@ -61,6 +79,7 @@ window.Views = window.Views || {};
               <button class="btn primary" data-act="export">Export backup (.json)</button>
               <label class="btn ghost file-btn">Import backup<input type="file" accept="application/json,.json" data-ch="import" hidden></label>
             </div>
+            <div class="setting" data-safety hidden></div>
             <h3 class="sub">Other apps</h3>
             <p class="muted small">Bring your history over from Strong or Hevy (their CSV export), or export yours as CSV for spreadsheets.</p>
             <div class="row gap-s wrap">
@@ -119,6 +138,12 @@ window.Views = window.Views || {};
       if (await UI.confirm('Go back to the version that came with the installed APK? Your data is kept.', { ok: 'Reset' })) OTA.resetToBuiltIn();
     },
     'open-data-folder': () => Store.desktop && Store.desktop.openDataFolder(),
+    'restore-safety': async () => {
+      const snap = await Store.loadSnapshot();
+      if (!snap) return;
+      if (!(await UI.confirm(`Replace your current data with the safety copy from ${H.fmtDate(snap.at)} ${H.fmtTime(snap.at)} (taken before ${DataIO.reasonText(snap.reason)})? Your current data becomes the new safety copy, so you can switch back.`, { ok: 'Restore', title: 'Restore safety copy?' }))) return;
+      DataIO.restoreSafetyCopy();
+    },
     'set-setting': el => {
       let v = el.dataset.v;
       if (v === 'true' || v === 'false') v = v === 'true';
@@ -145,17 +170,22 @@ window.Views = window.Views || {};
       App.go('');
     },
     reset: async () => {
-      if (!(await UI.confirm('This permanently deletes all workouts, history, measurements and custom exercises from this browser. Export a backup first if you might need it.', { ok: 'Delete everything', danger: true, title: 'Delete all data?' }))) return;
+      if (!(await UI.confirm('This deletes all workouts, history, measurements and custom exercises. A safety copy is kept on this device until the next import or delete; export a backup too if you might need it.', { ok: 'Delete everything', danger: true, title: 'Delete all data?' }))) return;
+      if (!(await DataIO.safetyCopy('reset'))) return;
       UI.Timer.stop();
       Store.reset();
       App.applyTheme();
-      UI.toast('All data deleted');
+      UI.toast('All data deleted', { action: 'Undo', onAction: DataIO.restoreSafetyCopy });
       App.go('');
     },
   });
   App.onChange({
     'import-csv': el => { const f = el.files[0]; el.value = ''; if (f) DataIO.importFile(f).catch(e => UI.toast('Import failed: ' + (e.message || e))); },
-    'set-num': el => { Store.data.settings[el.dataset.k] = el.value.trim(); Store.save(); UI.toast('Saved'); },
+    'set-num': el => {
+      const k = el.dataset.k, r = H.checkSetting(k, el.value, Store.data.settings);
+      if (r.error) { UI.toast(r.error); el.value = Store.data.settings[k]; return; }
+      Store.data.settings[k] = r.value; el.value = r.value; Store.save(); UI.toast('Saved');
+    },
     'set-rest': el => { Store.data.settings.defaultRest = +el.value; Store.save(); },
     import: el => {
       const file = el.files[0];
@@ -165,10 +195,20 @@ window.Views = window.Views || {};
         try {
           const d = JSON.parse(r.result);
           if (!d || !Array.isArray(d.sessions) || !Array.isArray(d.workouts)) throw new Error('Not a backup file');
+          Store.validate(d);
           if (!(await UI.confirm(`Replace current data with this backup (${d.workouts.length} workouts, ${d.sessions.length} sessions)?`, { ok: 'Import', danger: true }))) return;
+          const recovering = !!Store.loadError;
+          if (recovering) {
+            // restoring after the saved data couldn't be read: keep the unreadable data aside, no safety copy of empty data
+            try { await Store.clearLoadError(); }
+            catch (e) {
+              if (!(await UI.confirm(`Couldn't keep a copy of the unreadable data (${e.message}). Use “Save a copy” first. Import anyway?`, { ok: 'Import anyway', danger: true, title: 'No copy kept' }))) return;
+              await Store.clearLoadError({ force: true });
+            }
+          } else if (!(await DataIO.safetyCopy('import'))) return;
           Store.replace(d);
           App.applyTheme();
-          UI.toast('Backup imported');
+          UI.toast('Backup imported', recovering ? {} : { action: 'Undo', onAction: DataIO.restoreSafetyCopy });
           App.go('');
         } catch (e) {
           UI.toast('Could not read that file: ' + e.message);

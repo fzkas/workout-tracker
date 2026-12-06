@@ -1,9 +1,9 @@
 {
-  "version": "20261205083717",
+  "version": "20261206095258",
   "minNativeBuild": 3,
-  "notes": "Fixed the Add exercises sheet on phones; smarter recovery map with ready times (Settings → Recovery)",
-  "published": "2026-12-05T08:37:18.414Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261205083717/",
+  "notes": "",
+  "published": "2026-12-06T09:52:59.266Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206095258/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 67583,
-      "sha256": "dbff20e7afa6e6d288432f39557e7f24a8b3eedf499b1fd848c8671800fd38d7"
+      "size": 67932,
+      "sha256": "107c21dcdcbfa8372939c66648b6c6bf2ae2fc4ed758e727f938c0b25992bfd7"
     },
     {
       "path": "icon.png",
@@ -27,8 +27,8 @@
     },
     {
       "path": "js/app.js",
-      "size": 7475,
-      "sha256": "817bb512b4102917f2707bb32cd59cabfa85c78feaff4d3a3a772b2a033aa01e"
+      "size": 11986,
+      "sha256": "7296bcd66adcaf8f1d8dc9e482af10a39567855aa97550b6f363ba2d75a9fac1"
     },
     {
       "path": "js/charts.js",
@@ -37,8 +37,8 @@
     },
     {
       "path": "js/dataio.js",
-      "size": 9899,
-      "sha256": "55645e799a9e94e1b3617acac305efc6059dd571512271b27339d01882830a6a"
+      "size": 11377,
+      "sha256": "a3c38c0593b705d4bfa16fb0ca5508bd4f1782917be9c608c73622ce39a446ed"
     },
     {
       "path": "js/exercise-info.js",
@@ -52,13 +52,13 @@
     },
     {
       "path": "js/mobile.js",
-      "size": 11089,
-      "sha256": "e4a5037187ed454ba03b01014ce9c50f23f17f59e27d5893ff264ced2ea2a4c4"
+      "size": 12153,
+      "sha256": "76ba16db8cdb583a70a391950a0408a56392f8924444075b2a0e0ebbbe41f86f"
     },
     {
       "path": "js/ota.js",
-      "size": 6367,
-      "sha256": "13411a4d0831041aca44d2c9afcd0993662a601cf650078ccd4688e7e41ef191"
+      "size": 6449,
+      "sha256": "c18a92219ff3949637e528089c0bba190459889a3a160bcc32b8ae69c183baed"
     },
     {
       "path": "js/photos.js",
@@ -67,8 +67,8 @@
     },
     {
       "path": "js/store.js",
-      "size": 28914,
-      "sha256": "d3661358a1e0e1472c99a7ff6167cf6d9a7c2670184619cccc5ba344e037243f"
+      "size": 35917,
+      "sha256": "a24d1ac9c0a35f79442b17692650a69173292473ba9f3f64bd65e45a50bcfa8b"
     },
     {
       "path": "js/ui.js",
@@ -78,7 +78,7 @@
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "6dd04826278e1f772044c8498a9363135ad1c9d2e5c9c932d834986659546173"
+      "sha256": "213d089d087770e2750c381ff2ac0a2efd0e547b3c41e2441b26e6c53031ed9c"
     },
     {
       "path": "js/views/dashboard.js",
@@ -112,13 +112,13 @@
     },
     {
       "path": "js/views/session.js",
-      "size": 26004,
-      "sha256": "7f85b528350a5d75a5b5a71e5383bb6413bb342f6af78be35b5b91daef4422e2"
+      "size": 27309,
+      "sha256": "eed39f293a21e1798bda673c978fb20237efe506b18a8c53ac822ad78b900796"
     },
     {
       "path": "js/views/settings.js",
-      "size": 18283,
-      "sha256": "33bfff2b24f3e8e8646596aa5d986becb98fbc00747ed20ff4ff053d6466af0e"
+      "size": 20451,
+      "sha256": "cce340e6e50db5e69f220771753bf42aff0ecadcad9083cd37abca9c491c8157"
     },
     {
       "path": "js/views/stats.js",

@@ -88,19 +88,26 @@ window.Views = window.Views || {};
     </a>`;
   }
 
-  /** Recovery: how fatigued each muscle still is from the last ~3 days. */
+  /** "~14 h" / "~2 days" until a muscle is ready to train hard again. */
+  const fmtReady = h => (h < 36 ? `~${h} h` : `~${Math.round(h / 24)} days`);
+
+  /** Recovery: how fatigued each muscle still is from recent workouts. */
   function recovery() {
-    const f = H.muscleFatigue();
-    const groups = Object.entries(ExerciseDB.GROUPS).map(([g, ms]) => [g, Math.max(...ms.map(m => f[m]))]);
-    const ready = groups.filter(([, v]) => v < 30).map(([g]) => g);
-    const tired = groups.filter(([, v]) => v >= 30).sort((a, b) => b[1] - a[1]);
+    const { fatigue: f, readyIn, readyBelow } = H.muscleRecovery();
+    const showReady = Store.data.settings.fatigueReadyTime !== false;
+    const groups = Object.entries(ExerciseDB.GROUPS).map(([g, ms]) => [g, Math.max(...ms.map(m => f[m])), Math.max(...ms.map(m => readyIn[m]))]);
+    const ready = groups.filter(([, v]) => v < readyBelow).map(([g]) => g);
+    const tired = groups.filter(([, v]) => v >= readyBelow).sort((a, b) => b[1] - a[1]);
+    const tip = (m, v) => `${ExerciseDB.MUSCLES[m]}: ${100 - v}% recovered`
+      + (showReady ? (v < readyBelow ? ' · ready to train' : ` · ready to train hard in ${fmtReady(readyIn[m])}`) : '');
     return `<div class="card">
-      <div class="card-head"><h2>Recovery</h2><span class="muted small">from your last 3 days</span></div>
-      ${Charts.bodyMap(f, { cls: 'recovery', absolute: true, legend: ['Fresh', 'Fatigued'], tip: (m, v) => `${ExerciseDB.MUSCLES[m]}: ${100 - v}% recovered` })}
+      <div class="card-head"><h2>Recovery</h2><span class="muted small">from your recent workouts</span></div>
+      ${Charts.bodyMap(f, { cls: 'recovery', absolute: true, legend: ['Fresh', 'Fatigued'], tip })}
       <div class="recovery-lists">
         <div><small>Ready to train</small><b>${ready.length ? ready.join(', ') : '—'}</b></div>
-        ${tired.length ? `<div><small>Still recovering</small><b>${tired.map(([g, v]) => `${g} ${100 - v}%`).join(', ')}</b></div>` : ''}
+        ${tired.length ? `<div><small>Still recovering</small><b>${tired.map(([g, v, h]) => showReady ? `${g} ${100 - v}% (${fmtReady(h)})` : `${g} ${100 - v}%`).join(', ')}</b></div>` : ''}
       </div>
+      ${showReady ? `<p class="muted small mt">Training a muscle that's still recovering is fine. Treat this as a guide, not a rule.</p>` : ''}
     </div>`;
   }
 

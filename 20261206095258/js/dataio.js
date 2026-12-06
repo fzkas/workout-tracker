@@ -136,6 +136,7 @@
     const text = await file.text();
     const { format, sets } = normalize(parseCSV(text));
     if (format === 'unknown' || !sets.length) { UI.toast('Unrecognized CSV — export from Strong or Hevy, or this app'); return; }
+    const before = H.clone(Store.data); // matching names below can add custom exercises: the safety copy must predate that
     const names = [...new Set(sets.map(x => x.exercise).filter(Boolean))];
     const mapping = {};
     const unknown = [];
@@ -144,10 +145,39 @@
     const sessions = buildSessions(sets, mapping);
     if (!sessions.length) { UI.toast('Nothing new to import — these workouts are already here'); return; }
     if (!(await UI.confirm(`Import ${sessions.length} workout${sessions.length === 1 ? '' : 's'} from ${format} (${H.fmtDate(Math.min(...sessions.map(s => s.start)))} – ${H.fmtDate(Math.max(...sessions.map(s => s.start)))})?`, { ok: 'Import', title: `Import from ${format}` }))) return;
+    if (!(await safetyCopy('csv-import', before))) return;
     Store.data.sessions.push(...sessions);
     Store.save();
-    UI.toast(`Imported ${sessions.length} workouts`);
+    UI.toast(`Imported ${sessions.length} workouts`, { action: 'Undo', onAction: restoreSafetyCopy });
     App.go('history');
+  }
+
+  /* ---------- safety copy before destructive actions ---------- */
+  const REASONS = { import: 'importing a backup', reset: 'deleting all data', 'csv-import': 'a CSV import', restore: 'restoring a safety copy' };
+  const reasonText = r => REASONS[r] || r;
+
+  /** Keep a copy of the data (default: current) before a destructive action. Resolves false if the user backs out. */
+  async function safetyCopy(reason, data) {
+    try {
+      await Store.snapshot(reason, data);
+      return true;
+    } catch (e) {
+      console.error('Safety copy failed', e);
+      return UI.confirm(`Couldn't save a safety copy of your data first (${e.message}). Continue anyway? Export a backup first if you're unsure.`, { ok: 'Continue anyway', danger: true, title: 'No safety copy' });
+    }
+  }
+
+  /** Swap the current data with the safety copy (used by Undo toasts and Settings → Restore). */
+  async function restoreSafetyCopy() {
+    try {
+      const snap = await Store.restoreSnapshot();
+      UI.Timer.stop();
+      App.applyTheme();
+      UI.toast(`Restored your data from before ${reasonText(snap.reason)}`);
+      App.go('');
+    } catch (e) {
+      UI.toast('Could not restore: ' + e.message);
+    }
   }
 
   /** Ask how to map exercise names that don't match the library. Resolves true when done. */
@@ -183,5 +213,5 @@
     });
   }
 
-  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions };
+  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions, safetyCopy, restoreSafetyCopy, reasonText };
 })();
