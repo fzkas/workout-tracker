@@ -20,7 +20,7 @@
   // The bundle files themselves come from raw.githubusercontent.com: each build has its own folder, so never stale.
   const MANIFEST_URL = 'https://api.github.com/repos/fzkas/workout-tracker/contents/manifest.json?ref=ota';
   // SPKI, base64. Written by `npm run ota-key`; the matching private key never enters the repo.
-  const PUBLIC_KEY = '';
+  const PUBLIC_KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE3M4wPCSjaWpviKC1KEtKiWGv5hfuh7zIif16L5JmGqKjZEJN7DtbEOQfdmOanxtLI1GQEnEfIm8+19dekOYGww==';
   const CHECK_EVERY = 60 * 60 * 1000; // at most hourly, on start/resume
   const cx = window.capacitorExports;
   const reg = cx.registerPlugin;
