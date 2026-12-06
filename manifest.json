@@ -1,9 +1,9 @@
 {
-  "version": "20261206102834",
+  "version": "20261206103715",
   "minNativeBuild": 3,
-  "notes": "Fix pill switches flickering",
-  "published": "2026-12-06T10:28:34.848Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206102834/",
+  "notes": "Glass primitive, pointer-following rim, plainer cards",
+  "published": "2026-12-06T10:37:15.744Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261206103715/",
   "files": [
     {
       "path": "capacitor.js",
@@ -12,8 +12,8 @@
     },
     {
       "path": "css/styles.css",
-      "size": 81955,
-      "sha256": "ed89b477fe3d9c74c35fa94d551e4ecd4d5bb1e7a96ed0462ad91753b2787981"
+      "size": 81088,
+      "sha256": "dc9838b1043b07af09ca7d894ce3173724bab39682ad114bcc8a6b587ab34a7e"
     },
     {
       "path": "icon.png",
@@ -22,13 +22,13 @@
     },
     {
       "path": "index.html",
-      "size": 2196,
-      "sha256": "a1fc0931e2e896c706a3c190a9fd9c5983c05ac6dc74a8b3c68f76e1c3d65e00"
+      "size": 2296,
+      "sha256": "80e60ade600cf567a61e2bce402d90cfddef75d64c061d9d72ac4c68d098c162"
     },
     {
       "path": "js/app.js",
-      "size": 16653,
-      "sha256": "c8d839dac17ba72d149da49622d92803e4a37b43e10ea895ac6e149023c8315d"
+      "size": 17241,
+      "sha256": "89c7dea7c91aa3864cccd5232ebb3700e3026608cb5f282da7fea7ffb48fc223"
     },
     {
       "path": "js/charts.js",
@@ -49,6 +49,11 @@
       "path": "js/exercises.js",
       "size": 16758,
       "sha256": "c034f4dc144bf7dcbf84a98cca5d3ff475e78008a98ca3fa42567f9cdce8b694"
+    },
+    {
+      "path": "js/glass.js",
+      "size": 1605,
+      "sha256": "93f7816dadcd8a8a015d5fbb4a49fec82c38a6ab74b749dfded5bb0764d2e19d"
     },
     {
       "path": "js/mobile.js",
@@ -72,13 +77,13 @@
     },
     {
       "path": "js/ui.js",
-      "size": 33765,
-      "sha256": "ff34be340f5cb4cd6c42d9189e2162ed10e381e35de9fc03f364f5ab4ae69976"
+      "size": 33777,
+      "sha256": "0838336b73a3ca4803a8f6f5501f86d0ab538854c6f1adf28203a2d39ab34fd2"
     },
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "8d329556b870b6a387e0d77c402749fa9e4a74ec71bd5ef43224117ee0015fe4"
+      "sha256": "b794e7e06d574fa2be2353474ac95c4d94fcdf35fb384fb5b3ab966493385baa"
     },
     {
       "path": "js/views/dashboard.js",
@@ -112,8 +117,8 @@
     },
     {
       "path": "js/views/session.js",
-      "size": 27309,
-      "sha256": "eed39f293a21e1798bda673c978fb20237efe506b18a8c53ac822ad78b900796"
+      "size": 27342,
+      "sha256": "4f2f0f2d2d14afbeae7a4c6686ea915489fdb75eb2e28f96a67be0dbae0126a2"
     },
     {
       "path": "js/views/settings.js",

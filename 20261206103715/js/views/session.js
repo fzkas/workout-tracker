@@ -157,7 +157,7 @@ window.Views = window.Views || {};
       </div>`;
     }
     const prs = s.items.reduce((a, it) => a + it.sets.filter(x => x.pr).length, 0);
-    return `<div class="session-bar">
+    return `<div class="session-bar glass">
       <div class="sb-main">
         <input class="sb-name" data-in="sess-name" value="${esc(s.name)}" aria-label="Workout name">
         <div class="sb-stats">
@@ -470,6 +470,7 @@ window.Views = window.Views || {};
   /* ---------- keyboard bar: ± steppers, plates, next, done ---------- */
   const bar = document.createElement('div');
   bar.id = 'keybar';
+  bar.className = 'glass';
   bar.hidden = true;
   document.addEventListener('DOMContentLoaded', () => document.body.appendChild(bar));
   let focused = null;

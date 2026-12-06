@@ -189,7 +189,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #app { display: flex; min-height: 100vh; }
 #sidebar {
   width: 236px; flex: none; position: sticky; top: 0; height: 100vh;
-  border-right: 1px solid var(--border); background: var(--surface);
   padding: 18px 12px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; padding: 4px 10px 14px; }
@@ -431,8 +430,7 @@ textarea { resize: vertical; }
 
 .session-bar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  margin: -28px calc(-1 * clamp(16px, 3vw, 40px)) 0; padding: 14px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--border);
+  margin: -28px calc(-1 * clamp(16px, 3vw, 40px)) 0; padding: 14px clamp(16px, 3vw, 40px);
 }
 .sb-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
 .sb-name { font-size: 1.35rem !important; font-weight: 700; background: transparent !important; border-color: transparent !important; padding: 2px 6px !important; margin-left: -6px; max-width: 420px; }
@@ -556,8 +554,8 @@ g[data-tip]:hover .col-bar { filter: brightness(1.15); }
 }
 .modal-wrap.open { opacity: 1; }
 .modal {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 18px; width: min(460px, 100%);
-  max-height: min(86vh, 900px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border-radius: 18px; width: min(460px, 100%);
+  max-height: min(86vh, 900px); display: flex; flex-direction: column;
   min-width: 0; max-width: 100%;
 }
 .modal.wide { width: min(720px, 100%); }
@@ -571,15 +569,14 @@ g[data-tip]:hover .col-bar { filter: brightness(1.15); }
 
 #toast {
   position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); z-index: 1100;
-  background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-weight: 600;
+  padding: 10px 18px; border-radius: 12px; font-weight: 600;
   opacity: 0; pointer-events: none; transition: all 0.2s; max-width: calc(100vw - 32px);
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 #timerbar {
   position: fixed; z-index: 90; right: 24px; bottom: 24px; width: min(440px, calc(100vw - 32px));
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 16px; overflow: hidden;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  border-radius: 16px; overflow: hidden;
 }
 .tb-progress { position: absolute; inset: 0 auto 0 0; background: var(--accent-soft); transition: width 0.25s linear; }
 .tb-inner { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; }
@@ -598,7 +595,7 @@ g[data-tip]:hover .col-bar { filter: brightness(1.15); }
   body.has-timer #view { padding-bottom: calc(var(--tabbar-h) + 100px + env(safe-area-inset-bottom)); }
   #tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
   }
   #tabbar a, #tabbar button {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -607,7 +604,7 @@ g[data-tip]:hover .col-bar { filter: brightness(1.15); }
   #tabbar .ic { width: 22px; height: 22px; }
   #tabbar .on { color: var(--accent); }
   #active-pill:not([hidden]) { display: block; position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + 10px + env(safe-area-inset-bottom)); z-index: 85; }
-  #active-pill a { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-size: 0.92rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+  #active-pill a { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 14px; color: var(--accent-ink); font-size: 0.92rem; }
   #active-pill b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #active-pill span { font-variant-numeric: tabular-nums; }
   .pill-go { font-weight: 700; }
@@ -872,12 +869,7 @@ h3.sub { font-size: 0.7rem; letter-spacing: 0.12em; font-weight: 650; }
 * { scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
 
 /* ---------- sidebar ---------- */
-#sidebar {
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border-right: 1px solid var(--border);
-  padding: 22px 14px;
-}
+#sidebar { padding: 22px 14px; }
 .brand { font-size: 1.08rem; letter-spacing: -0.02em; padding-bottom: 22px; }
 .brand .ic { width: 30px; height: 30px; padding: 6px; border-radius: 9px; color: var(--bg); background: var(--text); }
 #sidebar nav a, .nav-timer { border-radius: 12px; padding: 10px 12px; font-weight: 550; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
@@ -949,7 +941,6 @@ input:focus, select:focus, textarea:focus { background: var(--surface); border-c
 .item-name { color: var(--text); }
 .item-name:hover { color: var(--accent); text-decoration: none; }
 .ex-thumb { border-radius: 12px; border: 1px solid var(--border); }
-.session-bar { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
 .sb-stats b { font-size: 1.2rem; letter-spacing: -0.02em; }
 
 /* ---------- charts ---------- */
@@ -961,27 +952,22 @@ input:focus, select:focus, textarea:focus { background: var(--surface); border-c
 
 /* ---------- overlays ---------- */
 .modal-wrap { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); transition: opacity 0.25s var(--ease); }
-.modal { border-radius: 20px; background: var(--card-sheen), var(--surface); box-shadow: var(--shadow-lg), var(--highlight); transform: translateY(12px) scale(0.98); transition: transform 0.35s var(--ease); }
+.modal { border-radius: 20px; transform: translateY(12px) scale(0.98); transition: transform 0.35s var(--ease); }
 .modal-wrap.open .modal { transform: none; }
 .modal-head { border-bottom-color: var(--border); }
 .modal-foot { border-top-color: var(--border); }
-#toast { border-radius: 14px; background: color-mix(in srgb, var(--text) 92%, transparent); backdrop-filter: blur(12px); box-shadow: var(--shadow-lg); }
+#toast { border-radius: 14px; }
 .tooltip { border-radius: 10px; }
-#timerbar { border-radius: 20px; background: color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); box-shadow: var(--shadow-lg); }
+#timerbar { border-radius: 20px; }
 .tb-progress { background: var(--accent-soft); }
 .tb-time { letter-spacing: -0.03em; }
 
 /* ---------- phone tab bar: frosted glass ---------- */
 @media (max-width: 900px) {
-  #tabbar {
-    background: color-mix(in srgb, var(--surface) 72%, transparent);
-    backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
-    border-top: 1px solid var(--border);
-  }
   #tabbar a, #tabbar button { position: relative; transition: color 0.2s var(--ease); }
   #tabbar .on { color: var(--text); }
   #tabbar .on .ic { color: var(--accent); }
-  #active-pill a { background: var(--accent); border-radius: 14px; }
+  #active-pill a { border-radius: 14px; }
   .modal, .modal.wide { border-radius: 20px 20px 0 0; }
   h1 { font-size: 1.65rem; }
   .tile-val { font-size: 1.55rem; }
@@ -1058,7 +1044,7 @@ input.sug::placeholder { color: color-mix(in srgb, var(--accent) 75%, var(--mute
 @media (pointer: coarse) { .item-card:first-of-type .swipe-hint { display: block; } }
 
 /* keyboard bar */
-#keybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); border-top: 1px solid var(--border); }
+#keybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
 #keybar[hidden] { display: none; }
 .kb-inner { display: flex; align-items: center; gap: 6px; max-width: 720px; margin: 0 auto; }
 .kb-label { flex: 1; min-width: 0; font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1182,14 +1168,10 @@ body.kb-open #tabbar, body.kb-open #active-pill, body.kb-open #timerbar { displa
   --accent-soft: rgba(47, 107, 237, 0.13);
   --glass: rgba(255, 255, 255, 0.5);            /* cards, tiles, sidebar */
   --glass-hover: rgba(255, 255, 255, 0.72);
-  --glass-control: rgba(255, 255, 255, 0.62);   /* buttons, chips */
   --glass-well: rgba(255, 255, 255, 0.6);       /* inputs, segmented tracks */
   --glass-pill: #ffffff;                        /* selected segment / tab */
   --glass-bar: rgba(248, 249, 252, 0.62);       /* chrome over content, with blur */
   --glass-sheet: rgba(248, 249, 252, 0.78);     /* dialogs, toast */
-  --glass-edge: rgba(255, 255, 255, 0.8);
-  --glass-rim: linear-gradient(150deg, #fff, rgba(255, 255, 255, 0.55) 30%, rgba(255, 255, 255, 0.3) 65%, rgba(255, 255, 255, 0.85));
-  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --glass-shadow: 0 1px 2px rgba(30, 40, 80, 0.05), 0 12px 32px -12px rgba(30, 40, 80, 0.18);
   --glass-blur: blur(28px) saturate(180%);
   --shadow-lg: 0 30px 70px -20px rgba(20, 25, 60, 0.35);
@@ -1215,14 +1197,10 @@ body.kb-open #tabbar, body.kb-open #active-pill, body.kb-open #timerbar { displa
     --accent-soft: rgba(74, 134, 247, 0.18);
     --glass: rgba(255, 255, 255, 0.075);
     --glass-hover: rgba(255, 255, 255, 0.1);
-    --glass-control: rgba(255, 255, 255, 0.09);
     --glass-well: rgba(0, 0, 0, 0.22);
     --glass-pill: rgba(255, 255, 255, 0.17);
     --glass-bar: rgba(22, 23, 32, 0.55);
     --glass-sheet: rgba(26, 27, 36, 0.74);
-    --glass-edge: rgba(255, 255, 255, 0.1);
-    --glass-rim: linear-gradient(150deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.22));
-    --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
     --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
     --wallpaper:
@@ -1245,14 +1223,10 @@ body.kb-open #tabbar, body.kb-open #active-pill, body.kb-open #timerbar { displa
   --accent-soft: rgba(74, 134, 247, 0.18);
   --glass: rgba(255, 255, 255, 0.075);
   --glass-hover: rgba(255, 255, 255, 0.1);
-  --glass-control: rgba(255, 255, 255, 0.09);
   --glass-well: rgba(0, 0, 0, 0.22);
   --glass-pill: rgba(255, 255, 255, 0.17);
   --glass-bar: rgba(22, 23, 32, 0.55);
   --glass-sheet: rgba(26, 27, 36, 0.74);
-  --glass-edge: rgba(255, 255, 255, 0.1);
-  --glass-rim: linear-gradient(150deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.22));
-  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
   --wallpaper:
@@ -1270,40 +1244,85 @@ body::after {
   background: var(--wallpaper); transform: translateZ(0);
 }
 
-/* ---------- glass panels ---------- */
-.card, .tile {
-  position: relative;
-  background: var(--glass);
-  border: 1px solid transparent;
-  box-shadow: var(--glass-hi), var(--glass-shadow);
+/* ---------- depth & rim tokens ---------- */
+:root {
+  --panel-edge: rgba(255, 255, 255, 0.7);
+  --glass-clear: rgba(255, 255, 255, 0.32);
+  --rim-hi: #fff;
+  --rim-lo: rgba(255, 255, 255, 0.4);
+  --inner-shade: rgba(30, 40, 80, 0.07);
+  --depth: 0 1px 1px rgba(30, 40, 80, 0.05), 0 6px 16px -4px rgba(30, 40, 80, 0.12), 0 24px 48px -16px rgba(30, 40, 80, 0.24);
 }
-.tile-btn:hover { background: var(--glass-hover); }
-/* the bright, uneven rim that makes it read as glass (a 1px ring drawn with a mask) */
-.card::before, .tile::before, .modal::before, #tabbar::before, #toast::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: var(--glass-rim);
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --panel-edge: rgba(255, 255, 255, 0.07);
+    --glass-clear: rgba(255, 255, 255, 0.07);
+    --rim-hi: rgba(255, 255, 255, 0.6);
+    --rim-lo: rgba(255, 255, 255, 0.08);
+    --inner-shade: rgba(0, 0, 0, 0.3);
+    --depth: 0 1px 1px rgba(0, 0, 0, 0.25), 0 8px 20px -6px rgba(0, 0, 0, 0.45), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  --panel-edge: rgba(255, 255, 255, 0.07);
+  --glass-clear: rgba(255, 255, 255, 0.07);
+  --rim-hi: rgba(255, 255, 255, 0.6);
+  --rim-lo: rgba(255, 255, 255, 0.08);
+  --inner-shade: rgba(0, 0, 0, 0.3);
+  --depth: 0 1px 1px rgba(0, 0, 0, 0.25), 0 8px 20px -6px rgba(0, 0, 0, 0.45), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- the glass primitive ----------
+   class="glass": frosted glass for chrome that floats over content (bars, dialogs, toast, timer).
+     + "thick"       more opaque, for surfaces whose text must read over anything (dialogs, toast)
+     + "clear"       lighter frost, for small floating controls
+     + "tinted"      coloured glass; colour from --tint (default: the accent)
+     + "interactive" squishes when pressed
+   The rim light sits where --gx/--gy point (js/glass.js moves it with the pointer or finger).
+   Rules: the element must be positioned (fixed, sticky, relative…), and never put glass inside glass:
+   what sits on glass (buttons, switches) uses plain fills. */
+.glass {
+  --fill: var(--glass-bar);
+  background: var(--fill);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border: 0;
+  box-shadow: inset 0 -1px 2px var(--inner-shade), var(--depth);
+}
+.glass.thick { --fill: var(--glass-sheet); }
+.glass.clear { --fill: var(--glass-clear); backdrop-filter: blur(12px) saturate(170%); -webkit-backdrop-filter: blur(12px) saturate(170%); }
+.glass.tinted { --fill: color-mix(in srgb, var(--tint, var(--accent)) 84%, transparent); color: var(--accent-ink); }
+.glass.tinted::before { --rim-lo: rgba(255, 255, 255, 0.22); --rim-hi: rgba(255, 255, 255, 0.75); }
+/* the rim: a 1px ring (masked), brightest on the side facing the light */
+.glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
+  background: radial-gradient(160px circle at var(--gx, 22%) var(--gy, 0%), var(--rim-hi), transparent), linear-gradient(var(--rim-lo), var(--rim-lo));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
 }
+.glass.interactive { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.glass.interactive:active { transform: scale(0.96); transition-duration: 0.12s; }
 
-/* ---------- controls: pills and circles ---------- */
-.btn, .btn.sm {
-  border-radius: 999px;
-  background: var(--glass-control); border-color: var(--glass-edge);
-  box-shadow: var(--glass-hi);
+/* ---------- content layer: frosted panels and plain fills, not glass ---------- */
+.card, .tile {
+  background: var(--glass);
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--glass-shadow);
 }
-.btn:hover { background: var(--glass-hover); border-color: var(--glass-edge); }
-.btn.primary, .btn.danger { border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.12); }
+.tile-btn:hover { background: var(--glass-hover); }
+.btn { border-radius: 999px; background: var(--surface-2); border-color: transparent; box-shadow: none; }
+.btn.sm { border-radius: 999px; }
+.btn:hover { background: var(--surface-3); border-color: transparent; }
+.btn.primary, .btn.danger { border-color: transparent; box-shadow: none; }
 .btn.primary:hover { background: var(--accent); }
 .btn.danger:hover { background: var(--danger); }
-.btn.ghost { background: transparent; border-color: var(--border); box-shadow: none; }
-.btn.ghost:hover { background: var(--glass-control); }
+.btn.ghost { background: transparent; border-color: var(--border); }
+.btn.ghost:hover { background: var(--surface-2); }
 .icon-btn { border-radius: 50%; }
-.icon-btn:hover { background: var(--glass-hover); }
-.chip { background: var(--glass-control); border-color: var(--glass-edge); box-shadow: var(--glass-hi); }
-.chip:hover { background: var(--glass-hover); }
+.icon-btn:hover { background: var(--surface-2); }
+.chip { background: var(--surface-2); border-color: transparent; }
+.chip:hover { background: var(--surface-3); }
 input:not([type=checkbox]):not([type=file]), select, textarea {
   background: var(--glass-well); border-color: var(--border);
 }
@@ -1318,42 +1337,31 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
 }
 .sr-date { border-radius: 14px; }
 .cal-day { border-radius: 14px; }
-.done-btn { background: var(--glass-control); border-color: var(--glass-edge); }
-.done-btn.on, .btn.primary, #active-pill a, .nav-active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.12); }
+.done-btn { background: var(--surface-2); border-color: transparent; }
+.done-btn.on, .nav-active { box-shadow: none; }
 
 /* ---------- desktop sidebar: a floating glass panel ---------- */
 @media (min-width: 901px) {
-  #sidebar {
-    top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px;
-    border: 1px solid var(--glass-edge); border-radius: 26px;
-    background: var(--glass); backdrop-filter: none; -webkit-backdrop-filter: none;
-    box-shadow: var(--glass-hi), var(--glass-shadow);
-  }
+  #sidebar { top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px; border-radius: 26px; }
   #keybar { left: 248px; }
 }
-#sidebar nav a, .nav-timer { border-radius: 999px; }
-#sidebar nav a.on { background: var(--glass-pill); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 10px -2px rgba(0, 0, 0, 0.18); }
-.nav-active { border-radius: 18px; }
+/* concentric corners: panel radius 26 − side padding 14 = 12 */
+#sidebar nav a, .nav-timer, .nav-active, #sidebar .slide-ind { border-radius: 12px; }
+#sidebar nav a.on { background: var(--glass-pill); }
 
-/* ---------- chrome over content: real blur ---------- */
-.session-bar, #keybar, .is-native body::before {
+/* ---------- floating chrome: layout only, the look comes from .glass ---------- */
+.session-bar { border: 0; }
+#keybar button { background: var(--surface-2); border-color: transparent; border-radius: 999px; }
+#keybar .kb-done { background: var(--accent); }
+.is-native body::before {
   background: var(--glass-bar);
   backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 }
-.session-bar, #keybar { border-color: var(--glass-edge); }
-#keybar button { background: var(--glass-control); border-color: var(--glass-edge); border-radius: 999px; }
-#keybar .kb-done { background: var(--accent); border-color: transparent; }
-#timerbar {
-  background: var(--glass-bar); border-color: var(--glass-edge); border-radius: 26px;
-  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-hi), var(--shadow-lg);
-}
-#toast {
-  background: var(--glass-sheet); color: var(--text); border-radius: 999px;
-  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-hi), var(--shadow-lg);
-}
+/* capsule: inner padding 10 + the 36px round buttons' radius 18 ≈ half its height */
+#timerbar { border-radius: 999px; }
+#toast { border-radius: 999px; color: var(--text); }
 .toast-action { background: var(--surface-3); border-radius: 999px; }
+#active-pill a { position: relative; }
 
 /* Dialogs: dim the page without blurring it. A blurred backdrop (or a fade on
    the backdrop) would stop the dialog's own glass blur from seeing the page. */
@@ -1362,11 +1370,9 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
   transition: background-color 0.25s var(--ease);
 }
 .modal-wrap.open { background: rgba(0, 0, 0, 0.38); }
+/* concentric: header padding 14 + the close button's radius 18 = 32 */
 .modal {
-  position: relative; border: 1px solid transparent; border-radius: 28px;
-  background: var(--glass-sheet);
-  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-hi), var(--shadow-lg);
+  position: relative; border-radius: 32px;
   opacity: 0; transition: transform 0.35s var(--ease), opacity 0.2s var(--ease);
 }
 .modal-wrap.open .modal { opacity: 1; }
@@ -1380,23 +1386,21 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
   #tabbar {
     left: max(14px, calc(50% - 260px)); right: max(14px, calc(50% - 260px));
     bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h);
-    padding: 6px; gap: 2px; border: 0; border-radius: 999px;
-    background: var(--glass-bar);
-    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-hi), var(--shadow-lg);
+    padding: 6px; gap: 2px; border-radius: 999px;
   }
-  #tabbar a, #tabbar button { border-radius: 999px; transition: color 0.2s var(--ease), background 0.25s var(--ease); }
+  #tabbar a, #tabbar button { border-radius: 999px; transition: color 0.2s var(--ease), transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  #tabbar a:active { transform: scale(0.94); transition-duration: 0.12s; }
   #tabbar .on { background: var(--glass-pill); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
   #active-pill:not([hidden]), #timerbar { bottom: calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom)); }
   #active-pill a { border-radius: 999px; }
   #toast { bottom: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
-  .modal, .modal.wide { border-radius: 28px 28px 0 0; }
+  .modal, .modal.wide { border-radius: 32px 32px 0 0; }
 }
 
 /* ---------- print: plain paper ---------- */
 @media print {
   html { background: #fff; }
-  body::after, .card::before, .tile::before { display: none; }
+  body::after, .glass::before { display: none; }
   .card, .tile { background: #fff; border-color: #ddd; }
 }
 
@@ -1408,17 +1412,21 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 10px -2px rgba(0, 0, 0, 0.18);
 }
 .slides > :not(.slide-ind) { position: relative; }
-.slides > .on { background: transparent !important; box-shadow: none !important; }
+/* the item's own highlight hands over to the indicator at once: if anything measured the page first (a view's
+   mount code does), a transition here would fade every switch's highlight out on each tap */
+.slides > .on { background: transparent !important; box-shadow: none !important; transition: none !important; }
 
 /* ---------- page switch (view transition; js/app.js: App.render) ----------
    The menus update at once (their pill glides on its own); only the page content slides and fades,
    towards the side of the menu item you picked. */
-#view { view-transition-name: page; }
+/* Names only during a switch (App.render sets .page-switch): a named element is a "backdrop root", so a permanent
+   name on #view would stop the session bar's blur from reaching the wallpaper behind the page. */
+.page-switch #view { view-transition-name: page; }
 /* chrome that floats over the page gets its own layer, so the sliding page passes under it, not over it */
-#active-pill a { view-transition-name: active-pill; }
-#timerbar { view-transition-name: timerbar; }
-#tabbar { view-transition-name: tabbar; }
-#toast.show { view-transition-name: toast; } /* a hidden toast would still be drawn */
+.page-switch #active-pill a { view-transition-name: active-pill; }
+.page-switch #timerbar { view-transition-name: timerbar; }
+.page-switch #tabbar { view-transition-name: tabbar; }
+.page-switch #toast.show { view-transition-name: toast; } /* a hidden toast would still be drawn */
 ::view-transition-old(root), ::view-transition-old(active-pill), ::view-transition-old(timerbar),
 ::view-transition-old(tabbar), ::view-transition-old(toast) { display: none; }
 ::view-transition-new(root), ::view-transition-new(active-pill), ::view-transition-new(timerbar),

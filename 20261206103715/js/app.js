@@ -53,9 +53,11 @@
       return out;
     },
     apply(from, raw) {
+      // First give every bar its indicator and hide the items' own highlight, then measure. Measuring makes the
+      // browser compute styles; a highlight switched off after that fades out, and every switch flickers.
+      const bars = [];
       this.each(raw, (c, key) => {
-        const r = this.rect(c);
-        if (!r) return;
+        if (!c.querySelector(':scope > .on')) return;
         let ind = c.querySelector(':scope > .slide-ind');
         if (!ind) {
           ind = document.createElement('span');
@@ -64,6 +66,11 @@
           c.prepend(ind);
         }
         c.classList.add('slides');
+        bars.push([c, key, ind]);
+      });
+      bars.forEach(([c, key, ind]) => {
+        const r = this.rect(c);
+        if (!r) return; // hidden at this width: placed by the resize handler once it shows
         const box = b => ({ width: b.w + 'px', height: b.h + 'px', transform: `translate(${b.x}px, ${b.y}px)` });
         Object.assign(ind.style, box(r));
         const f = from[key];
@@ -143,9 +150,16 @@
       if (switching && document.startViewTransition && !reducedMotion()) {
         const from = navIndex(this.route && this.route.name), to = navIndex(raw.split('/')[0] || '');
         document.documentElement.dataset.navDir = to < from ? 'back' : 'fwd';
-        const t = this._vt = document.startViewTransition(() => { this._vt = null; this.paint(true); });
+        // the transition names (css: .page-switch) exist only while switching: a named element stops the
+        // backdrop blur of what's inside it (the session bar) from reaching the wallpaper
+        const root = document.documentElement;
+        root.classList.add('page-switch');
+        const t = this._vt = this._lastVt = document.startViewTransition(() => { this._vt = null; this.paint(true); });
         // a skipped transition (hidden tab, a newer one) still runs the update; don't report it as an error
-        [t.ready, t.finished, t.updateCallbackDone].forEach(p => p && p.catch(() => {}));
+        [t.ready, t.updateCallbackDone].forEach(p => p && p.catch(() => {}));
+        // only the latest switch clears the names: an older one ending must not pull them from under it
+        const done = () => { if (this._lastVt === t) root.classList.remove('page-switch'); };
+        if (t.finished) t.finished.then(done, done); else done();
         return;
       }
       this.paint();
@@ -197,7 +211,7 @@
       const pill = document.getElementById('active-pill');
       if (active && cur !== 'session') {
         pill.hidden = false;
-        pill.innerHTML = `<a href="#/session"><span class="pulse"></span><b>${H.esc(active.name)}</b><span data-clock-since="${active.start}">${H.fmtDur((Date.now() - active.start) / 1000)}</span><span class="pill-go">Resume ›</span></a>`;
+        pill.innerHTML = `<a href="#/session" class="glass tinted interactive"><span class="pulse"></span><b>${H.esc(active.name)}</b><span data-clock-since="${active.start}">${H.fmtDur((Date.now() - active.start) / 1000)}</span><span class="pill-go">Resume ›</span></a>`;
       } else pill.hidden = true;
     },
     applyTheme() {
