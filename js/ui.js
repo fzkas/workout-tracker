@@ -19,6 +19,7 @@
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
     up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    grip: '<path d="M5 9h14M5 15h14"/>',
     down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',

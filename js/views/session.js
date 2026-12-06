@@ -192,7 +192,7 @@ window.Views = window.Views || {};
       ${mode() === 'live' ? `<div class="row gap-s center mt mb-xl"><button class="btn danger" data-act="sess-discard">Discard workout</button><button class="btn primary" data-act="sess-finish">${icon('check')} Finish workout</button></div>` : ''}`;
   }
 
-  Views.session = { title: 'Workout', render: renderSession, mount: () => bindSwipe() };
+  Views.session = { title: 'Workout', render: renderSession };
   Views.session.renderEdit = id => {
     if (!editing || editing.id !== id) {
       const s = Store.data.sessions.find(x => x.id === id);
@@ -219,6 +219,7 @@ window.Views = window.Views || {};
 
   ItemOps.ctx.sess = {
     get: cur,
+    afterSets: (s, it) => recomputePRs(s, it.exId),
     save: () => { if (mode() === 'live') Store.save(); },
     makeItem,
     makeSet: (it, type) => {
@@ -423,48 +424,6 @@ window.Views = window.Views || {};
     const info = ItemOps.info(s.items)[i];
     if (info && !info.last) return; // go straight to the next exercise of the superset
     if (it.rest > 0) UI.Timer.start(+it.rest, `Rest · ${H.ex(it.exId).name}`);
-  }
-
-  /* ---------- swipe a set row left to delete (with undo) ---------- */
-  function bindSwipe() {
-    document.querySelectorAll('.live-sets .set-row:not(.set-head)').forEach(row => {
-      let x0 = null, y0 = 0, dx = 0, active = false;
-      row.addEventListener('pointerdown', e => {
-        if (e.pointerType === 'mouse') return; // touch only
-        x0 = e.clientX; y0 = e.clientY; dx = 0; active = false;
-      });
-      row.addEventListener('pointermove', e => {
-        if (x0 == null) return;
-        const mx = e.clientX - x0, my = e.clientY - y0;
-        if (!active && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.5) { active = true; row.classList.add('swiping'); }
-        if (!active) return;
-        dx = Math.min(0, mx);
-        row.style.transform = `translateX(${dx}px)`;
-        row.classList.toggle('swipe-armed', dx < -90);
-      });
-      const end = () => {
-        if (x0 == null) return;
-        x0 = null;
-        row.classList.remove('swiping');
-        if (active && dx < -90) { deleteSet(+row.dataset.i, +row.dataset.j); return; }
-        row.style.transform = '';
-        row.classList.remove('swipe-armed');
-      };
-      row.addEventListener('pointerup', end);
-      row.addEventListener('pointercancel', end);
-    });
-  }
-  function deleteSet(i, j) {
-    const s = cur();
-    const it = s.items[i];
-    const [removed] = it.sets.splice(j, 1);
-    recomputePRs(s, it.exId);
-    ItemOps.ctx.sess.save(); App.refresh();
-    UI.haptic('light');
-    UI.toast('Set deleted', {
-      action: 'Undo',
-      onAction: () => { const c = cur(); if (!c || !c.items[i]) return; c.items[i].sets.splice(j, 0, removed); recomputePRs(c, c.items[i].exId); ItemOps.ctx.sess.save(); App.refresh(); },
-    });
   }
 
   /* ---------- keyboard bar: ± steppers, plates, next, done ---------- */
