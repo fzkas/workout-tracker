@@ -19,13 +19,22 @@
   document.documentElement.classList.add('is-native');
 
   const FILE = 'workouts.json';
+  const TMP = FILE + '.tmp';
+  const BAK = 'workouts.bak.json'; // the last data that loaded fine (Store.init → saveBackup)
   const KEY = 'workout-tracker-v1';
   let chain = Promise.resolve();
   const WidgetBridge = reg('WidgetBridge'); // native: redraws the home-screen calendar widget
   let widgetTimer = null;
   const refreshWidget = () => { clearTimeout(widgetTimer); widgetTimer = setTimeout(() => WidgetBridge.refresh().catch(() => {}), 400); };
+  // Capacitor's writeFile empties the file before writing, so the app being killed mid-write would leave it cut off.
+  // Write a temporary file and rename it into place instead. (Capacitor's rename deletes the old file first;
+  // load() picks up the finished temporary file if the app is killed between the two steps.)
+  async function safeWrite(path, text) {
+    await Filesystem.writeFile({ path: path + '.tmp', data: text, directory: 'DATA', encoding: 'utf8' });
+    await Filesystem.rename({ from: path + '.tmp', to: path, directory: 'DATA', toDirectory: 'DATA' });
+  }
   const writeFile = text => {
-    chain = chain.catch(() => {}).then(() => Filesystem.writeFile({ path: FILE, data: text, directory: 'DATA', encoding: 'utf8' }));
+    chain = chain.catch(() => {}).then(() => safeWrite(FILE, text));
     chain.then(refreshWidget, () => {});
     return chain;
   };
@@ -37,17 +46,19 @@
     dataPath: 'Phone app storage › workouts.json',
     // A file that exists but can't be read throws, so Store never mistakes it for a first launch and saves over it.
     async load() {
-      let exists = true;
+      let names = null;
       try {
         const { files } = await Filesystem.readdir({ path: '', directory: 'DATA' });
-        exists = files.some(f => (typeof f === 'string' ? f : f.name) === FILE);
+        names = files.map(f => (typeof f === 'string' ? f : f.name));
       } catch (e) { /* can't list: try reading anyway */ }
-      if (exists) {
+      // killed after the old file was deleted but before the rename: the temporary file is complete
+      const path = !names || names.includes(FILE) ? FILE : names.includes(TMP) ? TMP : null;
+      if (path) {
         try {
-          const r = await Filesystem.readFile({ path: FILE, directory: 'DATA', encoding: 'utf8' });
+          const r = await Filesystem.readFile({ path, directory: 'DATA', encoding: 'utf8' });
           if (r && typeof r.data === 'string' && r.data) return r.data;
         } catch (e) {
-          throw new Error(`could not open ${FILE}: ${(e && e.message) || e}`);
+          throw new Error(`could not open ${path}: ${(e && e.message) || e}`);
         }
       }
       // no file yet (first launch, or a build that only saved to localStorage)
@@ -56,7 +67,20 @@
     save(text) { mirror(text); return writeFile(text); },
     saveSync(text) { mirror(text); writeFile(text); return true; },
     keepAside: text => Filesystem.writeFile({ path: `workouts.unreadable-${Date.now()}.json`, data: text, directory: 'DATA', encoding: 'utf8' }),
-    saveSnapshot: text => Filesystem.writeFile({ path: 'workouts.before-change.json', data: text, directory: 'DATA', encoding: 'utf8' }),
+    saveSnapshot: text => safeWrite('workouts.before-change.json', text),
+    /** Keep `text` (data that just loaded fine) as the last-good copy. */
+    saveBackup: text => safeWrite(BAK, text),
+    /** Copies the recovery screen can offer when workouts.json can't be read: the localStorage mirror (written
+     *  before every save, so usually the newest) and the last-good copy. Store checks each one before offering it. */
+    async loadBackups() {
+      const out = [];
+      try { const t = localStorage.getItem(KEY); if (t) out.push({ kind: 'memory', text: t }); } catch (e) { /* blocked */ }
+      try {
+        const r = await Filesystem.readFile({ path: BAK, directory: 'DATA', encoding: 'utf8' });
+        if (r && r.data) out.push({ kind: 'bak', text: r.data });
+      } catch (e) { console.warn(`no ${BAK} to offer`, e); }
+      return out;
+    },
     async loadSnapshot() {
       try { return (await Filesystem.readFile({ path: 'workouts.before-change.json', directory: 'DATA', encoding: 'utf8' })).data || null; }
       catch (e) { return null; } // no safety copy yet
@@ -70,7 +94,7 @@
     async exportBackup() {
       try {
         const name = `workout-tracker-backup-${H.dayKey(new Date())}.json`;
-        const r = await Filesystem.writeFile({ path: name, data: JSON.stringify(Store.data, null, 2), directory: 'CACHE', encoding: 'utf8' });
+        const r = await Filesystem.writeFile({ path: name, data: await DataIO.backupText(), directory: 'CACHE', encoding: 'utf8' });
         await Share.share({ title: 'Workout Tracker backup', text: 'Workout Tracker backup', files: [r.uri], dialogTitle: 'Save or send your backup' });
       } catch (e) {
         if (!/cancel/i.test(String(e && e.message))) UI.toast('Could not export: ' + (e.message || e));
@@ -205,11 +229,9 @@
     ['session-changed', 'workout-finished', 'hashchange'].forEach(ev => (ev === 'hashchange' ? window : document).addEventListener(ev, () => setTimeout(syncNotification, 50)));
     setInterval(syncNotification, 4000);
 
-    // ask for notification permission the first time a timer starts
-    const start = UI.Timer.start.bind(UI.Timer);
-    UI.Timer.start = (sec, label) => { start(sec, label); ensurePermission(); syncNotification(); };
-    const stop = UI.Timer.stop.bind(UI.Timer);
-    UI.Timer.stop = () => { stop(); cancelRestNotification(); syncNotification(); };
+    // ask for notification permission the first time a timer starts (events from UI.Timer, js/ui.js)
+    document.addEventListener('timer-started', () => { ensurePermission(); syncNotification(); });
+    document.addEventListener('timer-stopped', () => { cancelRestNotification(); syncNotification(); });
 
     AppPlugin.addListener('pause', () => {
       if (Store.flushNow) Store.flushNow();
@@ -232,7 +254,6 @@
     window.addEventListener('hashchange', updateWakeLock);
     document.addEventListener('visibilitychange', updateWakeLock);
     setTimeout(() => { updateWakeLock(); applyBarStyle(); }, 500);
-    const applyTheme = App.applyTheme.bind(App);
-    App.applyTheme = () => { applyTheme(); applyBarStyle(); };
+    document.addEventListener('theme-applied', applyBarStyle); // from App.applyTheme (js/app.js)
   });
 })();

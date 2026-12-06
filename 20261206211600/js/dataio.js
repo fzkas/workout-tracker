@@ -84,6 +84,11 @@
     const has = c => k.includes(c);
     const lb = Store.data.settings.unit === 'lb';
     const toUnit = (kg) => (kg === '' || kg == null ? '' : String(Math.round((lb ? +kg * 2.20462 : +kg) * 100) / 100));
+    // Our own CSV says which unit each weight is in: bring it into the current unit.
+    const ownWeight = r => {
+      const from = String(r.weight_unit || '').trim().toLowerCase();
+      return H.convertWeight(r.weight || '', from === 'lb' || from === 'lbs' ? 'lb' : from === 'kg' ? 'kg' : Store.data.settings.unit, Store.data.settings.unit);
+    };
     if (has('Exercise Name') && has('Set Order')) {
       return {
         format: 'Strong', sets: rows.map(r => {
@@ -104,7 +109,7 @@
           workout: r.title || 'Workout', start: parseDate(r.start_time), end: parseDate(r.end_time), notes: r.description || '',
           exercise: r.exercise_title, group: r.superset_id || null, exNote: r.exercise_notes || '',
           setType: ({ warmup: 'W', dropset: 'D', failure: 'F' })[r.set_type] || 'N',
-          weight: own ? (r.weight || '') : toUnit(r.weight_kg), reps: r.reps && +r.reps ? String(+r.reps) : '',
+          weight: own ? ownWeight(r) : toUnit(r.weight_kg), reps: r.reps && +r.reps ? String(+r.reps) : '',
           dist: own ? (r.distance || '') : (r.distance_km && +r.distance_km ? String(+r.distance_km) : ''),
           time: r.duration_seconds && +r.duration_seconds ? H.fmtClock(+r.duration_seconds) : '',
         })),
@@ -153,18 +158,48 @@
   }
 
   /* ---------- safety copy before destructive actions ---------- */
-  const REASONS = { import: 'importing a backup', reset: 'deleting all data', 'csv-import': 'a CSV import', restore: 'restoring a safety copy' };
+  const REASONS = { unit: 'switching the weight unit', import: 'importing a backup', reset: 'deleting all data', 'csv-import': 'a CSV import', restore: 'restoring a safety copy' };
   const reasonText = r => REASONS[r] || r;
 
   /** Keep a copy of the data (default: current) before a destructive action. Resolves false if the user backs out. */
   async function safetyCopy(reason, data) {
     try {
       await Store.snapshot(reason, data);
-      return true;
     } catch (e) {
       console.error('Safety copy failed', e);
       return UI.confirm(`Couldn't save a safety copy of your data first (${e.message}). Continue anyway? Export a backup first if you're unsure.`, { ok: 'Continue anyway', danger: true, title: 'No safety copy' });
     }
+    // the old safety copy is gone: so are the photos only it listed
+    if (window.Photos) await Photos.prune().catch(e => console.error('Could not tidy up photos', e));
+    return true;
+  }
+
+  /** The backup file's text: the data plus the photos' images (photoData). */
+  async function backupText() {
+    const photoData = window.Photos ? await Photos.exportData() : {};
+    return JSON.stringify(Object.assign({}, Store.data, { photoData }), null, 2);
+  }
+
+  /** Remove the entry `id` from Store.data[key] (sessions, workouts, programs…) and show `msg` with Undo, which puts
+   *  it back in its place. A small, targeted undo: unlike a safety copy it leaves the rest of the data and the
+   *  safety copy alone. `onUndo(item, list)` can fix things up before it is saved. Returns the removed entry. */
+  function removeWithUndo(key, id, msg, onUndo) {
+    const data = Store.data, list = data[key], i = list.findIndex(x => x.id === id);
+    if (i < 0) return null;
+    const [item] = list.splice(i, 1);
+    Store.save();
+    UI.toast(msg, {
+      action: 'Undo',
+      onAction: () => {
+        const now = Store.data[key];
+        if (Store.data !== data || now.some(x => x.id === id)) return; // the data was replaced meanwhile
+        now.splice(Math.min(i, now.length), 0, item);
+        if (onUndo) onUndo(item, now);
+        Store.save();
+        App.refresh();
+      },
+    });
+    return item;
   }
 
   /** Swap the current data with the safety copy (used by Undo toasts and Settings → Restore). */
@@ -213,5 +248,5 @@
     });
   }
 
-  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions, safetyCopy, restoreSafetyCopy, reasonText };
+  window.DataIO = { parseCSV, exportCSV, importFile, normalize, buildSessions, safetyCopy, restoreSafetyCopy, reasonText, backupText, removeWithUndo };
 })();

@@ -77,7 +77,7 @@ window.Views = window.Views || {};
       </div>
       ${ps.length ? `<div class="photo-grid">${ps.map(p => `<button class="photo-tile ${compare.includes(p.id) ? 'sel' : ''}" data-act="ph-open" data-id="${p.id}">
           <img data-photo="${p.id}" alt="Progress photo ${esc(p.date)}"><span>${H.fmtDate(H.parseDay(p.date), { month: 'short', day: 'numeric', year: '2-digit' })}</span></button>`).join('')}</div>`
-        : '<p class="muted small">Photos stay on this device (they are not part of backups). Use the same pose and lighting each time for a fair comparison.</p>'}
+        : '<p class="muted small">Photos are saved on this device and included in backups. Use the same pose and lighting each time for a fair comparison.</p>'}
     </div>`;
   }
 

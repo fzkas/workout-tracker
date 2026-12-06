@@ -82,7 +82,7 @@ window.Views = window.Views || {};
   function sessionRow(s) {
     const st = H.sessionStats(s);
     return `<a class="session-row" href="#/history/${s.id}">
-      <div class="sr-date"><b>${new Date(s.start).getDate()}</b><small>${new Date(s.start).toLocaleDateString(undefined, { month: 'short' })}</small></div>
+      <div class="sr-date"><b>${new Date(s.start).getDate()}</b><small>${H.fmtDate(s.start, { month: 'short' })}</small></div>
       <div class="sr-main"><b>${esc(s.name)}</b><small>${H.fmtDurLong(st.duration)} · ${H.fmtVol(st.volume)} · ${st.sets} sets</small></div>
       ${icon('chevR', 'muted')}
     </a>`;

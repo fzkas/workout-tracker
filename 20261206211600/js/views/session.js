@@ -140,6 +140,35 @@ window.Views = window.Views || {};
     </div>`;
   }
 
+  /** Duration, volume, sets and PR count in the session bar. */
+  function barStats(s, st = H.sessionStats(s)) {
+    const prs = s.items.reduce((a, it) => a + it.sets.filter(x => x.pr).length, 0);
+    return `<span><small>Duration</small><b data-clock-since="${s.start}">${H.fmtDur(st.duration)}</b></span>
+          <span><small>Volume</small><b data-live="volume">${H.fmtVol(st.volume)}</b></span>
+          <span><small>Sets</small><b data-live="sets">${st.sets}</b></span>
+          ${prs ? `<span><small>PRs</small><b class="pr-count">${icon('trophy')} ${prs}</b></span>` : ''}`;
+  }
+
+  /**
+   * After a set is ticked or unticked, redraw only what that can change: the cards of that exercise (PR flags
+   * can move between them) and the stats in the session bar, not the whole page. Anything missing → full refresh.
+   */
+  function refreshSets(s, exId) {
+    const view = document.getElementById('view');
+    const info = ItemOps.info(s.items), n = s.items.length;
+    const cards = [];
+    for (let i = 0; i < n; i++) {
+      if (s.items[i].exId !== exId) continue;
+      const el = view.querySelector(`.item-card[data-item="${i}"]`);
+      if (!el) return App.refresh();
+      cards.push([el, itemCard(s, s.items[i], i, info[i], n)]);
+    }
+    const stats = mode() === 'live' ? view.querySelector('.session-bar .sb-stats') : null;
+    if (mode() === 'live' && !stats) return App.refresh();
+    cards.forEach(([el, html]) => { el.outerHTML = html; });
+    if (stats) stats.innerHTML = barStats(s);
+  }
+
   const isBarbell = e => ['Barbell', 'EZ Bar', 'Trap Bar', 'Smith Machine'].includes(e.equipment) && H.exType(e) === 'wr';
 
   function header(s) {
@@ -156,16 +185,10 @@ window.Views = window.Views || {};
         <label class="field"><span>Duration (min)</span><input type="number" min="1" data-ch="edit-dur" value="${Math.round((s.end - s.start) / 60000)}" inputmode="numeric"></label>
       </div>`;
     }
-    const prs = s.items.reduce((a, it) => a + it.sets.filter(x => x.pr).length, 0);
     return `<div class="session-bar glass">
       <div class="sb-main">
         <input class="sb-name" data-in="sess-name" value="${esc(s.name)}" aria-label="Workout name">
-        <div class="sb-stats">
-          <span><small>Duration</small><b data-clock-since="${s.start}">${H.fmtDur(st.duration)}</b></span>
-          <span><small>Volume</small><b data-live="volume">${H.fmtVol(st.volume)}</b></span>
-          <span><small>Sets</small><b data-live="sets">${st.sets}</b></span>
-          ${prs ? `<span><small>PRs</small><b class="pr-count">${icon('trophy')} ${prs}</b></span>` : ''}
-        </div>
+        <div class="sb-stats">${barStats(s, st)}</div>
         ${s.deload ? '<span class="tag">Deload week · lighter on purpose</span>' : ''}
       </div>
       <div class="sb-actions">
@@ -192,7 +215,7 @@ window.Views = window.Views || {};
       ${mode() === 'live' ? `<div class="row gap-s center mt mb-xl"><button class="btn danger" data-act="sess-discard">Discard workout</button><button class="btn primary" data-act="sess-finish">${icon('check')} Finish workout</button></div>` : ''}`;
   }
 
-  Views.session = { title: 'Workout', render: renderSession, mount: () => bindSwipe() };
+  Views.session = { title: 'Workout', render: renderSession };
   Views.session.renderEdit = id => {
     if (!editing || editing.id !== id) {
       const s = Store.data.sessions.find(x => x.id === id);
@@ -219,6 +242,7 @@ window.Views = window.Views || {};
 
   ItemOps.ctx.sess = {
     get: cur,
+    afterSets: (s, it) => recomputePRs(s, it.exId),
     save: () => { if (mode() === 'live') Store.save(); },
     makeItem,
     makeSet: (it, type) => {
@@ -335,7 +359,7 @@ window.Views = window.Views || {};
         recomputePRs(s, it.exId);
       }
       ItemOps.ctx.sess.save();
-      App.refresh();
+      refreshSets(s, it.exId);
       document.dispatchEvent(new CustomEvent('session-changed'));
     },
     'warmups': el => {
@@ -423,48 +447,6 @@ window.Views = window.Views || {};
     const info = ItemOps.info(s.items)[i];
     if (info && !info.last) return; // go straight to the next exercise of the superset
     if (it.rest > 0) UI.Timer.start(+it.rest, `Rest · ${H.ex(it.exId).name}`);
-  }
-
-  /* ---------- swipe a set row left to delete (with undo) ---------- */
-  function bindSwipe() {
-    document.querySelectorAll('.live-sets .set-row:not(.set-head)').forEach(row => {
-      let x0 = null, y0 = 0, dx = 0, active = false;
-      row.addEventListener('pointerdown', e => {
-        if (e.pointerType === 'mouse') return; // touch only
-        x0 = e.clientX; y0 = e.clientY; dx = 0; active = false;
-      });
-      row.addEventListener('pointermove', e => {
-        if (x0 == null) return;
-        const mx = e.clientX - x0, my = e.clientY - y0;
-        if (!active && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.5) { active = true; row.classList.add('swiping'); }
-        if (!active) return;
-        dx = Math.min(0, mx);
-        row.style.transform = `translateX(${dx}px)`;
-        row.classList.toggle('swipe-armed', dx < -90);
-      });
-      const end = () => {
-        if (x0 == null) return;
-        x0 = null;
-        row.classList.remove('swiping');
-        if (active && dx < -90) { deleteSet(+row.dataset.i, +row.dataset.j); return; }
-        row.style.transform = '';
-        row.classList.remove('swipe-armed');
-      };
-      row.addEventListener('pointerup', end);
-      row.addEventListener('pointercancel', end);
-    });
-  }
-  function deleteSet(i, j) {
-    const s = cur();
-    const it = s.items[i];
-    const [removed] = it.sets.splice(j, 1);
-    recomputePRs(s, it.exId);
-    ItemOps.ctx.sess.save(); App.refresh();
-    UI.haptic('light');
-    UI.toast('Set deleted', {
-      action: 'Undo',
-      onAction: () => { const c = cur(); if (!c || !c.items[i]) return; c.items[i].sets.splice(j, 0, removed); recomputePRs(c, c.items[i].exId); ItemOps.ctx.sess.save(); App.refresh(); },
-    });
   }
 
   /* ---------- keyboard bar: ± steppers, plates, next, done ---------- */

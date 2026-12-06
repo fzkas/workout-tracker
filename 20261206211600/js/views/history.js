@@ -3,17 +3,26 @@ window.Views = window.Views || {};
   const { esc } = H;
   const icon = UI.icon;
   let query = '';
+  // Draw the newest workouts only (whole months, at least PAGE of them); "Show older workouts" adds more.
+  const PAGE = 60;
+  let limit = PAGE;
 
   function list() {
     const q = query.trim().toLowerCase();
     const ss = H.sortedSessions().filter(s => !q || s.name.toLowerCase().includes(q) || s.items.some(it => H.ex(it.exId).name.toLowerCase().includes(q)));
     const months = [];
-    ss.forEach(s => {
+    let shown = 0;
+    for (const s of ss) {
       const k = H.startOfMonth(s.start).getTime();
       let m = months[months.length - 1];
-      if (!m || m.k !== k) months.push((m = { k, items: [] }));
+      if (!m || m.k !== k) {
+        if (shown >= limit) break; // finish the month we are in, then stop
+        months.push((m = { k, items: [] }));
+      }
       m.items.push(s);
-    });
+      shown++;
+    }
+    const more = ss.length - shown;
     return `<header class="page-head">
         <div><h1>History</h1><p class="muted">${Store.data.sessions.length} workout${Store.data.sessions.length === 1 ? '' : 's'} logged</p></div>
         <div class="search narrow">${icon('search')}<input type="search" placeholder="Search workouts or exercises" value="${esc(query)}" data-in="hist-q"></div>
@@ -21,10 +30,10 @@ window.Views = window.Views || {};
       ${months.length ? months.map(m => {
         const vol = m.items.reduce((a, s) => a + H.sessionStats(s).volume, 0);
         return `<section class="month-block">
-          <div class="month-head"><h2>${new Date(m.k).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2><span class="muted">${m.items.length} workouts · ${H.fmtVol(vol)}</span><a class="link push" href="#/report/${H.dayKey(m.k).slice(0, 7)}">Report</a></div>
+          <div class="month-head"><h2>${H.fmtDate(m.k, { month: 'long', year: 'numeric' })}</h2><span class="muted">${m.items.length} workouts · ${H.fmtVol(vol)}</span><a class="link push" href="#/report/${H.dayKey(m.k).slice(0, 7)}">Report</a></div>
           <div class="card session-list">${m.items.map(Views.dashboard.sessionRow).join('')}</div>
         </section>`;
-      }).join('') : `<div class="empty card">${icon('history', 'big')}<h2>${q ? 'Nothing matches' : 'No workouts yet'}</h2><p class="muted">${q ? 'Try a different search.' : 'Finish a workout and it shows up here.'}</p></div>`}`;
+      }).join('') + (more ? `<div class="row center mt"><button class="btn ghost" data-act="hist-more">Show older workouts (${more} more)</button></div>` : '') : `<div class="empty card">${icon('history', 'big')}<h2>${q ? 'Nothing matches' : 'No workouts yet'}</h2><p class="muted">${q ? 'Try a different search.' : 'Finish a workout and it shows up here.'}</p></div>`}`;
   }
 
   function detail(id) {
@@ -90,13 +99,13 @@ window.Views = window.Views || {};
     },
   };
 
-  App.onInput({ 'hist-q': el => { query = el.value; App.refresh(); } });
+  App.onInput({ 'hist-q': el => { query = el.value; limit = PAGE; App.refresh(); } });
 
   App.on({
+    'hist-more': () => { limit += PAGE * 2; App.refresh(); },
     'sess-del': async el => {
-      if (!(await UI.confirm('Delete this workout from your history? This cannot be undone.', { ok: 'Delete', danger: true }))) return;
-      Store.data.sessions = Store.data.sessions.filter(s => s.id !== el.dataset.id);
-      Store.save();
+      if (!(await UI.confirm('Delete this workout from your history?', { ok: 'Delete', danger: true }))) return;
+      DataIO.removeWithUndo('sessions', el.dataset.id, 'Workout deleted');
       App.go('history');
     },
     'sess-to-tpl': async el => {

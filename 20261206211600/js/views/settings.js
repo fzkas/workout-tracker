@@ -135,7 +135,7 @@ window.Views = window.Views || {};
       if (st === 'ready') {
         if (await UI.confirm(`Update ${OTA.ready.version} is downloaded.${OTA.ready.notes ? ' ' + OTA.ready.notes : ''} Install it now? The app reloads; your data is kept.`, { ok: 'Install now', title: 'Update ready' })) OTA.apply();
       } else {
-        UI.toast({ 'up-to-date': 'You have the latest version', offline: 'Could not reach the update server', 'needs-apk': 'This update needs a new APK install', error: 'Update failed — try again later', busy: 'Already checking…' }[st] || st);
+        UI.toast({ 'up-to-date': 'You have the latest version', offline: 'Could not reach the update server', 'needs-apk': 'This update needs a new APK install', error: 'Update failed — try again later', unsigned: 'Update refused: it is not signed with your release key', busy: 'Already checking…' }[st] || st);
       }
     },
     'glass-bench': async el => {
@@ -160,17 +160,32 @@ window.Views = window.Views || {};
       if (!(await UI.confirm(`Replace your current data with the safety copy from ${H.fmtDate(snap.at)} ${H.fmtTime(snap.at)} (taken before ${DataIO.reasonText(snap.reason)})? Your current data becomes the new safety copy, so you can switch back.`, { ok: 'Restore', title: 'Restore safety copy?' }))) return;
       DataIO.restoreSafetyCopy();
     },
-    'set-setting': el => {
+    'set-setting': async el => {
       let v = el.dataset.v;
       if (v === 'true' || v === 'false') v = v === 'true';
+      const from = Store.data.settings.unit;
+      if (el.dataset.k === 'unit' && v !== from) {
+        const d = Store.data;
+        const has = d.sessions.length || d.workouts.length || d.measurements.length || d.active;
+        if (has) {
+          const ex = `${H.fmtNum(100)} ${from} becomes ${H.fmtNum(H.convertWeight(100, from, v), 2)} ${v}`;
+          if (!(await UI.confirm(`All your weights (history, routines, body weight) will be converted to ${v}: ${ex}.`, { ok: `Convert to ${v}`, title: `Switch to ${v}?` }))) return;
+          if (!(await DataIO.safetyCopy('unit'))) return;
+        }
+        H.convertWeights(d, from, v);
+        Store.save();
+        App.refresh();
+        if (has) UI.toast(`Weights converted to ${v}`, { action: 'Undo', onAction: DataIO.restoreSafetyCopy });
+        return;
+      }
       Store.data.settings[el.dataset.k] = v;
       Store.save();
       App.applyTheme();
       App.refresh();
     },
-    export: () => {
+    export: async () => {
       if (Store.desktop) { Store.desktop.exportBackup(); return; }
-      const blob = new Blob([JSON.stringify(Store.data, null, 2)], { type: 'application/json' });
+      const blob = new Blob([await DataIO.backupText()], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `workout-tracker-backup-${H.dayKey(new Date())}.json`;
@@ -186,7 +201,7 @@ window.Views = window.Views || {};
       App.go('');
     },
     reset: async () => {
-      if (!(await UI.confirm('This deletes all workouts, history, measurements and custom exercises. A safety copy is kept on this device until the next import or delete; export a backup too if you might need it.', { ok: 'Delete everything', danger: true, title: 'Delete all data?' }))) return;
+      if (!(await UI.confirm('This deletes all workouts, history, measurements, progress photos and custom exercises. A safety copy is kept on this device until the next import or delete; export a backup too if you might need it.', { ok: 'Delete everything', danger: true, title: 'Delete all data?' }))) return;
       if (!(await DataIO.safetyCopy('reset'))) return;
       UI.Timer.stop();
       Store.reset();
@@ -222,6 +237,8 @@ window.Views = window.Views || {};
               await Store.clearLoadError({ force: true });
             }
           } else if (!(await DataIO.safetyCopy('import'))) return;
+          // images first: if one is damaged, nothing has been replaced yet
+          if (window.Photos) await Photos.importData(d.photoData, d.photos);
           Store.replace(d);
           App.applyTheme();
           UI.toast('Backup imported', recovering ? {} : { action: 'Undo', onAction: DataIO.restoreSafetyCopy });

@@ -44,7 +44,7 @@ window.Views = window.Views || {};
     restLabel: s => (s ? (s < 60 ? `${s}s` : H.fmtDur(s)) : 'Off'),
     itemHeader(ctxName, it, i, info, n, extra = '') {
       const e = H.ex(it.exId);
-      return `<div class="item-head">
+      return `<div class="item-head" data-reorder="${ctxName}" data-i="${i}">
         <div class="item-title">
           ${info ? `<span class="ss-badge" title="Superset ${info.letter}">${info.letter}${info.pos}</span>` : ''}
           <button type="button" class="thumb-btn" data-act="ex-info" data-id="${esc(it.exId)}" aria-label="About ${esc(e.name)}">${Charts.exerciseThumb(e)}</button>
@@ -52,8 +52,6 @@ window.Views = window.Views || {};
         </div>
         <div class="item-tools">
           ${extra}
-          <button class="icon-btn" data-act="item-up" data-ctx="${ctxName}" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up" data-tip="Move up">${icon('up')}</button>
-          <button class="icon-btn" data-act="item-down" data-ctx="${ctxName}" data-i="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down" data-tip="Move down">${icon('down')}</button>
           <button class="icon-btn danger" data-act="item-remove" data-ctx="${ctxName}" data-i="${i}" aria-label="Remove exercise" data-tip="Remove exercise">${icon('trash')}</button>
         </div>
       </div>`;
@@ -86,8 +84,6 @@ window.Views = window.Views || {};
   }
 
   App.on({
-    'item-up': el => op(el, (items, i) => { if (i > 0) [items[i - 1], items[i]] = [items[i], items[i - 1]]; }),
-    'item-down': el => op(el, (items, i) => { if (i < items.length - 1) [items[i + 1], items[i]] = [items[i], items[i + 1]]; }),
     'item-remove': async el => {
       const o = ItemOps.ctx[el.dataset.ctx].get();
       const it = o.items[+el.dataset.i];
@@ -133,7 +129,7 @@ window.Views = window.Views || {};
       const it = items[i];
       it.sets.push(c.makeSet(it, el.dataset.type || 'N'));
     }),
-    'set-remove': el => op(el, (items, i, j) => { items[i].sets.splice(j, 1); }),
+    'set-remove': el => ItemOps.removeSet(el.dataset.ctx, +el.dataset.i, +el.dataset.j),
     'set-type': el => op(el, (items, i, j) => { const s = items[i].sets[j]; s.type = NEXT_TYPE[s.type] || 'N'; }),
   });
   App.onChange({
@@ -143,6 +139,222 @@ window.Views = window.Views || {};
   App.onInput({
     'item-note': el => op(el, (items, i) => { items[i].note = el.value; }, false),
   });
+
+  /** Remove set j of item i, with an Undo toast. ctx.afterSets(o, item) runs after either (session: recompute PRs). */
+  ItemOps.removeSet = (ctxName, i, j) => {
+    const c = ItemOps.ctx[ctxName], o = c.get();
+    const it = o && o.items[i];
+    if (!it || !it.sets[j]) return;
+    const [removed] = it.sets.splice(j, 1);
+    const changed = () => { if (c.afterSets) c.afterSets(c.get(), it); c.save(); App.refresh(); };
+    changed();
+    UI.haptic('light');
+    UI.toast('Set deleted', {
+      action: 'Undo',
+      onAction: () => { const now = c.get(); if (!now || !now.items.includes(it)) return; it.sets.splice(Math.min(j, it.sets.length), 0, removed); changed(); },
+    });
+  };
+  /** Put the items in a new order: `order` lists the old indexes, e.g. [2, 0, 1]. Superset links that no
+   *  longer touch are dropped. */
+  ItemOps.applyOrder = (ctxName, order) => {
+    const c = ItemOps.ctx[ctxName], o = c.get();
+    if (!o || order.length !== o.items.length || order.every((v, n) => v === n)) return;
+    o.items = order.map(k => o.items[k]);
+    ItemOps.normalize(o.items);
+    c.save();
+    App.refresh();
+  };
+
+  /* ---------- swipe a set row left to delete ----------
+   * The row follows the finger, a red "Delete" panel trails it; past the threshold (or on a quick flick)
+   * it slides out, its height folds away, then the set is removed (with Undo). Otherwise it springs back. */
+  /** Eat the click that the end of a gesture would produce (a drag that started on a link or button).
+   *  `untilUp`: the finger is still down, so wait for it to lift first. */
+  function swallowClick(untilUp) {
+    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    const stop = () => setTimeout(() => window.removeEventListener('click', eat, true), 50);
+    window.addEventListener('click', eat, { capture: true, once: true });
+    if (untilUp) window.addEventListener('pointerup', stop, { capture: true, once: true }); else stop();
+  }
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let swipe = null;
+  document.addEventListener('pointerdown', e => {
+    const row = e.target.closest && e.target.closest('.sets .set-row:not(.set-head)');
+    if (!row || swipe || e.button > 0) return;
+    if (e.pointerType === 'mouse' && e.target.closest('input, select, button')) return; // mouse: keep text selection
+    const card = row.closest('.item-card'), head = card && card.querySelector('[data-reorder]');
+    if (!head) return;
+    swipe = { row, ctx: head.dataset.reorder, i: +head.dataset.i, j: [...row.parentNode.querySelectorAll('.set-row:not(.set-head)')].indexOf(row),
+      id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, active: false, armed: false, w: row.offsetWidth || 320, trail: [] };
+  });
+  window.addEventListener('pointermove', e => {
+    const s = swipe;
+    if (!s || e.pointerId !== s.id) return;
+    const mx = e.clientX - s.x0, my = e.clientY - s.y0;
+    if (!s.active) {
+      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { swipe = null; return; } // a scroll
+      if (mx > -10 || Math.abs(mx) < Math.abs(my) * 1.2) return;
+      s.active = true;
+      s.row.classList.add('swiping');
+      try { s.row.setPointerCapture(e.pointerId); } catch (err) {}
+      if (document.activeElement && s.row.contains(document.activeElement)) document.activeElement.blur();
+    }
+    const limit = Math.min(140, s.w * 0.4);
+    s.dx = mx < 0 ? mx : mx * 0.15; // resists to the right
+    s.trail.push([e.timeStamp, s.dx]); if (s.trail.length > 6) s.trail.shift();
+    s.row.style.transform = `translateX(${s.dx}px)`;
+    s.row.style.setProperty('--swipe', Math.min(1, -s.dx / limit).toFixed(3));
+    const armed = -s.dx > limit;
+    if (armed !== s.armed) { s.armed = armed; s.row.classList.toggle('swipe-armed', armed); if (armed) UI.haptic('light'); }
+  });
+  const endSwipe = e => {
+    const s = swipe;
+    if (!s || e.pointerId !== s.id) return;
+    swipe = null;
+    if (!s.active) return;
+    swallowClick(); // it may have started on an input or button
+    const [t0, d0] = s.trail[0] || [0, 0], [t1, d1] = s.trail[s.trail.length - 1] || [0, 0];
+    const v = t1 > t0 ? (d1 - d0) / (t1 - t0) : 0; // px per ms
+    const go = e.type === 'pointerup' && (s.armed || (v < -0.5 && s.dx < -40));
+    const row = s.row;
+    row.classList.remove('swiping');
+    if (!go) {
+      row.style.transform = ''; row.style.removeProperty('--swipe'); row.classList.remove('swipe-armed');
+      return;
+    }
+    const done = () => ItemOps.removeSet(s.ctx, s.i, s.j);
+    if (reduceMotion()) { done(); return; }
+    row.classList.add('swipe-out');
+    row.style.setProperty('--swipe', '1');
+    row.style.height = row.offsetHeight + 'px';
+    row.style.transform = 'translateX(-110%)';
+    setTimeout(() => { row.classList.add('fold'); row.style.height = '0px'; }, 160);
+    setTimeout(done, 340);
+  };
+  window.addEventListener('pointerup', endSwipe);
+  window.addEventListener('pointercancel', endSwipe);
+
+  /* ---------- hold an exercise to reorder ----------
+   * Holding an exercise's header opens a compact list of just the names, with the held one already lifted
+   * under the finger: drag it to its place and let go. Without dragging, the list stays open: drag any
+   * row (or focus one and use Alt+↑/↓), then Done. */
+  const HOLD_MS = 420;
+  let hold = null, drag = null, sheet = null;
+  document.addEventListener('pointerdown', e => {
+    const head = e.target.closest && e.target.closest('[data-reorder]');
+    if (!head || sheet || e.button > 0 || e.target.closest('.item-tools, input, select, textarea')) return;
+    const c = ItemOps.ctx[head.dataset.reorder], o = c && c.get();
+    if (!o || o.items.length < 2) return;
+    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, ctx: head.dataset.reorder, i: +head.dataset.i };
+    hold.timer = setTimeout(() => { const h = hold; hold = null; swallowClick(true); openSheet(h.ctx, h.i, h.id, h.y); }, HOLD_MS);
+  });
+  const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
+  window.addEventListener('pointermove', e => { if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) cancelHold(); });
+  window.addEventListener('pointerup', cancelHold);
+  window.addEventListener('pointercancel', cancelHold);
+  window.addEventListener('scroll', cancelHold, true);
+  // no long-press menu or text selection while a hold or drag is going on
+  document.addEventListener('contextmenu', e => { if (hold || drag || (e.target.closest && e.target.closest('[data-reorder]'))) e.preventDefault(); });
+  document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+
+  function openSheet(ctxName, from, pointerId, y) {
+    const o = ItemOps.ctx[ctxName].get();
+    const info = ItemOps.info(o.items);
+    const wrap = document.createElement('div');
+    wrap.className = 'reorder-wrap';
+    wrap.innerHTML = `<div class="reorder glass thick" role="dialog" aria-label="Reorder exercises">
+        <div class="reorder-head"><b>Drag to reorder</b><button class="btn sm primary" data-reorder-done>Done</button></div>
+        <ol class="reorder-list">${o.items.map((it, i) => `<li class="reorder-row" tabindex="0" data-k="${i}">
+          ${info[i] ? `<span class="ss-badge sm">${info[i].letter}${info[i].pos}</span>` : `<span class="reorder-n">${i + 1}</span>`}
+          <span class="reorder-name">${esc(H.ex(it.exId).name)}</span><span class="reorder-grip" aria-hidden="true">${icon('grip')}</span></li>`).join('')}</ol>
+      </div>`;
+    document.body.appendChild(wrap);
+    sheet = { wrap, ctx: ctxName, order: o.items.map((_, i) => i) };
+    requestAnimationFrame(() => wrap.classList.add('open'));
+    UI.haptic('light');
+    wrap.querySelector('[data-reorder-done]').onclick = closeSheet;
+    wrap.addEventListener('pointerdown', e => {
+      if (e.target === wrap) { closeSheet(); return; }
+      const row = e.target.closest('.reorder-row');
+      if (row && e.button <= 0) { e.preventDefault(); startDrag(row, e.pointerId, e.clientY); }
+    });
+    wrap.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeSheet(); return; }
+      const row = e.target.closest('.reorder-row');
+      if (!row || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      const rows = [...wrap.querySelectorAll('.reorder-row')], k = rows.indexOf(row), to = k + (e.key === 'ArrowUp' ? -1 : 1);
+      if (to < 0 || to >= rows.length) return;
+      sheet.order.splice(to, 0, sheet.order.splice(k, 1)[0]);
+      row.parentNode.insertBefore(row, e.key === 'ArrowUp' ? rows[to] : rows[to].nextSibling);
+      row.focus();
+    });
+    // the finger that opened the list is still down: lift its row straight away
+    const row = wrap.querySelectorAll('.reorder-row')[from];
+    if (row) startDrag(row, pointerId, y, true);
+  }
+
+  function startDrag(row, pointerId, y, fromHold) {
+    const list = row.parentNode, rows = [...list.children];
+    const r0 = rows[0].getBoundingClientRect(), r1 = rows[1] ? rows[1].getBoundingClientRect() : r0;
+    const stride = (r1.top - r0.top) || r0.height + 6;
+    const k = rows.indexOf(row), rr = row.getBoundingClientRect();
+    // when lifted by the hold, the row jumps to the finger; when grabbed in the list, it keeps its offset
+    const grab = fromHold ? rr.height / 2 : y - rr.top;
+    drag = { fromHold, row, rows, k, to: k, stride, pointerId, y, top: rr.top, grab, list, raf: 0 };
+    row.classList.add('lifted');
+    list.classList.add('dragging');
+    const place = () => {
+      const d = drag;
+      if (!d) return;
+      const listBox = d.list.getBoundingClientRect();
+      // keep the list scrolling while the finger is near its top or bottom edge
+      const edge = 44;
+      if (d.y < listBox.top + edge) d.list.scrollTop -= Math.ceil((listBox.top + edge - d.y) / 6);
+      else if (d.y > listBox.bottom - edge) d.list.scrollTop += Math.ceil((d.y - listBox.bottom + edge) / 6);
+      const scrolled = d.list.scrollTop - (d.scroll0 == null ? (d.scroll0 = d.list.scrollTop) : d.scroll0);
+      const offset = d.y - d.grab - d.top + scrolled;
+      d.row.style.transform = `translateY(${offset}px) scale(1.03)`;
+      d.to = Math.max(0, Math.min(d.rows.length - 1, d.k + Math.round(offset / d.stride)));
+      d.rows.forEach((r, n) => {
+        if (r === d.row) return;
+        const shift = d.k < d.to && n > d.k && n <= d.to ? -d.stride : d.k > d.to && n >= d.to && n < d.k ? d.stride : 0;
+        r.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+      d.raf = requestAnimationFrame(place);
+    };
+    drag.raf = requestAnimationFrame(place);
+  }
+  window.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.pointerId) drag.y = e.clientY; });
+  const endDrag = e => {
+    const d = drag;
+    if (!d || e.pointerId !== d.pointerId) return;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    d.list.classList.remove('dragging');
+    d.row.classList.remove('lifted');
+    d.rows.forEach(r => { r.style.transform = ''; });
+    if (d.to !== d.k) {
+      sheet.order.splice(d.to, 0, sheet.order.splice(d.k, 1)[0]);
+      d.list.insertBefore(d.row, d.to > d.k ? d.rows[d.to].nextSibling : d.rows[d.to]);
+      UI.haptic('light');
+      // let go after dragging the held exercise: done in one move
+      if (d.fromHold && e.type === 'pointerup') { closeSheet(); return; }
+    }
+    d.row.focus({ preventScroll: true });
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  /** Apply the new order and close the list. */
+  function closeSheet() {
+    if (!sheet) return;
+    const { wrap, ctx, order } = sheet;
+    sheet = null;
+    wrap.classList.remove('open');
+    setTimeout(() => wrap.remove(), 220);
+    ItemOps.applyOrder(ctx, order);
+  }
 
   /* ------------------------------------------------------------------
    * Workout templates list
@@ -226,12 +438,12 @@ window.Views = window.Views || {};
       ${ItemOps.itemHeader('tpl', it, i, info, n, `<button class="icon-btn" data-act="item-replace" data-ctx="tpl" data-i="${i}" aria-label="Replace" data-tip="Replace exercise">${icon('edit')}</button>`)}
       ${ItemOps.itemOptions('tpl', it, i, info, n)}
       <div class="sets tpl-sets">
-        <div class="set-row set-head"><span>Set</span><span>Type</span><span>${F.bLabel}</span><span>${F.aLabel}</span><span></span></div>
+        <div class="set-row set-head"><span>Set</span><span>Type</span><span>${F.aLabel}</span><span>${F.bLabel}</span><span></span></div>
         ${it.sets.map((s, j) => `<div class="set-row t-${s.type}">
           <span><button class="set-badge t-${s.type}" data-act="set-type" data-ctx="tpl" data-i="${i}" data-j="${j}" data-tip="Tap to change type">${labels[j]}</button></span>
           <span><select data-ch="set-type-select" data-ctx="tpl" data-i="${i}" data-j="${j}" aria-label="Set type">${Object.entries(SET_TYPES).map(([k, v]) => `<option value="${k}" ${s.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></span>
-          <span><input inputmode="text" placeholder="${phB}" value="${esc(s[F.b] || '')}" data-in="tpl-set" data-f="${F.b}" data-i="${i}" data-j="${j}" aria-label="Target ${F.bLabel}"></span>
           <span><input inputmode="decimal" placeholder="–" value="${esc(s[F.a] || '')}" data-in="tpl-set" data-f="${F.a}" data-i="${i}" data-j="${j}" aria-label="Target ${F.aLabel}"></span>
+          <span><input inputmode="text" placeholder="${phB}" value="${esc(s[F.b] || '')}" data-in="tpl-set" data-f="${F.b}" data-i="${i}" data-j="${j}" aria-label="Target ${F.bLabel}"></span>
           <span><button class="icon-btn sm" data-act="set-remove" data-ctx="tpl" data-i="${i}" data-j="${j}" aria-label="Remove set">${icon('x')}</button></span>
         </div>`).join('')}
       </div>
@@ -290,8 +502,8 @@ window.Views = window.Views || {};
     'tpl-del': async el => {
       const w = Store.data.workouts.find(x => x.id === el.dataset.id);
       if (!(await UI.confirm(`Delete “${w.name}”? Your logged history is kept.`, { ok: 'Delete', danger: true }))) return;
-      Store.data.workouts = Store.data.workouts.filter(x => x.id !== w.id);
-      Store.save(); App.refresh();
+      DataIO.removeWithUndo('workouts', w.id, `“${w.name}” deleted`);
+      App.refresh();
     },
   });
 
