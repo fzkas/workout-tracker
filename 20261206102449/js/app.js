@@ -21,6 +21,62 @@
   };
   const TAB_OF = { '': '', settings: '', workouts: 'workouts', programs: 'workouts', history: 'workouts', exercises: 'workouts', session: 'workouts', summary: 'workouts', stats: 'stats', report: 'stats', measurements: 'stats' };
   const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].some(([r]) => r === name));
+  const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /** Order of a route in the menu, so a page switch can slide the right way (sub-pages count as their tab). */
+  function navIndex(name) {
+    const i = NAV.findIndex(n => n.route === name);
+    return i >= 0 ? i : Math.max(0, NAV.findIndex(n => n.route === TAB_OF[name]));
+  }
+
+  /* ---------- sliding selection pill ----------
+     Menus and segmented controls are redrawn with innerHTML, so the selected item's background would jump.
+     Before a redraw, capture() notes where each selected item was; apply() then gives every bar one
+     indicator under its selected item and, if that moved, glides it over (stretching a little mid-way). */
+  const Slide = {
+    SEL: '#sidebar nav, #tabbar, #view .subnav, #view .seg',
+    each(raw, fn) {
+      let seg = 0;
+      document.querySelectorAll(this.SEL).forEach(c => {
+        const key = c.id === 'tabbar' ? 'tab' : c.classList.contains('subnav') ? 'sub'
+          : c.classList.contains('seg') ? `seg:${raw}:${seg++}` : 'side';
+        fn(c, key);
+      });
+    },
+    rect(c) {
+      const on = c.querySelector(':scope > .on');
+      if (!on || !c.offsetWidth) return null; // nothing selected, or the bar is hidden at this width
+      return { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
+    },
+    capture(raw) {
+      const out = {};
+      this.each(raw, (c, key) => { const r = this.rect(c); if (r) out[key] = r; });
+      return out;
+    },
+    apply(from, raw) {
+      this.each(raw, (c, key) => {
+        const r = this.rect(c);
+        if (!r) return;
+        let ind = c.querySelector(':scope > .slide-ind');
+        if (!ind) {
+          ind = document.createElement('span');
+          ind.className = 'slide-ind';
+          ind.setAttribute('aria-hidden', 'true');
+          c.prepend(ind);
+        }
+        c.classList.add('slides');
+        const box = b => ({ width: b.w + 'px', height: b.h + 'px', transform: `translate(${b.x}px, ${b.y}px)` });
+        Object.assign(ind.style, box(r));
+        const f = from[key];
+        if (!f || reducedMotion() || !ind.animate || (f.x === r.x && f.y === r.y && f.w === r.w && f.h === r.h)) return;
+        const dx = Math.abs(r.x - f.x), dy = Math.abs(r.y - f.y);
+        const mid = { x: (f.x + r.x) / 2 - dx * 0.12, y: (f.y + r.y) / 2 - dy * 0.12, w: (f.w + r.w) / 2 + dx * 0.24, h: (f.h + r.h) / 2 + dy * 0.24 };
+        ind.animate([box(f), { ...box(mid), offset: 0.45 }, box(r)], { duration: 420, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
+      });
+    },
+  };
+  // bars change size with the window (and the sidebar / tab bar appear at 900 px): keep the pills under their items
+  window.addEventListener('resize', () => { try { Slide.apply({}, App._lastRaw || ''); } catch (err) { /* next render fixes it */ } });
+
   function subnav(name, parts) {
     const g = groupOf(name);
     // only on a section's main pages, not inside an editor or a detail page
@@ -78,6 +134,24 @@
     onChange(map) { Object.assign(this.changes, map); },
     go(hash) { if (location.hash === '#/' + hash) this.render(); else location.hash = '#/' + hash; },
     render() {
+      // A page switch animates with a view transition where the browser has one (Chromium 111+).
+      // The DOM update runs inside it, a frame later; it always reads the latest hash, so a render
+      // asked for while one is pending is already covered.
+      if (this._vt) return;
+      const raw = location.hash.replace(/^#\/?/, '');
+      const switching = this._lastRaw !== undefined && this._lastRaw !== raw;
+      if (switching && document.startViewTransition && !reducedMotion()) {
+        const from = navIndex(this.route && this.route.name), to = navIndex(raw.split('/')[0] || '');
+        document.documentElement.dataset.navDir = to < from ? 'back' : 'fwd';
+        const t = this._vt = document.startViewTransition(() => { this._vt = null; this.paint(true); });
+        // a skipped transition (hidden tab, a newer one) still runs the update; don't report it as an error
+        [t.ready, t.finished, t.updateCallbackDone].forEach(p => p && p.catch(() => {}));
+        return;
+      }
+      this.paint();
+    },
+    /** Draw the current route. `inTransition`: a view transition animates it, so skip the fade-up. */
+    paint(inTransition) {
       const raw = location.hash.replace(/^#\/?/, '');
       const parts = raw.split('/').filter(Boolean);
       const name = parts[0] || '';
@@ -88,6 +162,7 @@
       const y = window.scrollY;
       // A page that throws shows an error card instead of a blank screen; the rest of the app keeps working.
       let failed = null;
+      const pills = Slide.capture(this._lastRaw);
       try {
         el.innerHTML = Store.loadError ? recoveryView(Store.loadError) : subnav(name, parts) + view.render(parts.slice(1));
       } catch (err) { failed = err; }
@@ -95,13 +170,14 @@
         try { view.mount(el, parts.slice(1)); } catch (err) { failed = err; }
       }
       if (failed) { console.error(failed); el.innerHTML = errorView(failed); }
-      // entrance animation only when switching pages, not on in-page refreshes
+      // fade-up entrance on first load and when switching pages without a view transition; not on in-page refreshes
       clearTimeout(this._enterT);
       el.classList.remove('enter');
-      if (!keepScroll) { void el.offsetWidth; el.classList.add('enter'); this._enterT = setTimeout(() => el.classList.remove('enter'), 900); }
+      if (!keepScroll && !inTransition) { void el.offsetWidth; el.classList.add('enter'); this._enterT = setTimeout(() => el.classList.remove('enter'), 900); }
       this._lastRaw = raw;
       window.scrollTo(0, keepScroll ? y : 0);
       try { this.renderNav(); } catch (err) { reportError(err); }
+      try { Slide.apply(pills, raw); } catch (err) { reportError(err); }
       let title = '';
       try { title = view.title ? (typeof view.title === 'function' ? view.title(parts.slice(1)) : view.title) + ' · ' : ''; } catch (err) { /* keep the plain title */ }
       document.title = (failed ? 'Error · ' : title) + 'Workout Tracker';
