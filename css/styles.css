@@ -1399,3 +1399,35 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
   body::after, .card::before, .tile::before { display: none; }
   .card, .tile { background: #fff; border-color: #ddd; }
 }
+
+/* ---------- sliding selection pill (js/app.js: Slide) ---------- */
+#sidebar nav, .subnav, .seg { position: relative; }
+.slide-ind {
+  position: absolute; left: 0; top: 0; border-radius: 999px; pointer-events: none;
+  background: var(--glass-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 10px -2px rgba(0, 0, 0, 0.18);
+}
+.slides > :not(.slide-ind) { position: relative; }
+.slides > .on { background: transparent !important; box-shadow: none !important; }
+
+/* ---------- page switch (view transition; js/app.js: App.render) ----------
+   The menus update at once (their pill glides on its own); only the page content slides and fades,
+   towards the side of the menu item you picked. */
+#view { view-transition-name: page; }
+/* chrome that floats over the page gets its own layer, so the sliding page passes under it, not over it */
+#active-pill a { view-transition-name: active-pill; }
+#timerbar { view-transition-name: timerbar; }
+#tabbar { view-transition-name: tabbar; }
+#toast.show { view-transition-name: toast; } /* a hidden toast would still be drawn */
+::view-transition-old(root), ::view-transition-old(active-pill), ::view-transition-old(timerbar),
+::view-transition-old(tabbar), ::view-transition-old(toast) { display: none; }
+::view-transition-new(root), ::view-transition-new(active-pill), ::view-transition-new(timerbar),
+::view-transition-new(tabbar), ::view-transition-new(toast) { animation: none; }
+::view-transition-group(page), ::view-transition-group(active-pill), ::view-transition-group(timerbar),
+::view-transition-group(tabbar), ::view-transition-group(toast) { animation: none; }
+::view-transition-old(page) { animation: page-out 0.16s ease-in both; }
+::view-transition-new(page) { animation: page-in 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+:root { --page-out: -18px; --page-in: 24px; }
+:root[data-nav-dir="back"] { --page-out: 18px; --page-in: -24px; }
+@keyframes page-out { to { opacity: 0; transform: translateX(var(--page-out)); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--page-in)); } }
