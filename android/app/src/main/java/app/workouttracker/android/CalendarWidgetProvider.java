@@ -8,6 +8,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -130,141 +133,157 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         final float s = scale;
         int W = Math.round(wDp * s), H = Math.round(hDp * s);
 
-        // same palette as the app (css/styles.css): neutral graphite / off-white with one blue accent
-        int bg = night ? 0xF0141417 : 0xF5FFFFFF;
-        int text = night ? 0xFFEDEDF0 : 0xFF111114;
-        int muted = night ? 0xFF8A8A94 : 0xFF868692;
-        int cell = night ? 0xFF1B1B1F : 0xFFF1F1F4;
+        int text = night ? 0xFFF1F2F6 : 0xFF0F1118;
+        int muted = night ? 0xFFCDD1DF : 0xFF474D63;
+        int blue = night ? 0xFF9DC2FF : 0xFF174EBB;
         int accent = night ? 0xFF4A86F7 : 0xFF2F6BED;
-        int accentStrong = night ? 0xFF86ADFF : 0xFF1F55C9;
-        int onAccent = 0xFFFFFFFF;
+        int strong = night ? 0xFF97BCFF : 0xFF1746A6;
 
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Typeface bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
-
-        p.setColor(bg);
-        float corner = (compact ? 18 : 22) * s;
-        c.drawRoundRect(new RectF(0, 0, W, H), corner, corner, p);
+        drawGlass(c, p, W, H, s, night, compact);
 
         LocalDate today = LocalDate.now();
         LocalDate first = today.withDayOfMonth(1);
-        int monthDays = today.lengthOfMonth();
+        int lead = first.getDayOfWeek().getValue() - 1;
+        int rows = (lead + today.lengthOfMonth() + 6) / 7;
+        boolean shortPanel = hDp < (compact ? 135 : 235);
+        float pad = (compact ? (shortPanel ? 6 : 9) : (shortPanel ? 11 : 16)) * s;
+        float width = W - 2 * pad;
+        float header = (compact ? (shortPanel ? 12 : 15) : (shortPanel ? 20 : 24)) * s;
+        float titleWidth = width;
+        float bottom = H - pad;
 
-        float pad = (compact ? 9 : 14) * s;
-        // header: month name + training days this month
-        int trained = 0;
-        for (LocalDate d : days.keySet()) if (d.getYear() == today.getYear() && d.getMonth() == today.getMonth()) trained++;
-        p.setTypeface(bold);
-        p.setColor(text);
-        p.setTextSize((compact ? 12 : 16) * s);
-        String title = today.getMonth().getDisplayName(TextStyle.FULL, Locale.getDefault()) + (compact ? "" : " " + today.getYear());
-        title = title.substring(0, 1).toUpperCase(Locale.getDefault()) + title.substring(1);
-        float headerBase = pad + (compact ? 11 : 15) * s;
-        c.drawText(title, compact ? pad + 2 * s : pad, headerBase, p);
-        p.setTypeface(Typeface.DEFAULT);
-        float footerH = 0;
         if (!compact) {
-        p.setColor(muted);
-        p.setTextSize(12 * s);
-        p.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(trained + (trained == 1 ? " day" : " days"), W - pad, headerBase, p);
+            int trained = 0, thisWeek = 0;
+            LocalDate ws = weekStart(today);
+            for (Map.Entry<LocalDate, Integer> entry : days.entrySet()) {
+                LocalDate d = entry.getKey();
+                if (d.withDayOfMonth(1).equals(first)) trained++;
+                if (!d.isBefore(ws) && d.isBefore(ws.plusDays(7))) thisWeek += entry.getValue();
+            }
 
-        // footer: streak line
-        int streak = weekStreak(days, today);
-        int thisWeek = 0;
-        LocalDate ws = weekStart(today);
-        for (Map.Entry<LocalDate, Integer> e : days.entrySet())
-            if (!e.getKey().isBefore(ws) && e.getKey().isBefore(ws.plusDays(7))) thisWeek += e.getValue();
-        String streakText = streak > 0
-                ? "🔥 " + streak + "-week streak"
-                : "Start a streak this week";
-        String weekText = thisWeek + (thisWeek == 1 ? " workout" : " workouts") + " this week";
-        footerH = 30 * s;
-        float footerBase = H - pad - 6 * s;
-        p.setTextAlign(Paint.Align.LEFT);
-        p.setTypeface(bold);
-        p.setTextSize(13 * s);
-        p.setColor(streak > 0 ? accentStrong : muted);
-        c.drawText(streakText, pad, footerBase, p);
-        p.setTypeface(Typeface.DEFAULT);
-        p.setColor(muted);
-        p.setTextSize(12 * s);
-        p.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(weekText, W - pad, footerBase, p);
+            String count = trained + (trained == 1 ? " day" : " days");
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize((shortPanel ? 10 : 12) * s);
+            float pill = p.measureText(count) + 18 * s;
+            p.setColor(night ? 0x354A86F7 : 0x212F6BED);
+            c.drawRoundRect(W - pad - pill, pad, W - pad, pad + header, header / 2, header / 2, p);
+            p.setColor(blue);
+            p.setTextAlign(Paint.Align.CENTER);
+            label(c, p, count, W - pad - pill / 2, pad + header / 2);
+            titleWidth -= pill + 8 * s;
+
+            int streak = weekStreak(days, today);
+            String streakText = streak > 0 ? streak + "-week streak" : "Start a streak";
+            String weekText = thisWeek + (thisWeek == 1 ? " workout" : " workouts") + " this week";
+            p.setTextSize((shortPanel ? 10 : 12) * s);
+            float streakWidth = p.measureText(streakText);
+            p.setTypeface(Typeface.DEFAULT);
+            p.setTextSize((shortPanel ? 10 : 11) * s);
+            if (shortPanel && streakWidth + 12 * s + p.measureText(weekText) > width) {
+                weekText = thisWeek + " this week";
+            }
+            boolean stack = streakWidth + 12 * s + p.measureText(weekText) > width;
+            float footerY = bottom - 7 * s;
+            p.setColor(muted);
+            p.setTextAlign(stack ? Paint.Align.CENTER : Paint.Align.RIGHT);
+            label(c, p, weekText, stack ? W / 2f : W - pad, footerY);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize((shortPanel ? 10 : 12) * s);
+            p.setColor(blue);
+            p.setTextAlign(stack ? Paint.Align.CENTER : Paint.Align.LEFT);
+            label(c, p, streakText, stack ? W / 2f : pad, footerY - (stack ? 14 * s : 0));
+            bottom -= (stack ? 34 : shortPanel ? 17 : 23) * s;
+            p.setColor(night ? 0x30FFFFFF : 0x241E2850);
+            p.setStrokeWidth(s);
+            c.drawLine(pad, bottom, W - pad, bottom, p);
+            bottom -= 4 * s;
         }
 
-        // grid
-        int lead = first.getDayOfWeek().getValue() - 1; // Monday = 0
-        int rows = (int) Math.ceil((lead + monthDays) / 7.0);
-        float labelsTop = headerBase + (compact ? 3 : 10) * s;
-        float labelsH = (compact ? 12 : 18) * s;
-        float gridTop = labelsTop + labelsH;
-        float gridBottom = H - pad - footerH;
-        float gap = (compact ? 2 : 4) * s;
-        float cellW = (W - 2 * pad - 6 * gap) / 7f;
-        // cells stretch to fill tall widgets (up to 1.35x as tall as wide); any leftover space centres the grid
-        float cellH = Math.min(cellW * (compact ? 1.7f : 1.35f), (gridBottom - gridTop - (rows - 1) * gap) / rows);
-        if (cellH < 8 * s) cellH = 8 * s;
-        float gridW = 7 * cellW + 6 * gap;
-        float left = (W - gridW) / 2f;
-        float spare = gridBottom - gridTop - (rows * cellH + (rows - 1) * gap);
-        if (spare > 0) gridTop += spare / 2f;
+        Locale locale = Locale.getDefault();
+        String title = today.getMonth().getDisplayName(TextStyle.FULL, locale) + (compact ? "" : " " + today.getYear());
+        title = title.substring(0, 1).toUpperCase(locale) + title.substring(1);
+        p.setColor(text);
+        p.setTextAlign(compact ? Paint.Align.CENTER : Paint.Align.LEFT);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize((compact ? (shortPanel ? 11 : 13) : (shortPanel ? 15 : 19)) * s);
+        if (p.measureText(title) > titleWidth) p.setTextSize(p.getTextSize() * titleWidth / p.measureText(title));
+        label(c, p, title, compact ? W / 2f : pad, pad + header / 2);
 
+        float top = pad + header + (shortPanel ? 1 : compact ? 2 : 7) * s;
+        float labelsH = (shortPanel ? (compact ? 10 : 14) : (compact ? 12 : 18)) * s;
+        float col = width / 7;
+        float row = Math.min(col * 1.6f, (bottom - top - labelsH) / rows);
+        top += (bottom - top - labelsH - rows * row) / 2;
         String[] labels = {"M", "T", "W", "T", "F", "S", "S"};
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTextSize((compact ? 8 : 11) * s);
+        p.setTextSize((compact ? 8 : 10) * s);
         p.setColor(muted);
-        for (int i = 0; i < 7; i++) c.drawText(labels[i], left + i * (cellW + gap) + cellW / 2f, labelsTop + (compact ? 9 : 13) * s, p);
+        for (int i = 0; i < 7; i++) label(c, p, labels[i], pad + (i + .5f) * col, top + labelsH / 2);
 
-        float radius = Math.min(cellW, cellH) * 0.28f;
-        float numSize = compact ? Math.min(9.5f * s, cellH * 0.58f) : Math.min(13 * s, cellH * 0.45f);
-        // trailing days of the previous month, faded (so this week is complete)
-        for (int i = 0; i < lead; i++) {
-            LocalDate d = first.minusDays(lead - i);
-            float x = left + i * (cellW + gap), y = gridTop;
-            RectF rect = new RectF(x, y, x + cellW, y + cellH);
-            Integer count = days.get(d);
-            boolean done = count != null && count > 0;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(done ? accent : cell);
-            p.setAlpha(done ? 110 : 90);
-            c.drawRoundRect(rect, radius, radius, p);
-            p.setAlpha(255);
-            p.setTypeface(Typeface.DEFAULT);
-            p.setTextSize(numSize);
-            p.setColor(done ? onAccent : muted);
-            p.setAlpha(150);
-            Paint.FontMetrics fm = p.getFontMetrics();
-            c.drawText(String.valueOf(d.getDayOfMonth()), rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, p);
-            p.setAlpha(255);
-        }
-        for (int day = 1; day <= monthDays; day++) {
-            int idx = lead + day - 1;
-            int r = idx / 7, col = idx % 7;
-            float x = left + col * (cellW + gap), y = gridTop + r * (cellH + gap);
-            RectF rect = new RectF(x, y, x + cellW, y + cellH);
-            LocalDate d = first.withDayOfMonth(day);
-            Integer count = days.get(d);
-            boolean done = count != null && count > 0;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(done ? (count > 1 ? accentStrong : accent) : cell);
-            c.drawRoundRect(rect, radius, radius, p);
-            if (d.equals(today)) {
+        float size = Math.min(col, row);
+        float radius = size * .46f;
+        p.setTextSize(Math.min((compact ? 10 : 14) * s, size * .48f));
+        for (int i = 0; i < lead + today.lengthOfMonth(); i++) {
+            LocalDate d = first.plusDays(i - lead);
+            float x = pad + (i % 7 + .5f) * col;
+            float y = top + labelsH + (i / 7 + .5f) * row;
+            int count = days.getOrDefault(d, 0);
+            boolean current = d.equals(today);
+            if (count > 0) {
+                p.setColor(count > 1 ? strong : accent);
+                if (i < lead) p.setAlpha(110);
+                c.drawCircle(x, y, radius, p);
+            }
+            if (current) {
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth((compact ? 1.5f : 2f) * s);
-                p.setColor(done ? onAccent : text);
-                RectF inset = new RectF(rect.left + s, rect.top + s, rect.right - s, rect.bottom - s);
-                c.drawRoundRect(inset, radius, radius, p);
+                float stroke = Math.min(1.6f * s, size * .08f);
+                p.setStrokeWidth(stroke);
+                p.setColor(count > 0 ? 0xFFFFFFFF : blue);
+                c.drawCircle(x, y, radius - stroke / 2, p);
                 p.setStyle(Paint.Style.FILL);
             }
-            p.setTypeface(done || d.equals(today) ? bold : Typeface.DEFAULT);
-            p.setTextSize(numSize);
-            p.setColor(done ? onAccent : (d.isAfter(today) ? muted : text));
-            Paint.FontMetrics fm = p.getFontMetrics();
-            c.drawText(String.valueOf(day), rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, p);
+            p.setTypeface(count > 0 || current ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            p.setColor(count > 0 ? (night ? 0xFF07132C : 0xFFFFFFFF)
+                    : current ? blue : d.isAfter(today) ? muted : text);
+            if (i < lead) p.setColor(muted);
+            label(c, p, String.valueOf(d.getDayOfMonth()), x, y);
         }
         return bmp;
+    }
+
+    private static void label(Canvas c, Paint p, String text, float x, float y) {
+        c.drawText(text, x, y - (p.ascent() + p.descent()) / 2, p);
+    }
+
+    // RemoteViews can't sample the wallpaper. Tint the translucent sheet like css/glass.css
+    // and draw the reflected light along the edge, all in the existing bitmap.
+    private static void drawGlass(Canvas c, Paint p, float w, float h, float s, boolean night, boolean compact) {
+        float corner = (compact ? 20 : 26) * s;
+        RectF panel = new RectF(s, s, w - s, h - s);
+        p.setColor(night ? 0xD9141520 : 0xDAF8F9FC);
+        c.drawRoundRect(panel, corner, corner, p);
+        p.setColor(0xFFFFFFFF);
+        float reach = Math.min(w, h) * .78f;
+        glow(c, p, panel, corner, 0, 0, reach, night ? 0x594575E8 : 0x555A87FF);
+        glow(c, p, panel, corner, w, h * .12f, reach, night ? 0x42774EDD : 0x40A578FF);
+        glow(c, p, panel, corner, 0, h, reach, night ? 0x302EAAC2 : 0x3546C8DC);
+        glow(c, p, panel, corner, w, h, reach, night ? 0x32C34A86 : 0x38FF78B4);
+
+        int[] rim = night ? new int[]{0xC0FFFFFF, 0x22FFFFFF, 0x55B1C6FF, 0x19FFFFFF, 0x90FFFFFF}
+                          : new int[]{0xFFFFFFFF, 0x65FFFFFF, 0xBBB2C6FF, 0x55FFFFFF, 0xFFFFFFFF};
+        p.setShader(new LinearGradient(0, 0, w, h, rim, null, Shader.TileMode.CLAMP));
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.5f * s);
+        c.drawRoundRect(panel, corner, corner, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(null);
+    }
+
+    private static void glow(Canvas c, Paint p, RectF panel, float corner, float x, float y, float radius, int color) {
+        p.setShader(new RadialGradient(x, y, radius, color, color & 0x00FFFFFF, Shader.TileMode.CLAMP));
+        c.drawRoundRect(panel, corner, corner, p);
     }
 }
