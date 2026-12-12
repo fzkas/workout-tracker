@@ -68,8 +68,9 @@
         c.classList.add('slides');
         bars.push([c, key, ind]);
       });
-      bars.forEach(([c, key, ind]) => {
-        const r = this.rect(c);
+      // Width and height writes invalidate layout. Finish all reads before positioning any pill.
+      const positions = bars.map(([c, key, ind]) => [this.rect(c), key, ind]);
+      positions.forEach(([r, key, ind]) => {
         if (!r) return; // hidden at this width: placed by the resize handler once it shows
         const box = b => ({ width: b.w + 'px', height: b.h + 'px', transform: `translate(${b.x}px, ${b.y}px)` });
         Object.assign(ind.style, box(r));
@@ -84,53 +85,93 @@
   // bars change size with the window (and the sidebar / tab bar appear at 900 px): keep the pills under their items
   window.addEventListener('resize', () => { try { Slide.apply({}, App._lastRaw || ''); } catch (err) { /* next render fixes it */ } });
 
-  // Keep the tab links and pill mounted so a page redraw doesn't restart the slide.
+  // Delegate to the same controls Slide paints, including those recreated on refresh.
   const tabbar = document.getElementById('tabbar');
   let gesture = null, tabHash = null;
-  function previewTab(x, dragging) {
-    const { tabs, pill } = gesture;
-    const nearest = tabs.reduce((a, b) => Math.abs(x - a.center) < Math.abs(x - b.center) ? a : b);
-    const center = dragging ? Math.max(tabs[0].center, Math.min(x, tabs[tabs.length - 1].center)) : nearest.center;
-    tabbar.classList.toggle('dragging', dragging);
-    pill.style.transform = `translate(${center - nearest.width / 2}px, ${nearest.top}px)`;
-    tabs.forEach(t => t.link.classList.toggle('on', t === nearest));
-    return nearest.link.hash;
+  const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+
+  function preview(item, x = item.x, y = item.y) {
+    const { items, pill } = gesture;
+    Object.assign(pill.style, {
+      width: item.w + 'px', height: item.h + 'px', transform: `translate(${x}px, ${y}px)`,
+    });
+    items.forEach(t => t.el.classList.toggle('on', t === item));
   }
-  tabbar.addEventListener('pointerdown', e => {
+
+  function pointAt(e, dragging) {
+    const { bar, items, left, top, vertical } = gesture;
+    const x = e.clientX - left, y = e.clientY - top;
+    // Distance to the actual hit boxes handles unequal widths and wrapped rows.
+    const distance = t => Math.hypot(x - clamp(x, t.x, t.x + t.w), y - clamp(y, t.y, t.y + t.h));
+    const item = items.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+    bar.classList.toggle('dragging', dragging);
+    if (!dragging) preview(item);
+    else if (vertical) preview(item, item.x, clamp(y - item.h / 2, items[0].y, items[items.length - 1].y));
+    else {
+      const row = items.filter(t => t.y === item.y);
+      const last = row[row.length - 1];
+      preview(item, clamp(x - item.w / 2, row[0].x, last.x + last.w - item.w));
+    }
+    return item.el;
+  }
+
+  document.addEventListener('pointerdown', e => {
     if (gesture || !e.isPrimary || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const pill = tabbar.querySelector('.slide-ind');
+    const bar = e.target.closest(Slide.SEL);
+    if (!bar) return;
+    const pill = bar.querySelector(':scope > .slide-ind');
     if (!pill) return;
-    const tabs = Array.from(tabbar.querySelectorAll('a'), link => ({
-      link, top: link.offsetTop, width: link.offsetWidth, center: link.offsetLeft + link.offsetWidth / 2,
+    const items = Array.from(bar.querySelectorAll(':scope > a, :scope > button'), el => ({
+      el, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight,
     }));
-    const left = tabbar.getBoundingClientRect().left;
-    tabbar.setPointerCapture(e.pointerId);
-    gesture = { id: e.pointerId, left, start: e.clientX, tabs, pill, original: tabs.find(t => t.link.classList.contains('on')) };
-    previewTab(e.clientX - left, false);
+    const original = items.find(t => t.el.classList.contains('on'));
+    if (!original) return;
+    const rect = bar.getBoundingClientRect();
+    const vertical = bar !== tabbar && !bar.classList.contains('seg') && !bar.classList.contains('subnav');
+    bar.setPointerCapture(e.pointerId);
+    if (pill.getAnimations) for (const animation of pill.getAnimations()) animation.cancel();
+    gesture = { id: e.pointerId, bar, pill, items, original, vertical, start: vertical ? e.clientY : e.clientX,
+      left: rect.left + bar.clientLeft, top: rect.top + bar.clientTop };
+    pointAt(e, false);
   });
-  tabbar.addEventListener('pointermove', e => {
+  document.addEventListener('pointermove', e => {
     if (!gesture || gesture.id !== e.pointerId) return;
-    if (!gesture.dragging && Math.abs(e.clientX - gesture.start) < 5) return;
+    const pos = gesture.vertical ? e.clientY : e.clientX;
+    if (!gesture.dragging && Math.abs(pos - gesture.start) < 5) return;
     gesture.dragging = true;
-    previewTab(e.clientX - gesture.left, true);
+    pointAt(e, true);
   });
   function finishTab(e) {
     if (!gesture || gesture.id !== e.pointerId) return;
-    const commit = e.type === 'pointerup';
-    const hash = previewTab(commit ? e.clientX - gesture.left : gesture.original.center, false);
+    const { bar, original } = gesture;
+    bar.classList.remove('dragging');
+    if (e.type !== 'pointerup') {
+      preview(original);
+      gesture = null;
+      return;
+    }
+    const el = pointAt(e, false);
+    if (!el.hash) {
+      // A refresh captures the preview as its starting position. If the action waits for
+      // confirmation instead, keep showing the saved value until the user accepts.
+      el.click();
+      if (bar.isConnected) preview(original);
+      gesture = null;
+      return;
+    }
     gesture = null;
-    if (commit && hash !== location.hash) {
-      tabHash = hash;
-      location.hash = hash;
+    if (el.hash !== location.hash) {
+      tabHash = el.hash;
+      location.hash = el.hash;
     }
   }
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) tabbar.addEventListener(type, finishTab);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) document.addEventListener(type, finishTab);
 
   function subnav(name, parts) {
     const g = groupOf(name);
     // only on a section's main pages, not inside an editor or a detail page
     if (!g || (parts.length > 1 && name !== 'report')) return '';
-    return `<nav class="subnav" aria-label="Section">${GROUPS[g].map(([r, l]) => `<a href="#/${r}" class="${r === name ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
+    return `<nav class="subnav" aria-label="Section">${GROUPS[g].map(([r, l]) => `<a draggable="false" href="#/${r}" class="${r === name ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   }
 
   /* ---------- errors ---------- */
@@ -252,7 +293,7 @@
       document.getElementById('sidebar').innerHTML = `
         <div class="brand">${icon('flame')}<span>Workout Tracker</span></div>
         ${active ? `<a href="#/session" class="nav-active ${cur === 'session' ? 'on' : ''}"><span class="pulse"></span><span><b>${H.esc(active.name)}</b><small data-clock-since="${active.start}">${H.fmtDur((Date.now() - active.start) / 1000)}</small></span></a>` : ''}
-        <nav>${NAV.map(n => `<a href="#/${n.route}" class="${cur === n.route ? 'on' : ''}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}</nav>
+        <nav>${NAV.map(n => `<a draggable="false" href="#/${n.route}" class="${cur === n.route ? 'on' : ''}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}</nav>
         <button class="nav-timer" data-act="open-timer">${icon('timer')}<span>Timer</span></button>`;
       const tab = TAB_OF[cur] !== undefined ? TAB_OF[cur] : '';
       if (!tabbar.firstChild) tabbar.innerHTML = NAV.filter(n => n.tab).map(n => `<a draggable="false" href="#/${n.route}">${icon(n.icon)}<span>${n.label}</span></a>`).join('');

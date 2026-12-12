@@ -27,11 +27,12 @@ window.Views = window.Views || {};
   function measureChanges(mStart, mEnd) {
     const endKey = H.dayKey(H.addDays(mEnd, -1));
     const startKey = H.dayKey(mStart);
+    const measurements = H.sortedMeasurements();
     const rows = H.MEASURE_FIELDS.map(f => {
-      const inMonth = H.sortedMeasurements().filter(m => m[f.key] != null && m.date >= startKey && m.date <= endKey);
+      const inMonth = measurements.filter(m => m[f.key] != null && m.date >= startKey && m.date <= endKey);
       if (!inMonth.length) return null;
       const last = inMonth[inMonth.length - 1][f.key];
-      const before = H.sortedMeasurements().filter(m => m[f.key] != null && m.date < startKey);
+      const before = measurements.filter(m => m[f.key] != null && m.date < startKey);
       const base = before.length ? before[before.length - 1][f.key] : inMonth[0][f.key];
       const d = last - base;
       return `<tr><td>${f.label}</td><td class="num">${H.fmtNum(last, 1)} ${H.unitFor(f)}</td><td class="num ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d > 0 ? '+' : ''}${H.fmtNum(d, 1)}</td></tr>`;
@@ -61,20 +62,13 @@ window.Views = window.Views || {};
       const isFuture = mStart > new Date();
       const daysInMonth = new Date(mStart.getFullYear(), mStart.getMonth() + 1, 0).getDate();
       const elapsedDays = mEnd <= new Date() ? daysInMonth : Math.max(1, new Date().getDate());
-      const gs = H.groupSets(ss);
+      const gs = H.groupSets(ss), previousGroups = B.n ? H.groupSets(ps) : null;
       const ms = H.muscleSets(ss);
       const exStats = H.exerciseStats(ss).sort((a, b) => b.sets - a.sets || b.volume - a.volume);
       const prs = H.prsBetween(mStart, mEnd).filter(x => x.prev > 0);
       const longest = ss.slice().sort((a, b) => H.sessionStats(b).duration - H.sessionStats(a).duration)[0];
       const heaviest = ss.slice().sort((a, b) => H.sessionStats(b).volume - H.sessionStats(a).volume)[0];
-      const weeks = [];
-      let w = H.startOfWeek(mStart);
-      while (w < mEnd) {
-        const n = H.addDays(w, 7);
-        const ws = ss.filter(s => s.start >= +w && s.start < +n);
-        weeks.push({ label: `Wk ${w.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`, value: ws.reduce((a, s) => a + H.sessionStats(s).volume, 0), n: ws.length });
-        w = n;
-      }
+      const weeks = Views.stats.weeklySeries(ss, mStart, mEnd, group => group.reduce((a, s) => a + H.sessionStats(s).volume, 0));
       const topGroup = Object.entries(gs).sort((a, b) => b[1] - a[1])[0];
       const leastGroup = Object.entries(gs).sort((a, b) => a[1] - b[1])[0];
 
@@ -103,7 +97,7 @@ window.Views = window.Views || {};
         </div>
         <div class="grid-3">
           <div class="card"><div class="card-head"><h2>Training days</h2></div>${miniCal(mStart)}</div>
-          <div class="card"><div class="card-head"><h2>Volume by week</h2></div>${Charts.columns(weeks.map(x => ({ label: x.label.replace('Wk ', ''), value: x.value, tip: `${x.label}: ${H.fmtVol(x.value)} · ${x.n} workout${x.n === 1 ? '' : 's'}` })), { height: 200 })}</div>
+          <div class="card"><div class="card-head"><h2>Volume by week</h2></div>${Charts.columns(weeks.map(x => ({ label: x.label, value: x.value, tip: `Wk ${x.label}: ${H.fmtVol(x.value)} · ${x.count} workout${x.count === 1 ? '' : 's'}` })), { height: 200 })}</div>
           <div class="card"><div class="card-head"><h2>Highlights</h2></div>
             <ul class="highlights">
               ${longest ? `<li><span>Longest workout</span><a class="link" href="#/history/${longest.id}">${esc(longest.name)}</a><b>${H.fmtDurLong(H.sessionStats(longest).duration)}</b></li>` : ''}
@@ -115,7 +109,7 @@ window.Views = window.Views || {};
         </div>
         <div class="grid-2">
           <div class="card"><div class="card-head"><h2>Sets per body group</h2></div>
-            ${Charts.barList(Object.keys(ExerciseDB.GROUPS).map(g => ({ label: g, value: gs[g], color: Charts.groupColor(g), display: `${gs[g]}${B.n ? ` (${gs[g] - H.groupSets(ps)[g] >= 0 ? '+' : ''}${gs[g] - H.groupSets(ps)[g]})` : ''}` })))}
+            ${Charts.barList(Object.keys(ExerciseDB.GROUPS).map(g => ({ label: g, value: gs[g], color: Charts.groupColor(g), display: `${gs[g]}${B.n ? ` (${gs[g] - previousGroups[g] >= 0 ? '+' : ''}${gs[g] - previousGroups[g]})` : ''}` })))}
             ${B.n ? '<p class="muted small">In brackets: change vs previous month.</p>' : ''}
           </div>
           <div class="card"><div class="card-head"><h2>Muscle map</h2></div>${Charts.bodyMap(ms)}</div>

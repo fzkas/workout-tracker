@@ -359,11 +359,10 @@ window.Views = window.Views || {};
   /* ------------------------------------------------------------------
    * Workout templates list
    * ------------------------------------------------------------------ */
-  function templateCard(w) {
+  function templateCard(w, lastDone) {
     const groups = new Set();
     w.items.forEach(it => H.ex(it.exId).primary.forEach(m => groups.add(ExerciseDB.MUSCLE_GROUP[m])));
     const info = ItemOps.info(w.items);
-    const lastDone = Store.data.sessions.filter(s => s.workoutId === w.id).sort((a, b) => b.start - a.start)[0];
     return `<div class="card tpl-card">
       <div class="card-head"><h2>${esc(w.name)}</h2>
         <div class="row gap-s">
@@ -387,11 +386,16 @@ window.Views = window.Views || {};
     render(p) {
       if (p[0]) return editor.render(p[0]);
       const ws = Store.data.workouts;
+      const latest = new Map();
+      if (ws.length) for (const session of Store.data.sessions) {
+        const id = session.workoutId, prev = latest.get(id);
+        if (!prev || session.start > prev.start) latest.set(id, session);
+      }
       return `<header class="page-head">
           <div><h1>Workouts</h1><p class="muted">Your saved routines. Create as many as you like.</p></div>
           <div class="row gap-s"><button class="btn ghost" data-act="start-empty">${icon('play')} Empty workout</button><a class="btn primary" href="#/workouts/new">${icon('plus')} New workout</a></div>
         </header>
-        ${ws.length ? `<div class="card-grid">${ws.map(templateCard).join('')}</div>` : `
+        ${ws.length ? `<div class="card-grid">${ws.map(w => templateCard(w, latest.get(w.id))).join('')}</div>` : `
           <div class="empty card">
             ${icon('dumbbell', 'big')}
             <h2>No workouts yet</h2>

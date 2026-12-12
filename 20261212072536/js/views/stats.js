@@ -12,13 +12,17 @@ window.Views = window.Views || {};
   let period = '90';
 
   function weeklySeries(sessions, from, to, valueFn) {
+    // Use local Mondays instead of fixed millisecond intervals across daylight saving changes.
+    const groups = new Map();
+    for (const s of sessions) {
+      const key = +H.startOfWeek(s.start);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(s);
+    }
     const out = [];
-    let w = H.startOfWeek(from);
-    while (w < to) {
-      const next = H.addDays(w, 7);
-      const ss = sessions.filter(s => s.start >= +w && s.start < +next);
-      out.push({ t: +w, label: w.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), value: valueFn(ss) });
-      w = next;
+    for (let w = H.startOfWeek(from); w < to; w = H.addDays(w, 7)) {
+      const ss = groups.get(+w) || [];
+      out.push({ t: +w, label: H.fmtDate(w, { month: 'short', day: 'numeric' }), value: valueFn(ss), count: ss.length });
     }
     return out;
   }
@@ -74,18 +78,18 @@ window.Views = window.Views || {};
       const now = new Date();
       const to = H.addDays(H.startOfDay(now), 1);
       const all = Store.data.sessions;
-      const first = all.length ? Math.min(...all.map(s => s.start)) : +now;
+      const first = !P.days && all.length ? all.reduce((min, s) => Math.min(min, s.start), Infinity) : +now;
       const from = P.days ? H.addDays(to, -P.days) : H.startOfDay(first);
       const ss = H.sessionsBetween(from, to);
       const stats = ss.map(H.sessionStats);
       const sum = k => stats.reduce((a, s) => a + s[k], 0);
       const gs = H.groupSets(ss);
       const ms = H.muscleSets(ss);
-      const ex = H.exerciseStats(ss).sort((a, b) => b.sets - a.sets || b.volume - a.volume);
+      // Use the revision cache only when the range includes every stored workout.
+      const ex = H.exerciseStats(ss.length === all.length ? all : ss).sort((a, b) => b.sets - a.sets || b.volume - a.volume);
       const weeks = Math.max(1, (to - from) / (7 * 864e5));
       const groupRows = Object.keys(ExerciseDB.GROUPS).map(g => ({ label: g, value: gs[g], color: Charts.groupColor(g), display: `${gs[g]}`, sub: `· ${H.fmtNum(gs[g] / weeks, 1)}/wk` }));
       const volWeeks = weeklySeries(ss, from, to, w => w.reduce((a, s) => a + H.sessionStats(s).volume, 0));
-      const cntWeeks = weeklySeries(ss, from, to, w => w.length);
 
       return `<header class="page-head">
           <div><h1>Statistics</h1><p class="muted">${H.fmtDate(from)} – ${H.fmtDate(H.addDays(to, -1))}</p></div>
@@ -137,7 +141,7 @@ window.Views = window.Views || {};
 
         <div class="grid-2">
           <div class="card"><div class="card-head"><h2>Volume per week</h2><span class="muted small">${Store.data.settings.unit}</span></div>${Charts.columns(volWeeks.map(w => ({ label: w.label, value: w.value, tip: `Week of ${w.label}: ${H.fmtVol(w.value)}` })))}</div>
-          <div class="card"><div class="card-head"><h2>Workouts per week</h2></div>${Charts.columns(cntWeeks.map(w => ({ label: w.label, value: w.value, tip: `Week of ${w.label}: ${w.value} workout${w.value === 1 ? '' : 's'}` })), { fmt: v => String(Math.round(v * 10) / 10) })}</div>
+          <div class="card"><div class="card-head"><h2>Workouts per week</h2></div>${Charts.columns(volWeeks.map(w => ({ label: w.label, value: w.count, tip: `Week of ${w.label}: ${w.count} workout${w.count === 1 ? '' : 's'}` })), { fmt: v => String(Math.round(v * 10) / 10) })}</div>
         </div>`}`;
     },
   };

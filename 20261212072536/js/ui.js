@@ -273,29 +273,34 @@
       const el = m.el;
       const listEl = el.querySelector('.picker-list');
       const okBtn = el.querySelector('[data-ok]');
-      const row = e => {
+      const updateCount = () => {
+        okBtn.disabled = !selected.length;
+        okBtn.textContent = selected.length ? `Add ${selected.length}` : 'Add';
+      };
+      const row = (e, colors) => {
         const idx = selected.indexOf(e.id);
         return `<div class="ex-row ${idx >= 0 ? 'sel' : ''}" data-pick="${e.id}" role="button" tabindex="0" aria-pressed="${idx >= 0}">
           <span class="ex-check">${idx >= 0 ? (multi ? idx + 1 : icon('check')) : ''}</span>
-          ${Charts.exerciseThumb(e)}
+          ${Charts.exerciseThumb(e, '', colors)}
           <span class="ex-main"><b>${esc(e.name)}</b><span class="tags">${muscleTags(e)}</span></span>
           ${favBtn(e.id)}${infoBtn(e.id)}
         </div>`;
       };
       const renderList = () => {
         const items = filterExercises(pickerState);
+        const colors = Charts.thumbColors();
+        const renderRow = e => row(e, colors);
         const plain = !pickerState.q.trim() && !pickerState.eq.size && !pickerState.group && !pickerState.fav;
         let html = '';
         if (plain) {
           const favs = (Store.data.favorites || []).map(H.ex).filter(e => e.name !== 'Unknown exercise');
           const recents = recentExercises().map(H.ex);
-          if (favs.length) html += `<div class="list-head">${icon('star')} Favorites</div>` + favs.map(row).join('');
-          if (recents.length) html += `<div class="list-head">${icon('history')} Recent</div>` + recents.map(row).join('');
+          if (favs.length) html += `<div class="list-head">${icon('star')} Favorites</div>` + favs.map(renderRow).join('');
+          if (recents.length) html += `<div class="list-head">${icon('history')} Recent</div>` + recents.map(renderRow).join('');
           if (html) html += '<div class="list-head">All exercises</div>';
         }
-        listEl.innerHTML = items.length ? html + items.map(row).join('') : '<div class="empty-mini">No exercises match. Try clearing a filter.</div>';
-        okBtn.disabled = !selected.length;
-        okBtn.textContent = selected.length ? `Add ${selected.length}` : 'Add';
+        listEl.innerHTML = items.length ? html + items.map(renderRow).join('') : '<div class="empty-mini">No exercises match. Try clearing a filter.</div>';
+        updateCount();
       };
       const renderFilters = () => {
         el.querySelector('.picker-filters').innerHTML = exerciseFilterBar(pickerState, 'pk');
@@ -325,7 +330,15 @@
           if (!multi) { done = true; m.close(); res([id]); return; }
           const i = selected.indexOf(id);
           i >= 0 ? selected.splice(i, 1) : selected.push(id);
-          renderList(); return;
+          // Keep the focused row mounted. Favorites and Recent can repeat the same exercise.
+          listEl.querySelectorAll(`[data-pick].sel, [data-pick="${CSS.escape(id)}"]`).forEach(item => {
+            const index = selected.indexOf(item.dataset.pick);
+            item.classList.toggle('sel', index >= 0);
+            item.setAttribute('aria-pressed', String(index >= 0));
+            item.querySelector('.ex-check').textContent = index >= 0 ? String(index + 1) : '';
+          });
+          updateCount();
+          return;
         }
         if (e.target.closest('[data-ok]')) { done = true; m.close(); res(selected.slice()); return; }
         if (e.target.closest('[data-new-ex]')) {
@@ -513,9 +526,15 @@
       this.tick();
     },
     togglePause() {
-      if (this.paused) { this.end = Date.now() + this.paused * 1000; this.paused = 0; }
-      else { this.paused = this.remaining(); }
-      this.tick();
+      if (this.paused) {
+        this.end = Date.now() + this.paused * 1000;
+        this.paused = 0;
+        this.run();
+      } else {
+        this.paused = this.remaining();
+        clearInterval(this.int);
+        this.tick();
+      }
     },
     stop() {
       clearInterval(this.int); this.end = 0; this.paused = 0; this.render(false);
@@ -539,16 +558,27 @@
     },
     render(show, finished) {
       const el = document.getElementById('timerbar');
-      if (!show) { el.hidden = true; document.body.classList.remove('has-timer'); return; }
-      el.hidden = false;
-      document.body.classList.add('has-timer');
+      if (!show) { this.display = null; el.hidden = true; document.body.classList.remove('has-timer'); return; }
       const r = this.remaining();
       const pct = finished ? 100 : (1 - r / (this.total || 1)) * 100;
+      const time = finished ? '0:00' : H.fmtDur(Math.ceil(r));
+      const mode = finished ? 'finished' : this.paused ? 'paused' : 'running';
+      const prev = this.display;
+      // Preserve button focus and pointer targets across the four ticks per second.
+      if (prev && prev.mode === mode && prev.label === this.label) {
+        if (prev.pct !== pct) prev.progress.style.width = pct + '%';
+        if (prev.time !== time) prev.clock.textContent = time;
+        prev.pct = pct;
+        prev.time = time;
+        return;
+      }
+      el.hidden = false;
+      document.body.classList.add('has-timer');
       el.innerHTML = `
         <div class="tb-progress" style="width:${pct}%"></div>
         <div class="tb-inner">
           <span class="tb-label">${finished ? 'Time’s up!' : esc(this.label)}</span>
-          <span class="tb-time">${finished ? '0:00' : H.fmtDur(Math.ceil(r))}</span>
+          <span class="tb-time">${time}</span>
           <span class="tb-actions">
             <button class="btn sm ghost" data-act="timer-add" data-sec="-15">−15</button>
             <button class="btn sm ghost" data-act="timer-add" data-sec="15">+15</button>
@@ -556,6 +586,7 @@
             <button class="btn sm" data-act="timer-stop">${finished ? 'Close' : 'Skip'}</button>
           </span>
         </div>`;
+      this.display = { mode, label: this.label, time, pct, progress: el.querySelector('.tb-progress'), clock: el.querySelector('.tb-time') };
     },
   };
 
@@ -586,12 +617,14 @@
     });
     const el = m.el;
     const fmtSw = ms => { const s = ms / 1000; return `${H.fmtDur(Math.floor(s))}.${Math.floor((ms % 1000) / 100)}`; };
+    const display = el.querySelector('[data-sw-time]');
+    const tick = () => { display.textContent = fmtSw(Stopwatch.elapsed()); };
     const draw = () => {
-      el.querySelector('[data-sw-time]').textContent = fmtSw(Stopwatch.elapsed());
+      tick();
       el.querySelector('[data-sw-toggle]').textContent = Stopwatch.running() ? 'Stop' : Stopwatch.acc ? 'Resume' : 'Start';
       el.querySelector('[data-sw-laps]').innerHTML = Stopwatch.laps.map((l, i) => `<li><span>Lap ${i + 1}</span><b>${fmtSw(l)}</b></li>`).join('');
     };
-    const loop = () => { clearInterval(Stopwatch.int); Stopwatch.int = setInterval(draw, 100); };
+    const loop = () => { clearInterval(Stopwatch.int); Stopwatch.int = setInterval(tick, 100); };
     if (Stopwatch.running()) loop();
     draw();
     el.addEventListener('click', e => {

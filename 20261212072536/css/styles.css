@@ -1428,7 +1428,6 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
     left: max(14px, calc(50% - 260px)); right: max(14px, calc(50% - 260px));
     bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h);
     padding: 6px; gap: 2px; border-radius: 999px;
-    touch-action: pan-y; user-select: none; -webkit-user-select: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     #tabbar:not(.dragging) .slide-ind { transition: transform 160ms ease-out; }
@@ -1451,6 +1450,8 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
 
 /* ---------- sliding selection pill (js/app.js: Slide) ---------- */
 #sidebar nav, .subnav, .seg { position: relative; }
+#tabbar, .subnav, .seg, #sidebar nav { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#sidebar nav { touch-action: pan-x; }
 .slide-ind {
   position: absolute; left: 0; top: 0; border-radius: 999px; pointer-events: none;
   background: var(--glass-pill);
