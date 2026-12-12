@@ -1,0 +1,50 @@
+/* ================= Calendar ================= */
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-head span { text-align: center; font-size: 0.74rem; color: var(--muted); font-weight: 600; padding-bottom: 4px; }
+.cal-day {
+  aspect-ratio: 1 / 0.86; border-radius: 10px; border: 1px solid transparent; background: var(--surface-2);
+  display: grid; place-items: center; position: relative; font-weight: 560; font-size: 0.92rem; color: var(--text-2); cursor: default; padding: 0;
+}
+.cal-day.out { opacity: 0.35; }
+.cal-day.today { border-color: var(--text); color: var(--text); }
+.cal-day.done { background: var(--accent); color: var(--accent-ink); cursor: pointer; font-weight: 700; }
+.cal-day.done.multi { background: var(--accent-strong); }
+.cal-day.done:hover { filter: brightness(1.08); }
+.cal-day small { position: absolute; top: 3px; right: 6px; font-size: 0.64rem; font-weight: 700; }
+.cal-day.sm { aspect-ratio: 1; font-size: 0.78rem; border-radius: 7px; }
+.cal-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 0.84rem; color: var(--text-2); flex-wrap: wrap; }
+.cal-key { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--accent); margin-right: 6px; vertical-align: -1px; }
+.month-label { font-weight: 650; min-width: 130px; text-align: center; }
+
+/* ================= Lists ================= */
+.qs-list { display: flex; flex-direction: column; gap: 8px; }
+.qs-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 11px; }
+.qs-item div { display: flex; flex-direction: column; min-width: 0; }
+.qs-item small { color: var(--muted); }
+.session-list { display: flex; flex-direction: column; }
+.card.session-list { padding: 6px; }
+.session-row { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 10px; }
+.session-row:hover { background: var(--surface-2); }
+.sr-date { width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; flex: none; }
+.sr-date b { font-size: 1.05rem; }
+.sr-date small { font-size: 0.68rem; text-transform: uppercase; font-weight: 650; margin-top: 2px; }
+.sr-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.sr-main small { color: var(--muted); }
+.month-block { display: flex; flex-direction: column; gap: 10px; }
+/* long lists: the browser skips layout and paint for rows that are off screen */
+.month-block { content-visibility: auto; contain-intrinsic-size: auto 600px; }
+.lib-row { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+.month-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.tpl-card { display: flex; flex-direction: column; }
+.tpl-ex { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 0.9rem; color: var(--text-2); }
+.tpl-ex li { display: flex; align-items: center; gap: 6px; }
+.menu-list { display: flex; flex-direction: column; gap: 4px; }
+.menu-list a, .menu-list button { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; border: 0; background: none; cursor: pointer; text-align: left; font-weight: 550; }
+.menu-list a:hover, .menu-list button:hover { background: var(--surface-2); }
+.highlights { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.highlights li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 0.9rem; }
+.highlights li span { color: var(--muted); font-size: 0.78rem; width: 100%; }
+.highlights li .link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.highlights li b { margin-left: auto; }
+.report-summary .lead { font-size: 1.02rem; line-height: 1.6; color: var(--text-2); }
+.report-summary .lead b { color: var(--text); }

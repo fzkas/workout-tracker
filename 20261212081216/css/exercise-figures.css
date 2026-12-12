@@ -1,0 +1,62 @@
+/* chart label sizing (viewBox units) */
+.chart .axis-label { font-size: 12px; }
+.radar .axis-label { font-size: 13px; fill: var(--text-2); }
+.bodymap .axis-label { font-size: 14px; }
+
+code.path { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.8rem; background: var(--surface-2); padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+
+/* ================= Exercise figures & info ================= */
+.min0 { min-width: 0; }
+.mt-s { margin-top: 6px; }
+.ex-thumb { width: 46px; height: 46px; border-radius: 10px; background: var(--surface-2); flex: none; display: block; object-fit: contain; }
+.thumb-btn { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; flex: none; }
+.thumb-btn:hover .ex-thumb { box-shadow: 0 0 0 2px var(--hl-primary); }
+.name-line { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.info-btn {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; flex: none;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+}
+.info-btn:hover { color: var(--hl-ink); background: var(--hl-soft); }
+.info-btn .ic { width: 17px; height: 17px; }
+.ex-row .info-btn { margin-left: auto; }
+.lib-row { padding: 0 6px 0 0; }
+.lib-row:hover { background: var(--surface-2); }
+.ex-link { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 8px 10px; }
+.picker-list .ex-row { padding: 7px 8px; }
+
+.musclefig { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.musclefig svg { width: 100%; max-width: 400px; height: auto; }
+.fig-base > * { fill: var(--fig-body); stroke: var(--fig-line); stroke-width: 1.2; }
+.hl > *, .hl > g > * { stroke: var(--fig-body); stroke-width: 1.4; }
+.hl-0 * { fill: var(--fig-idle); }
+.hl-s * { fill: var(--hl-secondary); }
+.hl-p * { fill: var(--hl-primary); }
+.hl:hover * { filter: brightness(1.12); }
+.fig-legend { display: flex; gap: 16px; font-size: 0.8rem; color: var(--text-2); }
+.fig-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.fig-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.fig-legend i.hl-p { background: var(--hl-primary); }
+.fig-legend i.hl-s { background: var(--hl-secondary); }
+.tag.hl-tag-p { background: var(--hl-soft); color: var(--hl-ink); }
+.tag.hl-tag-s { background: var(--surface-2); color: var(--text-2); }
+.tag small { font-weight: 500; opacity: 0.75; }
+
+.ex-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
+.ex-info-fig { background: var(--surface-2); border-radius: 14px; padding: 14px 8px 10px; position: sticky; top: 0; }
+.ex-info p { line-height: 1.55; color: var(--text-2); }
+.steps { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); line-height: 1.5; }
+.steps li::marker { color: var(--hl-ink); font-weight: 700; }
+.tipbox { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--warm-soft); align-items: flex-start; }
+.tipbox .ic { color: var(--warm); margin-top: 2px; }
+.tipbox p { color: var(--text) !important; font-size: 0.9rem; }
+.tipbox p + p { margin-top: 4px; }
+.custom-desc { white-space: pre-wrap; border-left: 3px solid var(--hl-primary); padding-left: 10px; }
+.ex-info-stats { display: flex; gap: 20px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+.ex-info-stats span { display: flex; flex-direction: column; }
+.ex-info-stats small { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.about-card .musclefig svg { max-width: 340px; }
+@media (max-width: 700px) {
+  .ex-info { grid-template-columns: minmax(0, 1fr); }
+  .ex-info-fig { position: static; }
+  .ex-thumb { width: 40px; height: 40px; }
+}

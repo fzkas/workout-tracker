@@ -1,9 +1,9 @@
 {
-  "version": "20261212072536",
+  "version": "20261212081216",
   "minNativeBuild": 3,
-  "notes": "Performance pass",
-  "published": "2026-12-12T07:25:36.892Z",
-  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261212072536/",
+  "notes": "Safer workout saves, backup recovery, photo imports and CSV exports",
+  "published": "2026-12-12T08:12:17.483Z",
+  "base": "https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261212081216/",
   "files": [
     {
       "path": "capacitor.js",
@@ -11,146 +11,271 @@
       "sha256": "fcbd42468f0742d153a4332d5bbb74363f9b2dd21bf4b81bf4bef585489ff578"
     },
     {
-      "path": "css/styles.css",
-      "size": 88607,
-      "sha256": "89513072dce606e819f0b9c7721af8b91cb6b963e3177cae8206a81bb068162f"
+      "path": "css/accessibility.css",
+      "size": 2559,
+      "sha256": "3de128215086f09563969d604d7b8e46828e28944f05a0825de9f0eb6a697ece"
+    },
+    {
+      "path": "css/android.css",
+      "size": 1353,
+      "sha256": "d0c65a4ee6b55e88641fbccb56b42bb09934650e3323a1354b9bb76bc3f11480"
+    },
+    {
+      "path": "css/calendar-lists.css",
+      "size": 4058,
+      "sha256": "fd910b53dde8758dbebf690394dd7f304c725e97d2cb948857ff1ffa40beba4b"
+    },
+    {
+      "path": "css/charts.css",
+      "size": 4423,
+      "sha256": "6b9eafd9149735a83800ce20d870b0c020636711874a91e13431fedb301c0e1f"
+    },
+    {
+      "path": "css/controls.css",
+      "size": 6804,
+      "sha256": "30abf033a777669bbcdbdac4245cb5d3927cbebdbf3bb514fed0ff9c8d96c357"
+    },
+    {
+      "path": "css/exercise-figures.css",
+      "size": 3863,
+      "sha256": "f45dd8b13e9da64f9cdb978754abb036152539335fa083413b3db63fad70c354"
+    },
+    {
+      "path": "css/foundation.css",
+      "size": 5300,
+      "sha256": "2fd071aac4a0b98ec95ee149c9da8144163cb44353cc3a4448604670ace82ec6"
+    },
+    {
+      "path": "css/glass.css",
+      "size": 12576,
+      "sha256": "4b907eda44ea09ffcea32976227efd7b924c14c16151e5b9652b09e65e1f3c93"
+    },
+    {
+      "path": "css/layout.css",
+      "size": 2246,
+      "sha256": "48d77a45a0e30483c2d1213445f4a4465a4e012a80f609510eedc74e426b9d7d"
+    },
+    {
+      "path": "css/logging-summary.css",
+      "size": 9253,
+      "sha256": "501020556ec067dba81bc46f2e6fedaf641a537e44695cbe9035394abcfff28c"
+    },
+    {
+      "path": "css/motion-lens.css",
+      "size": 4306,
+      "sha256": "c4380e316276fbb5be9002ec926c926faf8bd6cd5c8fa56aacef3cadfbc11c8e"
+    },
+    {
+      "path": "css/overlays.css",
+      "size": 2557,
+      "sha256": "83e31060ceecbf912e37462a9d43219c26368982ff34407df169221a38704481"
+    },
+    {
+      "path": "css/picker-settings.css",
+      "size": 2915,
+      "sha256": "de1ceacf1636d6ef718f766839d720b5472e19e8af3f1b83aec554181c6bbde4"
+    },
+    {
+      "path": "css/programs-photos.css",
+      "size": 4997,
+      "sha256": "0e034b33f2ad1c8141a920720d8351f73ddf5a815ec1663bf3247b9f6f845b00"
+    },
+    {
+      "path": "css/responsive-print.css",
+      "size": 4111,
+      "sha256": "9a153d9c0aca98a8825d2a08a4159b74511790cab8966624696b2cc458d7b9f9"
+    },
+    {
+      "path": "css/theme.css",
+      "size": 11796,
+      "sha256": "09056076ad5a7edc89c85f5496e5a9ed347ca697734ec053004cd6108e859afd"
+    },
+    {
+      "path": "css/workout-sets.css",
+      "size": 5291,
+      "sha256": "d03c7144de39609f776e7c05797507279a8dfe6a86418ea98a9387c72aafa1e9"
     },
     {
       "path": "icon.png",
-      "size": 15442,
-      "sha256": "a1b121867556224b071782625e6e69a048cc413d2866d0a38a3e9be339bb1bd3"
+      "size": 109302,
+      "sha256": "38283abe137921a32434059ea509d4c6e432578c9e14c85686c94349205463ff"
     },
     {
       "path": "icon.svg",
-      "size": 1140,
-      "sha256": "fa9746723c57a6d49e0ce029f4fdd014ecdba93e6c60c67297160efe9f1d653d"
+      "size": 3663,
+      "sha256": "74a66099ca596ad2041a6c25b1e8bdb6ca229d90e317d519cf6f97fcdae1c71a"
     },
     {
       "path": "index.html",
-      "size": 2207,
-      "sha256": "ed843fe78cd84d92aaa3dc05c135f6b34d8b8be9971d729be10b3e5e3b554d94"
+      "size": 2211,
+      "sha256": "8c6658322abffd7996b98a56af599672439f5cbf7c16195e12f0d169bdbde514"
+    },
+    {
+      "path": "js/android.js",
+      "size": 62,
+      "sha256": "9584bbfde8f4530e79acba2066ff93b04acd8ce5bd2d0c6e4e78db511e0352db"
     },
     {
       "path": "js/app.js",
-      "size": 22869,
-      "sha256": "89eecb547f5bbafaeed60971f21e3cc4586997d968a07ee94c508296deec3d90"
+      "size": 22226,
+      "sha256": "af9bed4ae280ec3704055866249197c12d6513805f2200ef381cc5faf1a54ee9"
+    },
+    {
+      "path": "js/backup-limits.js",
+      "size": 747,
+      "sha256": "2726605f064790dede31ff23af84051e699ca14f73fb6249e865365ad7b9bf0d"
     },
     {
       "path": "js/calc.js",
-      "size": 31501,
-      "sha256": "23dbf883928d91e6d5d91fb967d9e7b0268a6de2a8d8d456ffbd43767e642d68"
+      "size": 30361,
+      "sha256": "da74e994571f1d0fe883d91a681f19c72b200aa35c76c44b8a6d84c023c18ef8"
     },
     {
       "path": "js/charts.js",
-      "size": 17981,
-      "sha256": "d5029124c8d40df7a0828e8a18d34d84e31846f6b2634b38a268e6c40d61bc8b"
+      "size": 17553,
+      "sha256": "23f5912c77a6c9830b9f736dffec30f6fb3c787a3f3f23cabfc72f293057abfe"
+    },
+    {
+      "path": "js/csv.js",
+      "size": 7420,
+      "sha256": "954c1e8153b632dbf63885ba7be4627370a7ae09e4125e6a109e0d6abc0e290d"
     },
     {
       "path": "js/dataio.js",
-      "size": 13177,
-      "sha256": "cf9eb5d247d6af40b71465cdedd9a448a5d648bf361463ec9bf4b5ae1b659928"
+      "size": 6491,
+      "sha256": "a1496864622f2253f7a045e066061c8759302dba067ab180bcc52569d68e0dcd"
     },
     {
       "path": "js/exercise-info.js",
-      "size": 33914,
-      "sha256": "b434cdb2798cba6ccdd8939392c71e1db64a82b05fe4c92ef56d03e09766a416"
+      "size": 33105,
+      "sha256": "fad0c3019fb87155fe6afed01a595b63a76e1922d963b55bd8ddff1f2375d522"
     },
     {
       "path": "js/exercises.js",
-      "size": 16758,
-      "sha256": "c034f4dc144bf7dcbf84a98cca5d3ff475e78008a98ca3fa42567f9cdce8b694"
+      "size": 16205,
+      "sha256": "742dcab21e2198d95bc0b9e7490ee0f20051e18edbe602b3412011634d5718d2"
     },
     {
       "path": "js/glass.js",
-      "size": 8166,
-      "sha256": "b2fd3fd7471e54c2c9e6de6b1ff17973479ec696164f23e18a643b24446ea347"
+      "size": 7829,
+      "sha256": "334a5d3a8f357a40144b79fc20d8f0a9babf52c1ddff882e82597eab65c4a56e"
+    },
+    {
+      "path": "js/integrations.js",
+      "size": 120,
+      "sha256": "d42180fd32aa8aec8750e43029f24f89d1b25c1947a09e0883c0e363584db787"
     },
     {
       "path": "js/mobile.js",
-      "size": 13619,
-      "sha256": "0de299e908841da576eb72708e3987bcaadec19683d0c60509b640221479e273"
+      "size": 14072,
+      "sha256": "a3177d1a3aeaef7fc4ed3a95f1fb61dbf77ac6fd21b0907f65fd0e6de2af49fc"
     },
     {
       "path": "js/ota.js",
-      "size": 7920,
-      "sha256": "529054ae174d411f1228e921021191a2ea68f88804f27b6e17fba6248a2a5ee6"
+      "size": 7912,
+      "sha256": "f2e11292dfb2389fcb553f9817a2ead8ed6ce86ae9e6c8176d08791f1736d17f"
     },
     {
       "path": "js/photos.js",
-      "size": 5713,
-      "sha256": "1bb6f91eeab8212deb429d6776460780fcd74bbc7c2494bf01f6bd064cd91d0f"
+      "size": 6153,
+      "sha256": "ea76e4eb54a0b4beb62c182472893f14acb3ff305a5cafb661dc5e16a239032e"
+    },
+    {
+      "path": "js/save-queue.js",
+      "size": 1307,
+      "sha256": "dea13844b36c8f94c9fcf43fd18912068b988f14e4ea0a2fb3a34a250a86128a"
+    },
+    {
+      "path": "js/session.js",
+      "size": 9797,
+      "sha256": "c8b3c2552fce9a8e7a0d26b0ba27ca04c82a7e3d98c8c63701a1f1d6d4306ff9"
+    },
+    {
+      "path": "js/start.js",
+      "size": 387,
+      "sha256": "7a543f8e985eaa68ab6584d18409396a60a1f08c53508fe119c9c8b81fa5e3ae"
+    },
+    {
+      "path": "js/state.js",
+      "size": 102,
+      "sha256": "4d37b8402f01fd945ccda24f08ccc05455d8b96f6ded543af98b9e9e49d06a08"
     },
     {
       "path": "js/store.js",
-      "size": 11542,
-      "sha256": "7933dd0fdc716f14cf2c8f0f9ba481fca0062fb7ef52aedfdb87d9b764df8ee9"
+      "size": 10587,
+      "sha256": "39d8c49ce33707bd4fc67ae6036835ac4d8244ff03f68f075a32e2bbd4de2f64"
     },
     {
       "path": "js/ui.js",
-      "size": 37787,
-      "sha256": "ad6df86a64e122f30208285a1541459481c92ab76fe58600172cd828cd4e0da7"
+      "size": 36798,
+      "sha256": "f54201a9391327496a54fed48746cb1de09968fa6e6b193c7b6addf02a4c17f7"
+    },
+    {
+      "path": "js/validation.js",
+      "size": 4124,
+      "sha256": "e22cc246d79af20c55d65383c7bb1ad68bd977fb5e351253a7af2656d8dd1d57"
     },
     {
       "path": "js/version.js",
       "size": 50,
-      "sha256": "76deec1aa55817dc9793fc3430be884317c1f20962c9035725d965dcc04b2cb8"
+      "sha256": "3e6d9c8252f696ad08350a1635ed8099ab53bb82c84aa3858d46b3c82d644925"
     },
     {
       "path": "js/views/dashboard.js",
-      "size": 9721,
-      "sha256": "e791d405795c9854bd1b61771129115d2914f001fbe9ba8db7d025c1a3b7a5b9"
+      "size": 9585,
+      "sha256": "4cf138f288ce09cde6e6b86720643b0da407313f0e098babb5c610034a7587d0"
     },
     {
       "path": "js/views/exercises.js",
-      "size": 9777,
-      "sha256": "b5080a1f2c400cddd2a8484c200d4657822de787414bf6611c676a8439f089b8"
+      "size": 9757,
+      "sha256": "449949ffb6e514e20a75f47c99c2f449a5ce0c85c9c9d4f649c269385d796063"
     },
     {
       "path": "js/views/history.js",
-      "size": 8021,
-      "sha256": "458698ff75aec335334645ca0c5324f95b0a98eac401fd2c6a9644adb52b768c"
+      "size": 7995,
+      "sha256": "df5eeaef85988d2bb4beccc06834d6a78a0abb5bf54375ff196d899e7a90632e"
     },
     {
       "path": "js/views/measurements.js",
-      "size": 9621,
-      "sha256": "f2157bc976eef5048c2e5637b1e5cd61526f8ccf42961f4f84f18f8f57c3b38d"
+      "size": 9468,
+      "sha256": "67439a0385a39f430f72e84948a2a94dd4144204d3c3bbbc61cda330ac736f3d"
     },
     {
       "path": "js/views/programs.js",
-      "size": 12470,
-      "sha256": "a6e7c6ac38cf7076a64d10bd9c85488f521ebb9161709134b21d5715e81ead2f"
+      "size": 12282,
+      "sha256": "0498cac3231b015f55dc01a44dbc7ee37cdf1af2591a29028e7b3bdc61c88873"
     },
     {
       "path": "js/views/report.js",
-      "size": 9924,
-      "sha256": "579b23be21627b6c3d3513c469fc682441f1e4f7ec6e2b2e57099e55c72bc366"
+      "size": 9815,
+      "sha256": "add1f3ebcf408001530d0e2d8c0d187f0a15f2509f9038603374e69dd39c83b6"
     },
     {
       "path": "js/views/session.js",
-      "size": 26699,
-      "sha256": "7973f373daf3dc2cca2f908f3909a47c1c71f29c891269dd51901376bb6775b0"
+      "size": 19758,
+      "sha256": "7754818a0dd5d8a3e8e25cf93a91bf8a31aa28e2b5dd330d54edba3f4e8ce7c5"
     },
     {
       "path": "js/views/settings.js",
-      "size": 22831,
-      "sha256": "f13ca7c612e9a93efa5bf1814b714369d39f7bb50976c6aae8b74a9d6dd4e83c"
+      "size": 22976,
+      "sha256": "21b424b80730651d0c714528e2b467e04d75f11ffc323e472c99dd973cd26631"
     },
     {
       "path": "js/views/stats.js",
-      "size": 9100,
-      "sha256": "41bfdeb5a05c33e35d2cace70ec28c20494f1f3cd8cd0beb543430a24e2640d8"
+      "size": 8994,
+      "sha256": "c422a087171a9f1bd99747f876d7e7dd492b324ffd18f5d9e41b6c930fb230ad"
     },
     {
       "path": "js/views/summary.js",
-      "size": 5640,
-      "sha256": "3259551aa8a78273eb70f4e543ae5d892cc9e4555e49195746166c4f7ecac95c"
+      "size": 5592,
+      "sha256": "69dae2579c9d8a151e8a213649bfdbb93bb7ad3dd56ae0b42faea2162b27fa39"
     },
     {
       "path": "js/views/workouts.js",
-      "size": 28387,
-      "sha256": "be3002fdb0b59afc57c2da5b89ebdbdc4b29dbd366ff70fc46577c48c4b893c2"
+      "size": 27428,
+      "sha256": "cbce6ad9c809bec8a68f1151a4a974d69fb165a7fcc00f5e9a4cf1ba7fcbfbe1"
     }
   ],
-  "signed": "{\"version\":\"20261212072536\",\"minNativeBuild\":3,\"notes\":\"Performance pass\",\"published\":\"2026-12-12T07:25:36.892Z\",\"base\":\"https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261212072536/\",\"files\":[{\"path\":\"capacitor.js\",\"size\":8741,\"sha256\":\"fcbd42468f0742d153a4332d5bbb74363f9b2dd21bf4b81bf4bef585489ff578\"},{\"path\":\"css/styles.css\",\"size\":88607,\"sha256\":\"89513072dce606e819f0b9c7721af8b91cb6b963e3177cae8206a81bb068162f\"},{\"path\":\"icon.png\",\"size\":15442,\"sha256\":\"a1b121867556224b071782625e6e69a048cc413d2866d0a38a3e9be339bb1bd3\"},{\"path\":\"icon.svg\",\"size\":1140,\"sha256\":\"fa9746723c57a6d49e0ce029f4fdd014ecdba93e6c60c67297160efe9f1d653d\"},{\"path\":\"index.html\",\"size\":2207,\"sha256\":\"ed843fe78cd84d92aaa3dc05c135f6b34d8b8be9971d729be10b3e5e3b554d94\"},{\"path\":\"js/app.js\",\"size\":22869,\"sha256\":\"89eecb547f5bbafaeed60971f21e3cc4586997d968a07ee94c508296deec3d90\"},{\"path\":\"js/calc.js\",\"size\":31501,\"sha256\":\"23dbf883928d91e6d5d91fb967d9e7b0268a6de2a8d8d456ffbd43767e642d68\"},{\"path\":\"js/charts.js\",\"size\":17981,\"sha256\":\"d5029124c8d40df7a0828e8a18d34d84e31846f6b2634b38a268e6c40d61bc8b\"},{\"path\":\"js/dataio.js\",\"size\":13177,\"sha256\":\"cf9eb5d247d6af40b71465cdedd9a448a5d648bf361463ec9bf4b5ae1b659928\"},{\"path\":\"js/exercise-info.js\",\"size\":33914,\"sha256\":\"b434cdb2798cba6ccdd8939392c71e1db64a82b05fe4c92ef56d03e09766a416\"},{\"path\":\"js/exercises.js\",\"size\":16758,\"sha256\":\"c034f4dc144bf7dcbf84a98cca5d3ff475e78008a98ca3fa42567f9cdce8b694\"},{\"path\":\"js/glass.js\",\"size\":8166,\"sha256\":\"b2fd3fd7471e54c2c9e6de6b1ff17973479ec696164f23e18a643b24446ea347\"},{\"path\":\"js/mobile.js\",\"size\":13619,\"sha256\":\"0de299e908841da576eb72708e3987bcaadec19683d0c60509b640221479e273\"},{\"path\":\"js/ota.js\",\"size\":7920,\"sha256\":\"529054ae174d411f1228e921021191a2ea68f88804f27b6e17fba6248a2a5ee6\"},{\"path\":\"js/photos.js\",\"size\":5713,\"sha256\":\"1bb6f91eeab8212deb429d6776460780fcd74bbc7c2494bf01f6bd064cd91d0f\"},{\"path\":\"js/store.js\",\"size\":11542,\"sha256\":\"7933dd0fdc716f14cf2c8f0f9ba481fca0062fb7ef52aedfdb87d9b764df8ee9\"},{\"path\":\"js/ui.js\",\"size\":37787,\"sha256\":\"ad6df86a64e122f30208285a1541459481c92ab76fe58600172cd828cd4e0da7\"},{\"path\":\"js/version.js\",\"size\":50,\"sha256\":\"76deec1aa55817dc9793fc3430be884317c1f20962c9035725d965dcc04b2cb8\"},{\"path\":\"js/views/dashboard.js\",\"size\":9721,\"sha256\":\"e791d405795c9854bd1b61771129115d2914f001fbe9ba8db7d025c1a3b7a5b9\"},{\"path\":\"js/views/exercises.js\",\"size\":9777,\"sha256\":\"b5080a1f2c400cddd2a8484c200d4657822de787414bf6611c676a8439f089b8\"},{\"path\":\"js/views/history.js\",\"size\":8021,\"sha256\":\"458698ff75aec335334645ca0c5324f95b0a98eac401fd2c6a9644adb52b768c\"},{\"path\":\"js/views/measurements.js\",\"size\":9621,\"sha256\":\"f2157bc976eef5048c2e5637b1e5cd61526f8ccf42961f4f84f18f8f57c3b38d\"},{\"path\":\"js/views/programs.js\",\"size\":12470,\"sha256\":\"a6e7c6ac38cf7076a64d10bd9c85488f521ebb9161709134b21d5715e81ead2f\"},{\"path\":\"js/views/report.js\",\"size\":9924,\"sha256\":\"579b23be21627b6c3d3513c469fc682441f1e4f7ec6e2b2e57099e55c72bc366\"},{\"path\":\"js/views/session.js\",\"size\":26699,\"sha256\":\"7973f373daf3dc2cca2f908f3909a47c1c71f29c891269dd51901376bb6775b0\"},{\"path\":\"js/views/settings.js\",\"size\":22831,\"sha256\":\"f13ca7c612e9a93efa5bf1814b714369d39f7bb50976c6aae8b74a9d6dd4e83c\"},{\"path\":\"js/views/stats.js\",\"size\":9100,\"sha256\":\"41bfdeb5a05c33e35d2cace70ec28c20494f1f3cd8cd0beb543430a24e2640d8\"},{\"path\":\"js/views/summary.js\",\"size\":5640,\"sha256\":\"3259551aa8a78273eb70f4e543ae5d892cc9e4555e49195746166c4f7ecac95c\"},{\"path\":\"js/views/workouts.js\",\"size\":28387,\"sha256\":\"be3002fdb0b59afc57c2da5b89ebdbdc4b29dbd366ff70fc46577c48c4b893c2\"}]}",
-  "signature": "Ph8WIdENM+GGFceneE+SEAbER1R66HOQ/rhjNORZlLWei1AlVcrP1PHmRZ6D7njcbZFnQcHY6yPgZ0YghMzmpQ=="
+  "signed": "{\"version\":\"20261212081216\",\"minNativeBuild\":3,\"notes\":\"Safer workout saves, backup recovery, photo imports and CSV exports\",\"published\":\"2026-12-12T08:12:17.483Z\",\"base\":\"https://raw.githubusercontent.com/fzkas/workout-tracker/ota/20261212081216/\",\"files\":[{\"path\":\"capacitor.js\",\"size\":8741,\"sha256\":\"fcbd42468f0742d153a4332d5bbb74363f9b2dd21bf4b81bf4bef585489ff578\"},{\"path\":\"css/accessibility.css\",\"size\":2559,\"sha256\":\"3de128215086f09563969d604d7b8e46828e28944f05a0825de9f0eb6a697ece\"},{\"path\":\"css/android.css\",\"size\":1353,\"sha256\":\"d0c65a4ee6b55e88641fbccb56b42bb09934650e3323a1354b9bb76bc3f11480\"},{\"path\":\"css/calendar-lists.css\",\"size\":4058,\"sha256\":\"fd910b53dde8758dbebf690394dd7f304c725e97d2cb948857ff1ffa40beba4b\"},{\"path\":\"css/charts.css\",\"size\":4423,\"sha256\":\"6b9eafd9149735a83800ce20d870b0c020636711874a91e13431fedb301c0e1f\"},{\"path\":\"css/controls.css\",\"size\":6804,\"sha256\":\"30abf033a777669bbcdbdac4245cb5d3927cbebdbf3bb514fed0ff9c8d96c357\"},{\"path\":\"css/exercise-figures.css\",\"size\":3863,\"sha256\":\"f45dd8b13e9da64f9cdb978754abb036152539335fa083413b3db63fad70c354\"},{\"path\":\"css/foundation.css\",\"size\":5300,\"sha256\":\"2fd071aac4a0b98ec95ee149c9da8144163cb44353cc3a4448604670ace82ec6\"},{\"path\":\"css/glass.css\",\"size\":12576,\"sha256\":\"4b907eda44ea09ffcea32976227efd7b924c14c16151e5b9652b09e65e1f3c93\"},{\"path\":\"css/layout.css\",\"size\":2246,\"sha256\":\"48d77a45a0e30483c2d1213445f4a4465a4e012a80f609510eedc74e426b9d7d\"},{\"path\":\"css/logging-summary.css\",\"size\":9253,\"sha256\":\"501020556ec067dba81bc46f2e6fedaf641a537e44695cbe9035394abcfff28c\"},{\"path\":\"css/motion-lens.css\",\"size\":4306,\"sha256\":\"c4380e316276fbb5be9002ec926c926faf8bd6cd5c8fa56aacef3cadfbc11c8e\"},{\"path\":\"css/overlays.css\",\"size\":2557,\"sha256\":\"83e31060ceecbf912e37462a9d43219c26368982ff34407df169221a38704481\"},{\"path\":\"css/picker-settings.css\",\"size\":2915,\"sha256\":\"de1ceacf1636d6ef718f766839d720b5472e19e8af3f1b83aec554181c6bbde4\"},{\"path\":\"css/programs-photos.css\",\"size\":4997,\"sha256\":\"0e034b33f2ad1c8141a920720d8351f73ddf5a815ec1663bf3247b9f6f845b00\"},{\"path\":\"css/responsive-print.css\",\"size\":4111,\"sha256\":\"9a153d9c0aca98a8825d2a08a4159b74511790cab8966624696b2cc458d7b9f9\"},{\"path\":\"css/theme.css\",\"size\":11796,\"sha256\":\"09056076ad5a7edc89c85f5496e5a9ed347ca697734ec053004cd6108e859afd\"},{\"path\":\"css/workout-sets.css\",\"size\":5291,\"sha256\":\"d03c7144de39609f776e7c05797507279a8dfe6a86418ea98a9387c72aafa1e9\"},{\"path\":\"icon.png\",\"size\":109302,\"sha256\":\"38283abe137921a32434059ea509d4c6e432578c9e14c85686c94349205463ff\"},{\"path\":\"icon.svg\",\"size\":3663,\"sha256\":\"74a66099ca596ad2041a6c25b1e8bdb6ca229d90e317d519cf6f97fcdae1c71a\"},{\"path\":\"index.html\",\"size\":2211,\"sha256\":\"8c6658322abffd7996b98a56af599672439f5cbf7c16195e12f0d169bdbde514\"},{\"path\":\"js/android.js\",\"size\":62,\"sha256\":\"9584bbfde8f4530e79acba2066ff93b04acd8ce5bd2d0c6e4e78db511e0352db\"},{\"path\":\"js/app.js\",\"size\":22226,\"sha256\":\"af9bed4ae280ec3704055866249197c12d6513805f2200ef381cc5faf1a54ee9\"},{\"path\":\"js/backup-limits.js\",\"size\":747,\"sha256\":\"2726605f064790dede31ff23af84051e699ca14f73fb6249e865365ad7b9bf0d\"},{\"path\":\"js/calc.js\",\"size\":30361,\"sha256\":\"da74e994571f1d0fe883d91a681f19c72b200aa35c76c44b8a6d84c023c18ef8\"},{\"path\":\"js/charts.js\",\"size\":17553,\"sha256\":\"23f5912c77a6c9830b9f736dffec30f6fb3c787a3f3f23cabfc72f293057abfe\"},{\"path\":\"js/csv.js\",\"size\":7420,\"sha256\":\"954c1e8153b632dbf63885ba7be4627370a7ae09e4125e6a109e0d6abc0e290d\"},{\"path\":\"js/dataio.js\",\"size\":6491,\"sha256\":\"a1496864622f2253f7a045e066061c8759302dba067ab180bcc52569d68e0dcd\"},{\"path\":\"js/exercise-info.js\",\"size\":33105,\"sha256\":\"fad0c3019fb87155fe6afed01a595b63a76e1922d963b55bd8ddff1f2375d522\"},{\"path\":\"js/exercises.js\",\"size\":16205,\"sha256\":\"742dcab21e2198d95bc0b9e7490ee0f20051e18edbe602b3412011634d5718d2\"},{\"path\":\"js/glass.js\",\"size\":7829,\"sha256\":\"334a5d3a8f357a40144b79fc20d8f0a9babf52c1ddff882e82597eab65c4a56e\"},{\"path\":\"js/integrations.js\",\"size\":120,\"sha256\":\"d42180fd32aa8aec8750e43029f24f89d1b25c1947a09e0883c0e363584db787\"},{\"path\":\"js/mobile.js\",\"size\":14072,\"sha256\":\"a3177d1a3aeaef7fc4ed3a95f1fb61dbf77ac6fd21b0907f65fd0e6de2af49fc\"},{\"path\":\"js/ota.js\",\"size\":7912,\"sha256\":\"f2e11292dfb2389fcb553f9817a2ead8ed6ce86ae9e6c8176d08791f1736d17f\"},{\"path\":\"js/photos.js\",\"size\":6153,\"sha256\":\"ea76e4eb54a0b4beb62c182472893f14acb3ff305a5cafb661dc5e16a239032e\"},{\"path\":\"js/save-queue.js\",\"size\":1307,\"sha256\":\"dea13844b36c8f94c9fcf43fd18912068b988f14e4ea0a2fb3a34a250a86128a\"},{\"path\":\"js/session.js\",\"size\":9797,\"sha256\":\"c8b3c2552fce9a8e7a0d26b0ba27ca04c82a7e3d98c8c63701a1f1d6d4306ff9\"},{\"path\":\"js/start.js\",\"size\":387,\"sha256\":\"7a543f8e985eaa68ab6584d18409396a60a1f08c53508fe119c9c8b81fa5e3ae\"},{\"path\":\"js/state.js\",\"size\":102,\"sha256\":\"4d37b8402f01fd945ccda24f08ccc05455d8b96f6ded543af98b9e9e49d06a08\"},{\"path\":\"js/store.js\",\"size\":10587,\"sha256\":\"39d8c49ce33707bd4fc67ae6036835ac4d8244ff03f68f075a32e2bbd4de2f64\"},{\"path\":\"js/ui.js\",\"size\":36798,\"sha256\":\"f54201a9391327496a54fed48746cb1de09968fa6e6b193c7b6addf02a4c17f7\"},{\"path\":\"js/validation.js\",\"size\":4124,\"sha256\":\"e22cc246d79af20c55d65383c7bb1ad68bd977fb5e351253a7af2656d8dd1d57\"},{\"path\":\"js/version.js\",\"size\":50,\"sha256\":\"3e6d9c8252f696ad08350a1635ed8099ab53bb82c84aa3858d46b3c82d644925\"},{\"path\":\"js/views/dashboard.js\",\"size\":9585,\"sha256\":\"4cf138f288ce09cde6e6b86720643b0da407313f0e098babb5c610034a7587d0\"},{\"path\":\"js/views/exercises.js\",\"size\":9757,\"sha256\":\"449949ffb6e514e20a75f47c99c2f449a5ce0c85c9c9d4f649c269385d796063\"},{\"path\":\"js/views/history.js\",\"size\":7995,\"sha256\":\"df5eeaef85988d2bb4beccc06834d6a78a0abb5bf54375ff196d899e7a90632e\"},{\"path\":\"js/views/measurements.js\",\"size\":9468,\"sha256\":\"67439a0385a39f430f72e84948a2a94dd4144204d3c3bbbc61cda330ac736f3d\"},{\"path\":\"js/views/programs.js\",\"size\":12282,\"sha256\":\"0498cac3231b015f55dc01a44dbc7ee37cdf1af2591a29028e7b3bdc61c88873\"},{\"path\":\"js/views/report.js\",\"size\":9815,\"sha256\":\"add1f3ebcf408001530d0e2d8c0d187f0a15f2509f9038603374e69dd39c83b6\"},{\"path\":\"js/views/session.js\",\"size\":19758,\"sha256\":\"7754818a0dd5d8a3e8e25cf93a91bf8a31aa28e2b5dd330d54edba3f4e8ce7c5\"},{\"path\":\"js/views/settings.js\",\"size\":22976,\"sha256\":\"21b424b80730651d0c714528e2b467e04d75f11ffc323e472c99dd973cd26631\"},{\"path\":\"js/views/stats.js\",\"size\":8994,\"sha256\":\"c422a087171a9f1bd99747f876d7e7dd492b324ffd18f5d9e41b6c930fb230ad\"},{\"path\":\"js/views/summary.js\",\"size\":5592,\"sha256\":\"69dae2579c9d8a151e8a213649bfdbb93bb7ad3dd56ae0b42faea2162b27fa39\"},{\"path\":\"js/views/workouts.js\",\"size\":27428,\"sha256\":\"cbce6ad9c809bec8a68f1151a4a974d69fb165a7fcc00f5e9a4cf1ba7fcbfbe1\"}]}",
+  "signature": "v3ZX5zuqAxQQoxpcaIPE3FfiOBNuoYWsdeP6Z98ZT3LC30mJmwRKDw8NImNp9OvyPMi0/hCEODpDpKKXzAaKzg=="
 }

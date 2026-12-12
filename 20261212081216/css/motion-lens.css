@@ -1,0 +1,57 @@
+/* ---------- sliding selection pill (js/app.js: Slide) ---------- */
+#sidebar nav, .subnav, .seg { position: relative; }
+#tabbar, .subnav, .seg, #sidebar nav { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#sidebar nav { touch-action: pan-x; }
+.slide-ind {
+  position: absolute; left: 0; top: 0; border-radius: 999px; pointer-events: none;
+  background: var(--glass-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 10px -2px rgba(0, 0, 0, 0.18);
+}
+.slides > :not(.slide-ind) { position: relative; }
+/* the item's own highlight hands over to the indicator at once: if anything measured the page first (a view's
+   mount code does), a transition here would fade every switch's highlight out on each tap */
+.slides > .on { background: transparent !important; box-shadow: none !important; transition: none !important; }
+
+/* ---------- page switch (view transition; js/app.js: App.render) ----------
+   The menus update at once (their pill glides on its own); only the page content slides and fades,
+   towards the side of the menu item you picked. */
+/* Names only during a switch (App.render sets .page-switch): a named element is a "backdrop root", so a permanent
+   name on #view would stop the session bar's blur from reaching the wallpaper behind the page. */
+.page-switch #view { view-transition-name: page; }
+/* chrome that floats over the page gets its own layer, so the sliding page passes under it, not over it */
+.page-switch #active-pill a { view-transition-name: active-pill; }
+.page-switch #timerbar { view-transition-name: timerbar; }
+.page-switch #tabbar { view-transition-name: tabbar; }
+.page-switch #toast.show { view-transition-name: toast; } /* a hidden toast would still be drawn */
+::view-transition-old(root), ::view-transition-old(active-pill), ::view-transition-old(timerbar),
+::view-transition-old(tabbar), ::view-transition-old(toast) { display: none; }
+::view-transition-new(root), ::view-transition-new(active-pill), ::view-transition-new(timerbar),
+::view-transition-new(tabbar), ::view-transition-new(toast) { animation: none; }
+::view-transition-group(page), ::view-transition-group(active-pill), ::view-transition-group(timerbar),
+::view-transition-group(tabbar), ::view-transition-group(toast) { animation: none; }
+::view-transition-old(page) { animation: page-out 0.16s ease-in both; }
+::view-transition-new(page) { animation: page-in 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+:root { --page-out: -18px; --page-in: 24px; }
+:root[data-nav-dir="back"] { --page-out: 18px; --page-in: -24px; }
+@keyframes page-out { to { opacity: 0; transform: translateX(var(--page-out)); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--page-in)); } }
+
+/* ---------- lens (js/glass.js): the backdrop bends near the edges ----------
+   Only where js/glass.js found support (.lens-on) and drew a map for the element (--lens); a lighter blur than
+   plain glass, or the bending can't be seen. Never with reduced transparency, more contrast or forced colours. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .lens-on .glass.lens { backdrop-filter: blur(var(--lens-blur, 6px)) saturate(180%) var(--lens, blur(0)); }
+}
+
+/* ---------- phone: fewer blurred layers (each one costs a full pass over what's behind it) ----------
+   The session bar already covers the status-bar strip: one glass there, not two stacked.
+   While typing, the session bar sits on solid fill: the keyboard bar is glass too, and the page scrolls a lot. */
+.is-native body:has(.session-bar)::before { display: none; }
+body.kb-open .session-bar { --fill: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* glass speed test (Settings): the "No glass" run */
+.bench-noblur .glass, .bench-noblur.is-native body::before { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.bench-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bench-table th, .bench-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--border); }
+.bench-table th:first-child, .bench-table td:first-child { text-align: left; }
+.bench-table th { font-weight: 600; font-size: 12px; color: var(--muted); }

@@ -1,0 +1,40 @@
+/* ================= Picker / exercise lists ================= */
+.picker .modal-body { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.picker-filters { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.picker-list { overflow-y: auto; padding: 6px 10px; flex: 1; min-height: 200px; }
+.filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.filter-row select { width: auto; max-width: 100%; }
+.lib-filters { display: flex; flex-direction: column; gap: 10px; }
+.ex-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border-radius: 10px; border: 0;
+  background: transparent; text-align: left; cursor: pointer;
+}
+.ex-row:hover { background: var(--surface-2); }
+.ex-row.sel { background: var(--accent-soft); }
+.ex-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ex-main b { font-weight: 600; }
+.ex-check { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border-strong); display: grid; place-items: center; flex: none; font-size: 0.8rem; font-weight: 750; }
+.ex-row.sel .ex-check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ex-row.sel .ex-check .ic { width: 14px; height: 14px; }
+.card.ex-lib { padding: 6px; }
+.ex-history { display: flex; flex-direction: column; }
+.exh-row { display: grid; grid-template-columns: 110px 1fr; gap: 2px 12px; padding: 10px 6px; border-bottom: 1px solid var(--border); align-items: center; }
+.exh-row:last-child { border-bottom: 0; }
+.exh-row:hover { background: var(--surface-2); }
+.exh-sets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; }
+.set-chip { font-size: 0.8rem; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.set-chip small { color: var(--muted); font-weight: 500; margin-left: 2px; }
+.set-chip.t-W { background: var(--warm-soft); color: var(--warm); }
+.set-chip.t-D { background: var(--drop-soft); color: var(--drop); }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 10px; }
+.check { display: flex; align-items: center; gap: 7px; font-size: 0.88rem; padding: 3px 0; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* ================= Measurements / settings ================= */
+.measure-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; flex-wrap: wrap; }
+.setting[hidden] { display: none; }
+.setting div:first-child { display: flex; flex-direction: column; }
+.setting small { color: var(--muted); font-size: 0.8rem; }
+.setting select { width: auto; }
+.file-btn { cursor: pointer; }

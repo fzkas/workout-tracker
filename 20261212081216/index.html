@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'">
+  <meta name="color-scheme" content="dark light">
+  <title>Rise</title>
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon.png" type="image/png">
+  <!-- Preserve cascade order. Theme, glass and accessibility override base components. -->
+  <link rel="stylesheet" href="css/foundation.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="css/calendar-lists.css">
+  <link rel="stylesheet" href="css/workout-sets.css">
+  <link rel="stylesheet" href="css/picker-settings.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/overlays.css">
+  <link rel="stylesheet" href="css/responsive-print.css">
+  <link rel="stylesheet" href="css/exercise-figures.css">
+  <link rel="stylesheet" href="css/android.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/logging-summary.css">
+  <link rel="stylesheet" href="css/programs-photos.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/motion-lens.css">
+  <link rel="stylesheet" href="css/accessibility.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar" class="glass"></aside>
+    <main id="view"></main>
+  </div>
+  <div id="active-pill" hidden></div>
+  <div id="timerbar" class="glass" hidden></div>
+  <nav id="tabbar" class="glass lens"></nav>
+  <div id="modal-root"></div>
+  <div id="toast" class="glass thick lens" role="status" aria-live="polite"></div>
+
+  <script src="capacitor.js"></script>
+  <script src="js/version.js"></script>
+  <script type="module" src="js/android.js"></script>
+</body>
+</html>
