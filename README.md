@@ -10,7 +10,7 @@ Launch **Rise** from the app launcher, or from this folder:
 npm start
 ```
 
-- Data is saved to `~/.config/Workout Tracker/workouts.json` (`workouts.bak.json` is a copy made at every launch).
+- Data is saved to `~/.config/Workout Tracker/workouts.json` (`workouts.bak.json` is refreshed after a successful validated load).
   **Tracker → Open data folder** opens it.
 - Menu shortcuts: Ctrl+N start empty workout, Ctrl+Shift+N new workout template, Ctrl+R resume, Ctrl+T timer,
   Ctrl+1…7 switch pages, Ctrl+, settings, Ctrl+S export backup, Ctrl+O import backup, Alt+←/→ back/forward.
@@ -18,6 +18,7 @@ npm start
 - You get a desktop notification when the rest timer ends while the window is in the background.
 - Unit tests and lint (no dependencies, Node 22+): `npm test`, `npm run lint`. GitHub Actions runs both on every push
   to `main` and every pull request (`.github/workflows/ci.yml`, Node 22 / 24 / 26).
+  CI repeats the tests in Europe/Budapest on Node 24 and runs browser and restart tests separately under Xvfb.
 - `npm run test:browser` runs the browser version in Electron’s Chromium at 1280px and 390px with isolated storage. It checks logging, reload, history and recovery. It requires Electron and a display.
 - Smoke test (uses a throwaway folder, never your real data):
   `WORKOUT_DATA_DIR=/tmp/wt-test SMOKE_PHASE=write npm run smoke`, then the same with `SMOKE_PHASE=read`.
@@ -48,6 +49,17 @@ Phone-only extras (`js/mobile.js`): data saved to the app's private storage, bac
 a lock-screen workout notification (complete the set or skip the rest from it), "rest is over" notification,
 Health Connect (workouts and body weight), haptics, backups shared through the Android share sheet,
 and the screen stays on during a workout.
+
+## Release checklist
+
+- Keep the npm version, both root lockfile entries and Android `versionName` in sync. CI checks the shared release label.
+  Increase Android `versionCode` for each new APK. OTA bundles use a separate UTC build timestamp.
+- Before public distribution, follow [Android signing guidance](https://developer.android.com/studio/publish/app-signing).
+  Back up the release keystore and recovery credentials securely, separately from the repository. Test recovery
+  and a signed upgrade on a disposable device. Keep the OTA signing key separate.
+- For a debug install moving to a different signing certificate, export the JSON backup off the phone first.
+  Test restoring it in a clean profile and check workouts and photos. Only then uninstall the debug APK,
+  install the release APK and import the verified backup.
 
 ## Publishing updates to the phone (no reinstall)
 
@@ -126,3 +138,10 @@ Safety nets:
   screen also offers the last saved copy (kept in app memory) and `workouts.bak.json` (the data from the last start that read fine).
 
 Muscle set counting: a working set counts 1 for each primary muscle and ½ for each secondary muscle; warm-ups are excluded.
+
+## File handling
+
+- JSON imports accept files up to 128 MiB with up to 80 MiB of decoded photos. Larger archives can still
+  be exported with a warning. Keep the original device data until a restore has been verified.
+- Rise CSV files mark escaped spreadsheet text with `rise_text_encoding`. Import the original CSV for
+  a round trip. Use JSON for a full backup including photos.

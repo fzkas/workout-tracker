@@ -65,13 +65,14 @@ function install() {
       if (path) {
         try {
           const r = await Filesystem.readFile({ path, directory: 'DATA', encoding: 'utf8' });
-          if (r && typeof r.data === 'string' && r.data) return r.data;
+          if (typeof r?.data !== 'string') throw new Error('Missing file contents');
+          return r.data;
         } catch (e) {
           throw new Error(`could not open ${path}: ${(e && e.message) || e}`);
         }
       }
       // no file yet (first launch, or a build that only saved to localStorage)
-      try { return localStorage.getItem(KEY); } catch (e) { return null; }
+      return localStorage.getItem(KEY);
     },
     save(text) { mirror(text); return writeFile(text); },
     saveSync(text) { mirror(text); writeFile(text); return true; },
@@ -91,8 +92,12 @@ function install() {
       return out;
     },
     async loadSnapshot() {
-      try { return (await Filesystem.readFile({ path: 'workouts.before-change.json', directory: 'DATA', encoding: 'utf8' })).data || null; }
-      catch (e) { return null; } // no safety copy yet
+      const path = 'workouts.before-change.json';
+      const { files } = await Filesystem.readdir({ path: '', directory: 'DATA' });
+      if (!files.some(f => (typeof f === 'string' ? f : f.name) === path)) return null;
+      const result = await Filesystem.readFile({ path, directory: 'DATA', encoding: 'utf8' });
+      if (typeof result.data !== 'string') throw new Error('Missing safety copy contents');
+      return result.data;
     },
     async shareFile(name, text, mime) {
       try {

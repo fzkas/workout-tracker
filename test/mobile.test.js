@@ -193,3 +193,21 @@ test('timer and theme: mobile.js listens to events instead of rewriting UI.Timer
   await new Promise(r => setTimeout(r, 0));
   assert.ok(calls.includes('setStyle:DARK'), 'applying the theme sets the status bar style');
 });
+
+test('empty Android file offers mirror through recovery', async () => {
+  const { ctx: { Store } } = await setup({ files: { 'workouts.json': '' }, mirror: DATA });
+  await Store.init();
+  assert.equal(Store.loadError?.backups[0].text, DATA);
+});
+
+test('failed Android write blocks rollback before switching WebView', async () => {
+  const { ctx } = await setup({ crashOn: 'workouts.json.tmp' });
+  ctx.Store.save();
+  assert.equal(await ctx.integrations.OTA.resetToBuiltIn(), false);
+});
+
+test('failed snapshot reads are distinct from absent snapshots', async () => {
+  const env = await setup({ files: { 'workouts.before-change.json': DATA }, readFails: true });
+  await assert.rejects(env.ctx.Store.loadSnapshot(), /I\/O/);
+  assert.equal(await (await setup()).ctx.Store.loadSnapshot(), null);
+});

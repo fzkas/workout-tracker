@@ -14,20 +14,27 @@ const dataDir = process.env.WORKOUT_DATA_DIR || app.getPath('userData');
 const dataFile = path.join(dataDir, 'workouts.json');
 const windowFile = path.join(dataDir, 'window.json');
 const DataFile = require('./datafile.js');
+const { pathToFileURL } = require('node:url');
+const { trustedIPC } = require('./ipc.js');
+const page = path.join(__dirname, 'index.html');
+let contents;
+const ipc = trustedIPC(ipcMain, () => contents, pathToFileURL(page).href);
 
-ipcMain.on('app:info', (e) => { e.returnValue = { dataFile }; });
-ipcMain.handle('data:load', () => DataFile.loadData(dataDir));
-ipcMain.handle('data:save', (_e, text) => { DataFile.saveData(dataDir, text); return true; });
+ipc.on('app:info', (e) => { e.returnValue = { dataFile }; });
+ipc.handle('data:load', () => DataFile.loadData(dataDir));
+ipc.handle('data:backup-save', (_e, text) => DataFile.saveBackup(dataDir, text));
+ipc.handle('data:backups-load', () => DataFile.loadBackups(dataDir));
+ipc.handle('data:save', (_e, text) => { DataFile.saveData(dataDir, text); return true; });
 // Used when the window closes, so the last few keystrokes are never lost.
-ipcMain.on('data:save-sync', (e, text) => {
+ipc.on('data:save-sync', (e, text) => {
   try { DataFile.saveData(dataDir, text); e.returnValue = true; }
   catch (err) { console.error(err); e.returnValue = false; }
 });
-ipcMain.handle('data:keep-aside', (_e, text) => DataFile.keepAside(dataDir, text));
-ipcMain.handle('data:snapshot-save', (_e, text) => { DataFile.saveSnapshot(dataDir, text); return true; });
-ipcMain.handle('data:snapshot-load', () => DataFile.loadSnapshot(dataDir));
-ipcMain.handle('app:open-data-folder', () => shell.openPath(dataDir));
-ipcMain.handle('app:export', (e) => exportData(BrowserWindow.fromWebContents(e.sender)));
+ipc.handle('data:keep-aside', (_e, text) => DataFile.keepAside(dataDir, text));
+ipc.handle('data:snapshot-save', (_e, text) => { DataFile.saveSnapshot(dataDir, text); return true; });
+ipc.handle('data:snapshot-load', () => DataFile.loadSnapshot(dataDir));
+ipc.handle('app:open-data-folder', () => shell.openPath(dataDir));
+ipc.handle('app:export', (e) => exportData(BrowserWindow.fromWebContents(e.sender)));
 
 async function exportData(win) {
   const stamp = new Date().toISOString().slice(0, 10);
@@ -153,7 +160,8 @@ function createWindow() {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
   });
   if (!process.env.WORKOUT_SMOKE) win.once('ready-to-show', () => win.show());
-  win.loadFile(path.join(__dirname, 'index.html'));
+  contents = win.webContents;
+  win.loadFile(page);
   return win;
 }
 

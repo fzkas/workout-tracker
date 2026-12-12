@@ -16,7 +16,7 @@ function writeAtomic(file, text) {
 }
 
 function checkText(text) {
-  if (typeof text !== 'string' || text.length > MAX_BYTES) throw new Error('Invalid data');
+  if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_BYTES) throw new Error('Invalid data');
   JSON.parse(text);
   return text;
 }
@@ -34,18 +34,25 @@ function loadData(dir) {
     if (e.code === 'ENOENT') return null;
     throw e;
   }
-  try {
-    JSON.parse(text);
-    fs.copyFileSync(path.join(dir, 'workouts.json'), path.join(dir, 'workouts.bak.json'));
-  } catch {}
   return text;
+}
+
+// Store.init rotates this only after schema and nested data validation.
+const saveBackup = (dir, text) => writeAtomic(path.join(dir, 'workouts.bak.json'), checkText(text));
+function loadBackups(dir) {
+  try {
+    return [{ kind: 'bak', text: fs.readFileSync(path.join(dir, 'workouts.bak.json'), 'utf8') }];
+  } catch (e) {
+    if (e.code !== 'ENOENT') console.warn('Cannot read last-good copy', e);
+    return [];
+  }
 }
 
 const saveData = (dir, text) => writeAtomic(path.join(dir, 'workouts.json'), checkText(text));
 
 /** Keeps unreadable data in its own file. Returns the file's path. */
 function keepAside(dir, text) {
-  if (typeof text !== 'string' || text.length > MAX_BYTES) throw new Error('Invalid data');
+  if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_BYTES) throw new Error('Invalid data');
   const file = path.join(dir, `workouts.unreadable-${Date.now()}.json`);
   writeAtomic(file, text);
   return file;
@@ -62,4 +69,4 @@ function loadSnapshot(dir) {
   }
 }
 
-module.exports = { loadData, saveData, keepAside, saveSnapshot, loadSnapshot, checkText, writeAtomic };
+module.exports = { loadData, saveBackup, loadBackups, saveData, keepAside, saveSnapshot, loadSnapshot, checkText, writeAtomic };

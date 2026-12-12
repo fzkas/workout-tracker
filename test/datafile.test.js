@@ -17,10 +17,12 @@ test('no file yet → null (first launch)', t => {
   assert.equal(DataFile.loadData(tmpDir(t)), null);
 });
 
-test('a good file is returned and copied to workouts.bak.json', t => {
+test('desktop backup is rotated explicitly after validation', t => {
   const dir = tmpDir(t);
   fs.writeFileSync(path.join(dir, 'workouts.json'), '{"sessions":[]}');
   assert.equal(DataFile.loadData(dir), '{"sessions":[]}');
+  assert.deepEqual(DataFile.loadBackups(dir), []);
+  DataFile.saveBackup(dir, DataFile.loadData(dir));
   assert.equal(read(dir, 'workouts.bak.json'), '{"sessions":[]}');
 });
 
@@ -61,4 +63,17 @@ test('safety copy: save, load, none yet', t => {
   DataFile.saveSnapshot(dir, '{"reason":"reset"}');
   assert.equal(DataFile.loadSnapshot(dir), '{"reason":"reset"}');
   assert.throws(() => DataFile.saveSnapshot(dir, 'nope'));
+});
+
+test('a malformed collection cannot replace a last-good desktop backup on read', t => {
+  const dir = tmpDir(t);
+  fs.writeFileSync(path.join(dir, 'workouts.bak.json'), '{"sessions":[]}');
+  DataFile.saveData(dir, '{"sessions":false}');
+  DataFile.loadData(dir);
+  assert.equal(read(dir, 'workouts.bak.json'), '{"sessions":[]}');
+  assert.equal(DataFile.loadBackups(dir)[0].text, '{"sessions":[]}');
+});
+
+test('desktop size checks count UTF-8 bytes before parsing', () => {
+  assert.throws(() => DataFile.checkText('界'.repeat(18 * 1024 * 1024)), /Invalid data/);
 });

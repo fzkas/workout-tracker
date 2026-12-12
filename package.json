@@ -1,7 +1,7 @@
 {
   "name": "workout-tracker",
   "productName": "Rise",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Workout tracker: routines, live sessions, statistics, monthly reports and body measurements",
   "main": "main.js",
   "desktopName": "workout-tracker.desktop",

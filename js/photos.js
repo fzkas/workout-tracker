@@ -103,7 +103,27 @@ async function importData(photoData, photos) {
   if (!photoData || typeof photoData !== 'object') return 0;
   const wanted = new Set((photos || []).map(p => p && p.id));
   const blobs = Object.entries(photoData).filter(([id, v]) => wanted.has(id) && typeof v === 'string').map(([id, v]) => [id, fromDataURL(v)]);
-  for (const [id, blob] of blobs) { forget(id); await Photos.backend.put(id, blob); }
+  if (!blobs.length) return 0;
+  // A safety copy references image IDs, so never overwrite an existing blob.
+  const existing = new Set(await Photos.backend.keys());
+  const staged = new Map();
+  try {
+    for (const [id, blob] of blobs) {
+      let dest = id;
+      if (existing.has(id)) {
+        do { dest = H.uid(); } while (existing.has(dest) || wanted.has(dest));
+      }
+      await Photos.backend.put(dest, blob);
+      staged.set(id, dest);
+      existing.add(dest);
+    }
+  } catch (error) {
+    await Promise.allSettled([...staged.values()].map(id => Photos.backend.del(id)));
+    throw error;
+  }
+  for (const photo of photos) {
+    if (staged.has(photo.id)) photo.id = staged.get(photo.id);
+  }
   return blobs.length;
 }
 /** Delete the images that neither the data nor the safety copy lists. Does nothing while the data couldn't

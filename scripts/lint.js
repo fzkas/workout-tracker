@@ -16,7 +16,7 @@ const list = (dir, ext) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileT
   d.isDirectory() ? list(path.join(dir, d.name), ext) : ext.some(e => d.name.endsWith(e)) ? [path.join(dir, d.name)] : []);
 
 function files() {
-  const top = ['main.js', 'preload.js', 'datafile.js', 'smoke.js', 'index.html'].map(f => path.join(ROOT, f)).filter(fs.existsSync);
+  const top = ['main.js', 'ipc.js', 'preload.js', 'datafile.js', 'smoke.js', 'index.html'].map(f => path.join(ROOT, f)).filter(fs.existsSync);
   return [...top, ...list(path.join(ROOT, 'js'), ['.js']), ...list(path.join(ROOT, 'css'), ['.css']),
     ...list(path.join(ROOT, 'scripts'), ['.js']), ...list(path.join(ROOT, 'test'), ['.js'])];
 }

@@ -79,3 +79,60 @@ test('prune deletes nothing while the saved data could not be read', async () =>
   assert.equal(await env.ctx.Photos.prune(), 0);
   assert.equal(ids(env), 'orphan,p1');
 });
+
+test('damaged backup images leave recovery locked', async () => {
+  const env = await setup({ storage: { [KEY]: '{broken' } });
+  await importFile(env, { workouts: [], sessions: [], photos: [{ id: 'p2', date: '2026-02-01' }], photoData: { p2: 'broken' } });
+  assert.equal(env.ctx.Store.loadError?.raw, '{broken');
+});
+
+test('same-ID import preserves original bytes for Undo', async () => {
+  const env = await setup();
+  const original = env.blobs.get('p1');
+  await importFile(env, { ...JSON.parse(mine()), photoData: { p1: PNG } });
+  assert.equal(env.blobs.get(env.ctx.Store.data.photos[0].id).type, 'image/png');
+  await env.toasts.at(-1).opts.onAction();
+  assert.equal(env.blobs.get(env.ctx.Store.data.photos[0].id), original);
+});
+
+test('unreadable safety copy prevents photo deletion', async () => {
+  const env = await setup();
+  for (const raw of ['{', '{"data":{"photos":[{}]}}']) {
+    env.localStorage.setItem(KEY + '.before-change', raw);
+    assert.equal(await env.ctx.Photos.prune(), 0);
+    assert.ok(env.blobs.has('orphan'));
+  }
+});
+
+test('second image write failure removes staged bytes and preserves originals', async () => {
+  const env = await setup();
+  const original = env.blobs.get('p1');
+  const backend = env.ctx.Photos.backend;
+  const put = backend.put;
+  backend.put = async (id, blob) => {
+    if (id === 'p2') throw Error('full');
+    await put(id, blob);
+  };
+  const photos = ['p1', 'p2'].map(id => ({ id, date: '2026-02-01' }));
+  await importFile(env, { workouts: [], sessions: [], photos, photoData: { p1: PNG, p2: PNG } });
+  assert.equal(env.blobs.get('p1'), original);
+  assert.equal(ids(env), 'p1');
+  assert.equal(env.ctx.Store.data.sessions.length, 1);
+});
+
+test('oversized backup is rejected before reading or rotating the safety copy', async () => {
+  const env = await setup();
+  let read = false;
+  env.ctx.FileReader = class { readAsText() { read = true; } };
+  env.ctx.App.changes.import({ files: [{ size: 129 * 1024 * 1024 }], value: 'x' });
+  assert.equal(read, false);
+  assert.match(env.toasts.at(-1).msg, /128 MiB/);
+  assert.equal(await env.ctx.Store.loadSnapshot(), null);
+});
+
+test('photo budget adds decoded bytes across images before writing', async () => {
+  const env = await setup();
+  const { checkPhotoBudget } = env.ctx;
+  assert.doesNotThrow(() => checkPhotoBudget({ a: PNG, b: PNG }, 16));
+  assert.throws(() => checkPhotoBudget({ a: PNG, b: PNG }, 15), /photos/i);
+});

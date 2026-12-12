@@ -57,5 +57,6 @@ with .js extensions. Electron main/preload and Node scripts remain CommonJS.
   sessions, routines and programs; favicon and README; `npm run lint`) and phase 5 (math in `js/calc.js`, saving in
   `store.js`; `mobile.js` listens to `timer-started`/`timer-stopped`/`theme-applied`; caches keyed on `Store.rev`;
   History in pages).
-- Phase 6 (before any public release): signed over-the-air updates; an Android release key (decide early: changing
-  keys forces a reinstall); a configurable update URL; a packaged desktop app; one version number; CI.
+- Phase 6 progress includes signed OTA updates, a shared release label, Node and Electron CI,
+  the write queue in `js/save-queue.js` and CSV conversion in `js/csv.js`.
+- Before public release, arrange Android release signing, a configurable update URL and desktop packaging.

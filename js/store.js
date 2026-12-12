@@ -1,3 +1,4 @@
+import { createSaveQueue } from './save-queue.js';
 import { validateEntries } from './validation.js';
 import { Store } from './state.js';
 import { H } from './calc.js';
@@ -65,29 +66,14 @@ const defaults = () => ({
 });
 
 // In the desktop app (Electron), data lives in a JSON file on disk; in a browser, in localStorage.
-let pending = null, saveTimer = null, writing = Promise.resolve();
-const flush = () => {
-  clearTimeout(saveTimer);
-  if (pending == null) return writing;
-  const text = pending;
-  pending = null;
-  let started;
-  try { started = Promise.resolve(Store.desktop.save(text)); } catch (e) { started = Promise.reject(e); }
-  writing = started.then(() => {}, e => {
-    console.error('Failed to save', e);
-    notify('Could not save your data to disk');
-  });
-  return writing;
-};
+let queue;
 function useDesktop(adapter) {
   Store.desktop = adapter;
-  window.addEventListener('beforeunload', () => {
-    clearTimeout(saveTimer);
-    if (pending != null) { Store.desktop.saveSync(pending); pending = null; }
-  });
+  queue = createSaveQueue(adapter, notify);
+  window.addEventListener('beforeunload', queue.close);
   // Save at once when the app is hidden (phone: home button, app switcher, screen off). The page may be
   // frozen or killed after this point, and `beforeunload` doesn't reliably fire in the Android WebView.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) queue.flush(); });
 }
 
 Object.assign(Store, {
@@ -98,8 +84,8 @@ Object.assign(Store, {
   rev: 0,
   /** Set when saved data couldn't be read: {message, raw}. While set nothing is saved, so the original is never overwritten. */
   loadError: null,
-  /** Write any pending change right away. Resolves once it is written. */
-  flushNow() { return Store.desktop ? flush() : Promise.resolve(); },
+  /** Write any pending change right away. Returns false if storage refused the write. */
+  flushNow() { return Store.desktop ? queue.flush() : Promise.resolve(true); },
   /** Replace the data with `d` (validated and upgraded first; throws without changing anything if `d` can't be used). */
   apply(d) {
     d = upgrade(d);
@@ -126,7 +112,7 @@ Object.assign(Store, {
     let text = null;
     try { text = await Store.desktop.load(); }
     catch (e) { this._loadFailed(`Your data couldn't be read from storage (${(e && e.message) || e}).`, null); }
-    if (text) this._loadText(text);
+    if (text != null) this._loadText(text);
     H.rebuildExIndex();
     // optional adapter methods (phone, js/mobile.js): keep data that loaded fine as the last-good copy, and
     // offer the copies that still read fine when it didn't
@@ -145,21 +131,18 @@ Object.assign(Store, {
     let raw = null;
     try { raw = localStorage.getItem(KEY); }
     catch (e) { this._loadFailed(`This browser blocked access to the saved data (${e.message}).`, null); }
-    if (raw) this._loadText(raw);
+    if (raw != null) this._loadText(raw);
     H.rebuildExIndex();
   },
-  /**
-   * Leave the "couldn't read your data" state. The unreadable data is first kept in a separate place
-   * (never overwritten later). Throws if that fails, unless `force` is set.
-   */
+  /** Preserve unreadable data without unlocking saves during a backup import. */
+  async preserveUnreadable() {
+    const raw = this.loadError?.raw;
+    if (raw == null) return;
+    if (Store.desktop) await Store.desktop.keepAside(raw);
+    else localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw);
+  },
   async clearLoadError({ force = false } = {}) {
-    const raw = this.loadError && this.loadError.raw;
-    if (raw) {
-      try {
-        if (Store.desktop) await Store.desktop.keepAside(raw);
-        else localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw);
-      } catch (e) { if (!force) throw e; }
-    }
+    if (!force) await this.preserveUnreadable();
     this.loadError = null;
   },
   /** Keep a safety copy of `data` (default: the current data) before a destructive action. One copy is kept. */
@@ -172,14 +155,15 @@ Object.assign(Store, {
   /** The safety copy {reason, at, data}, or null. */
   async loadSnapshot() {
     const text = Store.desktop ? await Store.desktop.loadSnapshot() : localStorage.getItem(SNAPSHOT_KEY);
-    if (!text) return null;
-    try { const s = JSON.parse(text); return s && s.data ? s : null; } catch (e) { return null; }
+    if (text == null) return null;
+    const snap = JSON.parse(text);
+    this.validate(snap?.data);
+    return snap;
   },
   /** Swap the current data with the safety copy, so a restore can itself be undone. Returns the restored copy. */
   async restoreSnapshot() {
     const snap = await this.loadSnapshot();
     if (!snap) throw new Error('There is no safety copy');
-    this.validate(snap.data);
     await this.snapshot('restore');
     this.replace(snap.data);
     return snap;
@@ -188,9 +172,7 @@ Object.assign(Store, {
     this.rev++;
     if (this.loadError) { console.warn('Not saving: the saved data could not be read'); return; }
     if (Store.desktop) {
-      pending = JSON.stringify(this.data);
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(flush, 300);
+      queue.enqueue(JSON.stringify(this.data));
       return;
     }
     const text = JSON.stringify(this.data);

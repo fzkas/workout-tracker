@@ -305,3 +305,45 @@ test('older sets, unknown exercise ids and partially typed values remain readabl
   env.ctx.Store.replace({ active: legacy });
   assert.equal(env.ctx.Store.data.active.items[0].sets[1].weight, '7,');
 });
+
+test('empty saved values trigger recovery on desktop and browser', async () => {
+  const desktop = fakeDesktop({ text: '' });
+  const { ctx: { Store } } = await storeEnv({ desktop });
+  await Store.init();
+  assert.equal(Store.loadError?.raw, '');
+  Store.save();
+  await Store.flushNow();
+  assert.equal(desktop.saved.length, 0);
+  const browser = await storeEnv({ storage: { [KEY]: '' } });
+  assert.equal(browser.ctx.Store.loadError?.raw, '');
+});
+
+test('failed flush retains data for retry and drains edits made during retry', async () => {
+  const desktop = fakeDesktop();
+  const { ctx: { Store } } = await storeEnv({ desktop });
+  const save = desktop.save;
+  desktop.save = async () => { throw Error('full'); };
+  Store.save();
+  assert.equal(await Store.flushNow(), false);
+  let finish;
+  desktop.save = text => new Promise(resolve => { desktop.saved.push(text); finish = resolve; });
+  const retry = Store.flushNow();
+  Store.data.settings.unit = 'lb';
+  Store.save();
+  desktop.save = save;
+  finish();
+  assert.equal(await retry, true);
+  assert.deepEqual(desktop.saved.map(s => JSON.parse(s).settings.unit), ['kg', 'lb']);
+});
+
+test('failed synchronous close warns and retains pending data', async () => {
+  const desktop = fakeDesktop();
+  desktop.saveSync = () => false;
+  const env = await storeEnv({ desktop });
+  env.ctx.Store.save();
+  let stopped = false;
+  env.fire('window', 'beforeunload', { preventDefault() { stopped = true; } });
+  assert.ok(stopped);
+  await env.ctx.Store.flushNow();
+  assert.equal(desktop.saved.length, 1);
+});

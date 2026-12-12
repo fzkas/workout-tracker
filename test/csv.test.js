@@ -85,3 +85,32 @@ test('buildSessions groups sets into sessions and skips workouts that are alread
   ctx.Store.data.sessions.push({ ...out[0], start: t + 30000 });
   assert.equal(ctx.DataIO.buildSessions(sets, map).length, 1, 'same name within a minute = already imported');
 });
+
+test('declining CSV confirmation leaves no new custom exercise', async () => {
+  const { UI, DataIO, Store } = await setup();
+  const ok = {};
+  UI.modal = () => ({ el: { querySelector: () => ok, querySelectorAll: () => [{ dataset: { map: '0' }, value: '__new' }] }, close() {} });
+  UI.confirm = async () => false;
+  const result = DataIO.importFile({ text: async () => 'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\n2026-03-01 18:00:00,Push,45m,Unknown custom movement,1,20,10' });
+  await new Promise(resolve => setImmediate(resolve));
+  ok.onclick();
+  await result;
+  assert.equal(Store.data.customExercises.length, 0);
+});
+
+test('spreadsheet text is guarded, numeric values and original notes round trip', async () => {
+  const { Store, DataIO } = await setup();
+  const notes = ['=1+1', '+text', '-title', '@name', "'=literal", '  =text', '＝text', 'hello\rthere', 'a,"b"\nline'];
+  Store.data.sessions = notes.map((note, i) => ({
+    id: String(i), start: 1000 + i, name: note, notes: note,
+    items: [{ exId: 'bench-press-barbell', note, sets: [{ weight: '-2.5', reps: '2' }] }],
+  }));
+  const csv = DataIO.exportCSV();
+  const rows = DataIO.parseCSV(csv);
+  assert.equal(rows.length, notes.length);
+  for (const row of rows) {
+    for (const key of ['title', 'description', 'exercise_notes']) assert.doesNotMatch(row[key], /^[=+@＝-]/);
+    assert.equal(row.weight, '-2.5');
+  }
+  assert.deepEqual(plain(DataIO.normalize(rows).sets.map(s => s.notes)), notes);
+});

@@ -6,6 +6,8 @@ const info = ipcRenderer.sendSync('app:info');
 contextBridge.exposeInMainWorld('desktop', {
   dataPath: info.dataFile,
   load: () => ipcRenderer.invoke('data:load'),
+  saveBackup: text => ipcRenderer.invoke('data:backup-save', text),
+  loadBackups: () => ipcRenderer.invoke('data:backups-load'),
   save: (text) => ipcRenderer.invoke('data:save', text),
   saveSync: (text) => ipcRenderer.sendSync('data:save-sync', text),
   keepAside: (text) => ipcRenderer.invoke('data:keep-aside', text),

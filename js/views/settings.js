@@ -1,3 +1,4 @@
+import { MAX_BACKUP_BYTES, checkPhotoBudget } from '../backup-limits.js';
 import { App, Views } from '../app.js';
 import { H } from '../calc.js';
 import { Store } from '../store.js';
@@ -229,25 +230,33 @@ App.onChange({
   import: el => {
     const file = el.files[0];
     if (!file) return;
+    if (file.size > MAX_BACKUP_BYTES) {
+      el.value = '';
+      UI.toast('Backup exceeds the 128 MiB import limit');
+      return;
+    }
     const r = new FileReader();
+    r.onerror = () => UI.toast('Could not read the backup file');
     r.onload = async () => {
       try {
         const d = JSON.parse(r.result);
         if (!d || !Array.isArray(d.sessions) || !Array.isArray(d.workouts)) throw new Error('Not a backup file');
-        Store.validate(d);
+        const { photoData, ...data } = d;
+        checkPhotoBudget(photoData);
+        Store.validate(data);
         if (!(await UI.confirm(`Replace current data with this backup (${d.workouts.length} workouts, ${d.sessions.length} sessions)?`, { ok: 'Import', danger: true }))) return;
         const recovering = !!Store.loadError;
         if (recovering) {
           // restoring after the saved data couldn't be read: keep the unreadable data aside, no safety copy of empty data
-          try { await Store.clearLoadError(); }
+          try { await Store.preserveUnreadable(); }
           catch (e) {
             if (!(await UI.confirm(`Couldn't keep a copy of the unreadable data (${e.message}). Use “Save a copy” first. Import anyway?`, { ok: 'Import anyway', danger: true, title: 'No copy kept' }))) return;
-            await Store.clearLoadError({ force: true });
           }
         } else if (!(await DataIO.safetyCopy('import'))) return;
         // images first: if one is damaged, nothing has been replaced yet
-        await Photos.importData(d.photoData, d.photos);
-        Store.replace(d);
+        await Photos.importData(photoData, data.photos);
+        if (recovering) await Store.clearLoadError({ force: true });
+        Store.replace(data);
         App.applyTheme();
         UI.toast('Backup imported', recovering ? {} : { action: 'Undo', onAction: DataIO.restoreSafetyCopy });
         App.go('');

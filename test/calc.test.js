@@ -166,3 +166,16 @@ test('bmi converts units', async () => {
   Store.data.measurements[0].weight = 176.37;
   assert.equal(Math.round(H.bmi() * 10) / 10, 24.7);
 });
+
+test('calendar days keep local midnight across both Budapest clock changes', async () => {
+  const { H } = await setup();
+  for (const [date, next, hours] of [['2026-03-29', '2026-03-30', 23], ['2026-10-25', '2026-10-26', 25]]) {
+    const start = H.parseDay(date);
+    const end = H.addDays(start, 1);
+    assert.equal(H.dayKey(end), next);
+    assert.equal(end.getHours(), 0);
+    assert.equal(+H.startOfWeek(end), +end);
+    assert.equal(+H.addDays(end, -1), +start);
+    if (process.env.TZ === 'Europe/Budapest') assert.equal((end - start) / HOUR, hours);
+  }
+});
