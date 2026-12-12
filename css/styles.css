@@ -1428,6 +1428,10 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
     left: max(14px, calc(50% - 260px)); right: max(14px, calc(50% - 260px));
     bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h);
     padding: 6px; gap: 2px; border-radius: 999px;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #tabbar:not(.dragging) .slide-ind { transition: transform 160ms ease-out; }
   }
   #tabbar a, #tabbar button { border-radius: 999px; transition: color 0.2s var(--ease), transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
   #tabbar a:active { transform: scale(0.94); transition-duration: 0.12s; }
