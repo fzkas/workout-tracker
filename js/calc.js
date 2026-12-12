@@ -116,9 +116,10 @@
   const doneSets = item => item.sets.filter(s => s.done);
   /** Volume of one set; `e` is the exercise (needed for bodyweight types). */
   function setVolume(s, e) {
-    const t = exType(e);
-    if (t === 'dur' || t === 'dist') return 0;
-    return loadOf(s, t) * (num(s.reps) || 0);
+    return volumeFor(s, exType(e), num(s.reps) || 0);
+  }
+  function volumeFor(s, type, reps) {
+    return type === 'dur' || type === 'dist' ? 0 : loadOf(s, type) * reps;
   }
   const e1rm = (w, r) => { w = num(w); r = num(r); if (!w || !r) return 0; if (r === 1) return w; return w * (1 + Math.min(r, 15) / 30); };
   const setE1rm = (s, t) => (t === 'dur' || t === 'dist' ? 0 : e1rm(loadOf(s, t), s.reps));
@@ -161,20 +162,28 @@
     return { ...st };
   }
   function computeStats(sess) {
-    let volume = 0, sets = 0, reps = 0;
+    let volume = 0, sets = 0, reps = 0, exercises = 0;
     sess.items.forEach(it => {
-      const e = ex(it.exId);
-      doneSets(it).forEach(s => {
-        volume += setVolume(s, e);
+      const t = exType(ex(it.exId));
+      let completed = false;
+      for (const s of it.sets) {
+        if (!s.done) continue;
+        completed = true;
+        const count = num(s.reps) || 0;
+        volume += volumeFor(s, t, count);
         if (isWorking(s)) sets++;
-        reps += num(s.reps) || 0;
-      });
+        reps += count;
+      }
+      if (completed) exercises++;
     });
     const duration = sess.end ? (sess.end - sess.start) / 1000 : (Date.now() - sess.start) / 1000;
-    return { volume, sets, reps, duration, exercises: sess.items.filter(it => doneSets(it).length).length };
+    return { volume, sets, reps, duration, exercises };
   }
 
-  const sessionsBetween = (from, to) => Store.data.sessions.filter(s => s.start >= +from && s.start < +to);
+  function sessionsBetween(from, to) {
+    const start = +from, end = +to;
+    return Store.data.sessions.filter(s => s.start >= start && s.start < end);
+  }
   /** Stored sessions, newest first (a copy: callers may change the array). */
   const sortedSessions = () => {
     const c = memo();
@@ -419,12 +428,18 @@
   function fatigueContribs(now, o) {
     const horizon = (o.curve ? HALF_LIFE_H * 8 : RECOVERY_HOURS) * 1.6 * 36e5; // covers the slowest case
     const recent = Store.data.sessions.filter(s => now - (s.end || s.start) < horizon);
+    if (!recent.length) return [];
     let lastDone = null;
     if (o.novelty) { // exId -> session starts where it was trained, to spot exercises new to the lifter
       lastDone = {};
-      Store.data.sessions.forEach(s => s.items.forEach(it => {
-        if (doneSets(it).some(isWorking)) (lastDone[it.exId] = lastDone[it.exId] || []).push(s.start);
-      }));
+      // Long sessions can start before the recovery horizon. Use the actual earliest start.
+      const cutoff = recent.reduce((min, s) => Math.min(min, s.start), Infinity) - NOVEL_DAYS * 864e5;
+      Store.data.sessions.forEach(s => {
+        if (s.start < cutoff) return;
+        s.items.forEach(it => {
+          if (it.sets.some(set => set.done && isWorking(set))) (lastDone[it.exId] = lastDone[it.exId] || []).push(s.start);
+        });
+      });
     }
     const out = [];
     recent.forEach(sess => {
@@ -492,14 +507,16 @@
   /** Workout days map dayKey -> [sessions] */
   function sessionsByDay() {
     const m = {};
-    Store.data.sessions.forEach(s => (m[dayKey(s.start)] = m[dayKey(s.start)] || []).push(s));
+    Store.data.sessions.forEach(s => {
+      const key = dayKey(s.start);
+      (m[key] || (m[key] = [])).push(s);
+    });
     return m;
   }
 
   /** Current streak in weeks with ≥1 workout (current week counts if it has one, otherwise starts from last week). */
   function weekStreak() {
-    const days = sessionsByDay();
-    const weeks = new Set(Object.keys(days).map(k => +startOfWeek(parseDay(k))));
+    const weeks = new Set(Store.data.sessions.map(s => +startOfWeek(s.start)));
     let w = startOfWeek(new Date());
     if (!weeks.has(+w)) w = addDays(w, -7);
     let n = 0;
@@ -527,10 +544,26 @@
     { key: 'calfR', label: 'Calf (right)', unit: 'l' },
   ];
   const unitFor = f => (f.unit === 'w' ? Store.data.settings.unit : f.unit === 'l' ? Store.data.settings.length : '%');
-  const sortedMeasurements = () => Store.data.measurements.slice().sort((a, b) => a.date.localeCompare(b.date));
+  // Bodyweight sets can ask for the same measurement thousands of times in a report.
+  function measurementIndex() {
+    const c = memo(), source = Store.data.measurements;
+    if (!c.measures || c.measures.source !== source || c.measures.rows.length !== source.length) {
+      const rows = source.slice().sort((a, b) => a.date.localeCompare(b.date));
+      c.measures = { source, rows, latest: new Map() };
+    }
+    return c.measures;
+  }
+  const sortedMeasurements = () => measurementIndex().rows.slice();
   function latestMeasure(key, beforeOrOn) {
-    const ms = sortedMeasurements().filter(m => m[key] != null && (!beforeOrOn || m.date <= beforeOrOn));
-    return ms.length ? ms[ms.length - 1] : null;
+    const { rows, latest } = measurementIndex();
+    if (!beforeOrOn && latest.has(key)) return latest.get(key);
+    let match = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const m = rows[i];
+      if (m[key] != null && (!beforeOrOn || m.date <= beforeOrOn)) { match = m; break; }
+    }
+    if (!beforeOrOn) latest.set(key, match);
+    return match;
   }
   function bmi() {
     const w = latestMeasure('weight'), h = latestMeasure('height');

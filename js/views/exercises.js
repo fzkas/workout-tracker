@@ -6,10 +6,11 @@ window.Views = window.Views || {};
 
   function listHtml() {
     const items = UI.filterExercises(state);
+    const colors = Charts.thumbColors();
     const stats = {};
     H.exerciseStats(Store.data.sessions).forEach(s => (stats[s.exId] = s));
     return `<p class="muted small">${items.length} exercise${items.length === 1 ? '' : 's'}</p>` + (items.length ? `<div class="card ex-lib">${items.map(e => `<div class="ex-row lib-row">
-        <a class="ex-link" href="#/exercises/${encodeURIComponent(e.id)}">${Charts.exerciseThumb(e)}
+        <a class="ex-link" href="#/exercises/${encodeURIComponent(e.id)}">${Charts.exerciseThumb(e, '', colors)}
         <span class="ex-main"><b>${esc(e.name)}${e.custom ? ' <span class="tag">custom</span>' : ''}</b><span class="tags">${UI.muscleTags(e)}</span></span>
         <span class="muted small nowrap">${stats[e.id] ? `${stats[e.id].sessions}× logged` : ''}</span></a>
         ${UI.favBtn(e.id)}${UI.infoBtn(e.id, e.name)}

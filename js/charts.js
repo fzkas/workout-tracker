@@ -110,7 +110,7 @@
     const Y = v => padT + ih - ((v - lo) / (hi - lo)) * ih;
     const ticks = [0, 0.5, 1].map(f => { const v = lo + (hi - lo) * f; return `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axis-label" x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`; }).join('');
     const d = points.map((p, i) => `${i ? 'L' : 'M'}${X(p.t)},${Y(p.v)}`).join(' ');
-    const dateLbl = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const dateLbl = t => H.fmtDate(t, { month: 'short', day: 'numeric' });
     const xl = points.length > 1 ? `<text class="axis-label" x="${padL}" y="${Hh - 6}">${dateLbl(t0)}</text><text class="axis-label" x="${W - padR}" y="${Hh - 6}" text-anchor="end">${dateLbl(t1)}</text>` : `<text class="axis-label" x="${X(t0)}" y="${Hh - 6}" text-anchor="middle">${dateLbl(t0)}</text>`;
     const showDots = points.length <= 40;
     const hits = points.map((p, i) => {
@@ -194,10 +194,13 @@
 
   /** Small cropped single-view figure as an <img> (cheap to render hundreds of times in lists). */
   const thumbCache = new Map();
-  function exerciseThumb(e, cls = '') {
+  function thumbColors() {
     const cs = getComputedStyle(document.documentElement);
-    const col = ['--fig-body', '--fig-line', '--fig-idle', '--hl-primary', '--hl-secondary'].map(v => cs.getPropertyValue(v).trim());
-    const key = e.id + '|' + e.primary.join(',') + '|' + e.secondary.join(',') + '|' + col.join(',');
+    return ['--fig-body', '--fig-line', '--fig-idle', '--hl-primary', '--hl-secondary'].map(v => cs.getPropertyValue(v).trim());
+  }
+  function exerciseThumb(e, cls = '', col = thumbColors()) {
+    // Exercises with the same muscle highlights share an identical SVG.
+    const key = e.primary.join(',') + '|' + e.secondary.join(',') + '|' + col.join(',');
     let uri = thumbCache.get(key);
     if (!uri) {
       const view = bestView(e);
@@ -256,5 +259,5 @@
     document.addEventListener('scroll', () => tipEl.classList.remove('show'), true);
   }
 
-  window.Charts = { barList, donut, radar, columns, line, bodyMap, muscleFigure, exerciseThumb, bestView, groupColor, initTooltip, shortNum };
+  window.Charts = { barList, donut, radar, columns, line, bodyMap, muscleFigure, thumbColors, exerciseThumb, bestView, groupColor, initTooltip, shortNum };
 })();

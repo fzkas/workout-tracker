@@ -68,8 +68,9 @@
         c.classList.add('slides');
         bars.push([c, key, ind]);
       });
-      bars.forEach(([c, key, ind]) => {
-        const r = this.rect(c);
+      // Width and height writes invalidate layout. Finish all reads before positioning any pill.
+      const positions = bars.map(([c, key, ind]) => [this.rect(c), key, ind]);
+      positions.forEach(([r, key, ind]) => {
         if (!r) return; // hidden at this width: placed by the resize handler once it shows
         const box = b => ({ width: b.w + 'px', height: b.h + 'px', transform: `translate(${b.x}px, ${b.y}px)` });
         Object.assign(ind.style, box(r));
