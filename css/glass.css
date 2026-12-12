@@ -1,0 +1,259 @@
+/* =====================================================================
+   LIQUID GLASS — translucent panels with a bright rim over a soft colour
+   wallpaper. Layered on top of everything above (later rules win).
+   Cards and tiles don't use backdrop-filter: the wallpaper is already soft,
+   so blurring it looks the same and only costs frames on phones. Chrome that
+   floats over content (tab bar, session bar, dialogs, toast, timer) blurs.
+   --surface stays solid: charts use it for strokes and gap rings.
+   ===================================================================== */
+:root {
+  --bg: #eef0f6;
+  --surface: #f8f9fc;
+  --surface-2: rgba(30, 40, 80, 0.055);
+  --surface-3: rgba(30, 40, 80, 0.1);
+  --border: rgba(30, 40, 80, 0.09);
+  --border-strong: rgba(30, 40, 80, 0.17);
+  --text: #0f1118;
+  --text-2: #424656;
+  --muted: #6c7082;
+  --accent-soft: rgba(47, 107, 237, 0.13);
+  --glass: rgba(255, 255, 255, 0.5);            /* cards, tiles, sidebar */
+  --glass-hover: rgba(255, 255, 255, 0.72);
+  --glass-well: rgba(255, 255, 255, 0.6);       /* inputs, segmented tracks */
+  --glass-pill: #ffffff;                        /* selected segment / tab */
+  --glass-bar: rgba(248, 249, 252, 0.62);       /* chrome over content, with blur */
+  --glass-sheet: rgba(248, 249, 252, 0.78);     /* dialogs, toast */
+  --glass-shadow: 0 1px 2px rgba(30, 40, 80, 0.05), 0 12px 32px -12px rgba(30, 40, 80, 0.18);
+  --glass-blur: blur(28px) saturate(180%);
+  --shadow-lg: 0 30px 70px -20px rgba(20, 25, 60, 0.35);
+  --wallpaper:
+    radial-gradient(60% 50% at 8% 4%, rgba(90, 135, 255, 0.42), transparent 70%),
+    radial-gradient(50% 42% at 96% 14%, rgba(165, 120, 255, 0.36), transparent 70%),
+    radial-gradient(60% 50% at 86% 96%, rgba(255, 120, 180, 0.3), transparent 70%),
+    radial-gradient(50% 42% at 4% 92%, rgba(70, 200, 220, 0.26), transparent 70%);
+  --radius: 22px;
+  --radius-s: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b0b0d;
+    --surface: #17181f;
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --surface-3: rgba(255, 255, 255, 0.11);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.17);
+    --text: #f1f2f6;
+    --text-2: #b4b7c4;
+    --muted: #868a9b;
+    --accent-soft: rgba(74, 134, 247, 0.18);
+    --glass: rgba(255, 255, 255, 0.075);
+    --glass-hover: rgba(255, 255, 255, 0.1);
+    --glass-well: rgba(0, 0, 0, 0.22);
+    --glass-pill: rgba(255, 255, 255, 0.17);
+    --glass-bar: rgba(22, 23, 32, 0.55);
+    --glass-sheet: rgba(26, 27, 36, 0.74);
+    --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+    --wallpaper:
+      radial-gradient(60% 50% at 8% 4%, rgba(47, 107, 237, 0.48), transparent 70%),
+      radial-gradient(50% 42% at 96% 14%, rgba(120, 70, 230, 0.4), transparent 70%),
+      radial-gradient(60% 50% at 86% 96%, rgba(200, 45, 125, 0.34), transparent 70%),
+      radial-gradient(50% 42% at 4% 92%, rgba(20, 150, 180, 0.22), transparent 70%);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b0b0d;
+  --surface: #17181f;
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --surface-3: rgba(255, 255, 255, 0.11);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --text: #f1f2f6;
+  --text-2: #b4b7c4;
+  --muted: #868a9b;
+  --accent-soft: rgba(74, 134, 247, 0.18);
+  --glass: rgba(255, 255, 255, 0.075);
+  --glass-hover: rgba(255, 255, 255, 0.1);
+  --glass-well: rgba(0, 0, 0, 0.22);
+  --glass-pill: rgba(255, 255, 255, 0.17);
+  --glass-bar: rgba(22, 23, 32, 0.55);
+  --glass-sheet: rgba(26, 27, 36, 0.74);
+  --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+  --wallpaper:
+    radial-gradient(60% 50% at 8% 4%, rgba(47, 107, 237, 0.48), transparent 70%),
+    radial-gradient(50% 42% at 96% 14%, rgba(120, 70, 230, 0.4), transparent 70%),
+    radial-gradient(60% 50% at 86% 96%, rgba(200, 45, 125, 0.34), transparent 70%),
+    radial-gradient(50% 42% at 4% 92%, rgba(20, 150, 180, 0.22), transparent 70%);
+}
+
+/* ---------- wallpaper: one fixed layer behind everything ---------- */
+html { background: var(--bg); }
+body { background: transparent; }
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--wallpaper); transform: translateZ(0);
+}
+
+/* ---------- depth & rim tokens ---------- */
+:root {
+  --panel-edge: rgba(255, 255, 255, 0.7);
+  --glass-clear: rgba(255, 255, 255, 0.32);
+  --rim-hi: #fff;
+  --rim-lo: rgba(255, 255, 255, 0.4);
+  --inner-shade: rgba(30, 40, 80, 0.07);
+  --depth: 0 1px 1px rgba(30, 40, 80, 0.05), 0 6px 16px -4px rgba(30, 40, 80, 0.12), 0 24px 48px -16px rgba(30, 40, 80, 0.24);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --panel-edge: rgba(255, 255, 255, 0.07);
+    --glass-clear: rgba(255, 255, 255, 0.07);
+    --rim-hi: rgba(255, 255, 255, 0.6);
+    --rim-lo: rgba(255, 255, 255, 0.08);
+    --inner-shade: rgba(0, 0, 0, 0.3);
+    --depth: 0 1px 1px rgba(0, 0, 0, 0.25), 0 8px 20px -6px rgba(0, 0, 0, 0.45), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  --panel-edge: rgba(255, 255, 255, 0.07);
+  --glass-clear: rgba(255, 255, 255, 0.07);
+  --rim-hi: rgba(255, 255, 255, 0.6);
+  --rim-lo: rgba(255, 255, 255, 0.08);
+  --inner-shade: rgba(0, 0, 0, 0.3);
+  --depth: 0 1px 1px rgba(0, 0, 0, 0.25), 0 8px 20px -6px rgba(0, 0, 0, 0.45), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- the glass primitive ----------
+   class="glass": frosted glass for chrome that floats over content (bars, dialogs, toast, timer).
+     + "thick"       more opaque, for surfaces whose text must read over anything (dialogs, toast)
+     + "clear"       lighter frost, for small floating controls
+     + "tinted"      coloured glass; colour from --tint (default: the accent)
+     + "interactive" squishes when pressed
+   The rim light sits where --gx/--gy point (js/glass.js moves it with the pointer or finger).
+   Rules: the element must be positioned (fixed, sticky, relative…), and never put glass inside glass:
+   what sits on glass (buttons, switches) uses plain fills. */
+.glass {
+  --fill: var(--glass-bar);
+  background: var(--fill);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border: 0;
+  box-shadow: inset 0 -1px 2px var(--inner-shade), var(--depth);
+}
+.glass.thick { --fill: var(--glass-sheet); }
+.glass.clear { --fill: var(--glass-clear); backdrop-filter: blur(12px) saturate(170%); -webkit-backdrop-filter: blur(12px) saturate(170%); }
+.glass.tinted { --fill: color-mix(in srgb, var(--tint, var(--accent)) 84%, transparent); color: var(--accent-ink); }
+.glass.tinted::before { --rim-lo: rgba(255, 255, 255, 0.22); --rim-hi: rgba(255, 255, 255, 0.75); }
+/* the rim: a 1px ring (masked), brightest on the side facing the light */
+.glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
+  background: radial-gradient(160px circle at var(--gx, 22%) var(--gy, 0%), var(--rim-hi), transparent), linear-gradient(var(--rim-lo), var(--rim-lo));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.glass.interactive { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.glass.interactive:active { transform: scale(0.96); transition-duration: 0.12s; }
+
+/* ---------- content layer: frosted panels and plain fills, not glass ---------- */
+.card, .tile {
+  background: var(--glass);
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--glass-shadow);
+}
+.tile-btn:hover { background: var(--glass-hover); }
+.btn { border-radius: 999px; background: var(--surface-2); border-color: transparent; box-shadow: none; }
+.btn.sm { border-radius: 999px; }
+.btn:hover { background: var(--surface-3); border-color: transparent; }
+.btn.primary, .btn.danger { border-color: transparent; box-shadow: none; }
+.btn.primary:hover { background: var(--accent); }
+.btn.danger:hover { background: var(--danger); }
+.btn.ghost { background: transparent; border-color: var(--border); }
+.btn.ghost:hover { background: var(--surface-2); }
+.icon-btn { border-radius: 50%; }
+.icon-btn:hover { background: var(--surface-2); }
+.chip { background: var(--surface-2); border-color: transparent; }
+.chip:hover { background: var(--surface-3); }
+input:not([type=checkbox]):not([type=file]), select, textarea {
+  background: var(--glass-well); border-color: var(--border);
+}
+input:focus, select:focus, textarea:focus { background: var(--glass-well); }
+.seg, .subnav {
+  background: var(--glass-well); border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+}
+.seg button, .subnav a { border-radius: 999px; }
+.seg button.on, .subnav a.on {
+  background: var(--glass-pill); color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 10px -2px rgba(0, 0, 0, 0.18);
+}
+.sr-date { border-radius: 14px; }
+.cal-day { border-radius: 14px; }
+.done-btn { background: var(--surface-2); border-color: transparent; }
+.done-btn.on, .nav-active { box-shadow: none; }
+
+/* ---------- desktop sidebar: a floating glass panel ---------- */
+@media (min-width: 901px) {
+  #sidebar { top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px; border-radius: 26px; }
+  #keybar { left: 248px; }
+}
+/* concentric corners: panel radius 26 − side padding 14 = 12 */
+#sidebar nav a, .nav-timer, .nav-active, #sidebar .slide-ind { border-radius: 12px; }
+#sidebar nav a.on { background: var(--glass-pill); }
+
+/* ---------- floating chrome: layout only, the look comes from .glass ---------- */
+.session-bar { border: 0; }
+#keybar button { background: var(--surface-2); border-color: transparent; border-radius: 999px; }
+#keybar .kb-done { background: var(--accent); }
+.is-native body::before {
+  background: var(--glass-bar);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+/* capsule: inner padding 10 + the 36px round buttons' radius 18 ≈ half its height */
+#timerbar { border-radius: 999px; }
+#toast { border-radius: 999px; color: var(--text); }
+.toast-action { background: var(--surface-3); border-radius: 999px; }
+#active-pill a { position: relative; }
+
+/* Dialogs: dim the page without blurring it. A blurred backdrop (or a fade on
+   the backdrop) would stop the dialog's own glass blur from seeing the page. */
+.modal-wrap {
+  opacity: 1; background: rgba(0, 0, 0, 0); backdrop-filter: none; -webkit-backdrop-filter: none;
+  transition: background-color 0.25s var(--ease);
+}
+.modal-wrap.open { background: rgba(0, 0, 0, 0.38); }
+/* concentric: header padding 14 + the close button's radius 18 = 32 */
+.modal {
+  position: relative; border-radius: 32px;
+  opacity: 0; transition: transform 0.35s var(--ease), opacity 0.2s var(--ease);
+}
+.modal-wrap.open .modal { opacity: 1; }
+.modal-head, .picker-filters { border-bottom-color: var(--border); }
+.modal-foot { border-top-color: var(--border); }
+
+/* ---------- phone: floating glass tab bar ---------- */
+@media (max-width: 900px) {
+  #view { padding-bottom: calc(var(--tabbar-h) + 38px + env(safe-area-inset-bottom)); }
+  body.has-timer #view { padding-bottom: calc(var(--tabbar-h) + 110px + env(safe-area-inset-bottom)); }
+  #tabbar {
+    left: max(14px, calc(50% - 260px)); right: max(14px, calc(50% - 260px));
+    bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h);
+    padding: 6px; gap: 2px; border-radius: 999px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #tabbar:not(.dragging) .slide-ind { transition: transform 160ms ease-out; }
+  }
+  #tabbar a, #tabbar button { border-radius: 999px; transition: color 0.2s var(--ease), transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  #tabbar a:active { transform: scale(0.94); transition-duration: 0.12s; }
+  #tabbar .on { background: var(--glass-pill); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+  #active-pill:not([hidden]), #timerbar { bottom: calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom)); }
+  #active-pill a { border-radius: 999px; }
+  #toast { bottom: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
+  .modal, .modal.wide { border-radius: 32px 32px 0 0; }
+}
+
+/* ---------- print: plain paper ---------- */
+@media print {
+  html { background: #fff; }
+  body::after, .glass::before { display: none; }
+  .card, .tile { background: #fff; border-color: #ddd; }
+}

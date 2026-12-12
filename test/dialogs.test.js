@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { appEnv } = require('./helpers');
 
-function setup() {
-  const env = appEnv({ realUI: true });
+async function setup() {
+  const env = await appEnv({ realUI: true });
   const { ctx, document } = env;
   const el = (name, extra = {}) => {
     const e = {
@@ -41,8 +41,8 @@ function setup() {
   return env;
 }
 
-test('opening a dialog moves focus into it; closing gives it back', () => {
-  const env = setup();
+test('opening a dialog moves focus into it; closing gives it back', async () => {
+  const env = await setup();
   const opener = { isConnected: true, focus() { env.document.activeElement = opener; } };
   env.document.activeElement = opener;
   const d = env.nextDialog();
@@ -53,8 +53,8 @@ test('opening a dialog moves focus into it; closing gives it back', () => {
   assert.ok(d.wrap.removed);
 });
 
-test('Tab and Shift+Tab stay inside the dialog', () => {
-  const env = setup();
+test('Tab and Shift+Tab stay inside the dialog', async () => {
+  const env = await setup();
   const d = env.nextDialog();
   env.ctx.UI.modal({ title: 'Hi', body: '' });
   d.ok.focus();
@@ -69,8 +69,8 @@ test('Tab and Shift+Tab stay inside the dialog', () => {
   assert.equal(env.document.activeElement, d.close, 'focus outside comes back in');
 });
 
-test('Enter presses OK, but not on a button or when OK is disabled', () => {
-  const env = setup();
+test('Enter presses OK, but not on a button or when OK is disabled', async () => {
+  const env = await setup();
   const d = env.nextDialog();
   env.ctx.UI.modal({ title: 'Hi', body: '' });
   env.key('Enter', d.dlg);
@@ -83,8 +83,8 @@ test('Enter presses OK, but not on a button or when OK is disabled', () => {
   assert.equal(d.ok.clicks, 2);
 });
 
-test('Escape closes only the top dialog and focus goes back into the one below', () => {
-  const env = setup();
+test('Escape closes only the top dialog and focus goes back into the one below', async () => {
+  const env = await setup();
   const a = env.nextDialog();
   let closedA = 0, closedB = 0;
   env.ctx.UI.modal({ title: 'A', body: '', onClose: () => closedA++ });

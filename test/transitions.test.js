@@ -19,16 +19,16 @@ function withTransitions(env, { skipped = false } = {}) {
   return { pending, run: () => { while (pending.length) pending.shift()(); } };
 }
 
-test('without view transitions a page switch draws at once', () => {
-  const env = appEnv({ views });
+test('without view transitions a page switch draws at once', async () => {
+  const env = await appEnv({ views });
   env.ctx.App.render();
   env.ctx.location.hash = '#/stats';
   env.ctx.App.render();
   assert.match(env.view.innerHTML, /stats page/);
 });
 
-test('a page switch draws inside a view transition, in the direction of the menu item', () => {
-  const env = appEnv({ views });
+test('a page switch draws inside a view transition, in the direction of the menu item', async () => {
+  const env = await appEnv({ views });
   const vt = withTransitions(env);
   env.ctx.App.render(); // first load: nothing to animate from
   assert.equal(vt.pending.length, 0);
@@ -49,8 +49,8 @@ test('a page switch draws inside a view transition, in the direction of the menu
   assert.match(env.view.innerHTML, /workouts page/);
 });
 
-test('refreshing the same page does not start a transition', () => {
-  const env = appEnv({ views });
+test('refreshing the same page does not start a transition', async () => {
+  const env = await appEnv({ views });
   const vt = withTransitions(env);
   env.ctx.location.hash = '#/stats';
   env.ctx.App.render();
@@ -59,8 +59,8 @@ test('refreshing the same page does not start a transition', () => {
   assert.match(env.view.innerHTML, /stats page/);
 });
 
-test('renders asked for during a transition draw the latest page once', () => {
-  const env = appEnv({ views });
+test('renders asked for during a transition draw the latest page once', async () => {
+  const env = await appEnv({ views });
   const vt = withTransitions(env);
   env.ctx.App.render();
   env.ctx.location.hash = '#/stats';
@@ -77,8 +77,8 @@ test('renders asked for during a transition draw the latest page once', () => {
   assert.equal(vt.pending.length, 1);
 });
 
-test('with reduced motion a page switch draws at once', () => {
-  const env = appEnv({ views });
+test('with reduced motion a page switch draws at once', async () => {
+  const env = await appEnv({ views });
   const vt = withTransitions(env);
   env.ctx.matchMedia = q => ({ matches: q.includes('reduced-motion') });
   env.ctx.App.render();
@@ -89,7 +89,7 @@ test('with reduced motion a page switch draws at once', () => {
 });
 
 test('a skipped transition is not reported as an error', async () => {
-  const env = appEnv({ views });
+  const env = await appEnv({ views });
   const vt = withTransitions(env, { skipped: true });
   env.ctx.App.render();
   env.ctx.location.hash = '#/stats';
@@ -100,7 +100,7 @@ test('a skipped transition is not reported as an error', async () => {
   assert.match(env.view.innerHTML, /stats page/);
 });
 
-test('selected pills: every bar is switched over before any is measured (no flicker)', () => {
+test('selected pills: every bar is switched over before any is measured (no flicker)', async () => {
   // Measuring (offsetLeft…) makes the browser compute styles. If a bar still shows its own highlight
   // then, switching it off afterwards makes that highlight fade out: every switch on the page flickers.
   const marked = new Set(), all = [];
@@ -120,7 +120,7 @@ test('selected pills: every bar is switched over before any is measured (no flic
     return c;
   };
   let bars = [];
-  const env = appEnv({ views: { ...views, settings: { title: 'Settings', render: () => { bars = [bar(), bar(), bar()]; return '<p>settings</p>'; } } } });
+  const env = await appEnv({ views: { ...views, settings: { title: 'Settings', render: () => { bars = [bar(), bar(), bar()]; return '<p>settings</p>'; } } } });
   env.document.querySelectorAll = () => bars;
   env.ctx.location.hash = '#/settings';
   env.ctx.App.render();
@@ -130,7 +130,7 @@ test('selected pills: every bar is switched over before any is measured (no flic
 });
 
 test('transition names are only set during a page switch (they would stop the session bar blurring the wallpaper)', async () => {
-  const env = appEnv({ views });
+  const env = await appEnv({ views });
   let finish;
   env.document.startViewTransition = cb => {
     env.ctx.__cb = cb;
@@ -150,7 +150,7 @@ test('transition names are only set during a page switch (they would stop the se
 });
 
 test('an older switch ending does not clear the names a newer switch still uses', async () => {
-  const env = appEnv({ views });
+  const env = await appEnv({ views });
   const finishers = [];
   env.document.startViewTransition = cb => {
     env.ctx.__cb = cb;

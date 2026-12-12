@@ -1,0 +1,49 @@
+/* =====================================================================
+   ACCESSIBILITY: solid fallbacks for the glass
+   Tokens are set on :root:root:root so they outrank the theme blocks above
+   (:root:not([data-theme="light"]) and :root[data-theme="dark"]); every value is
+   built from --text / --bg / --surface, so one block serves both themes.
+   ===================================================================== */
+
+/* Reduce transparency, or more contrast: every surface is opaque and nothing blurs. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root:root:root {
+    --glass: var(--surface);
+    --glass-hover: color-mix(in srgb, var(--text) 5%, var(--surface));
+    --glass-bar: var(--surface);
+    --glass-sheet: var(--surface);
+    --glass-clear: var(--surface);
+    --glass-well: color-mix(in srgb, var(--text) 6%, var(--surface));
+  }
+  .glass, .is-native body::before { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass.tinted { --fill: var(--tint, var(--accent)); }
+  .modal-wrap.open { background: rgba(0, 0, 0, 0.55); }
+}
+
+/* More contrast: stronger text and real borders instead of the soft rim. */
+@media (prefers-contrast: more) {
+  :root:root:root {
+    --text-2: color-mix(in srgb, var(--text) 88%, var(--bg));
+    --muted: color-mix(in srgb, var(--text) 74%, var(--bg));
+    --border: color-mix(in srgb, var(--text) 40%, transparent);
+    --border-strong: color-mix(in srgb, var(--text) 65%, transparent);
+    --panel-edge: var(--border);
+  }
+  .glass { border: 1px solid var(--border-strong); }
+  .glass::before { display: none; }
+  .btn:not(.primary):not(.danger), .chip, .done-btn:not(.on), #keybar button:not(.kb-done) { border-color: var(--border-strong); }
+  .slide-ind { outline: 1.5px solid var(--text); outline-offset: -1.5px; }
+}
+
+/* Forced colours (Windows high contrast and similar): system colours only. Backgrounds are dropped in this
+   mode, so states shown only by a fill (selected pill, done set, workout day, bars) get Highlight back. */
+@media (forced-colors: active) {
+  body::after, .glass::before { display: none; }
+  .glass, .card, .tile, .seg, .subnav { border: 1px solid CanvasText; }
+  .slide-ind, .chip.on, .tile-btn.on, .cal-day.done, .done-btn.on, .barlist-fill, .progress i, .vt-fill {
+    forced-color-adjust: none; background: Highlight; color: HighlightText;
+  }
+  .slides > .on { forced-color-adjust: none; color: HighlightText; }
+  .slides > .on .ic { color: inherit; }
+  .set-row.done { outline: 2px solid Highlight; outline-offset: -2px; }
+}

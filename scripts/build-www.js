@@ -14,9 +14,9 @@ for (const f of ['icon.png', 'icon.svg']) fs.copyFileSync(path.join(root, f), pa
 fs.copyFileSync(path.join(root, 'node_modules/@capacitor/core/dist/capacitor.js'), path.join(out, 'capacitor.js'));
 
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const first = '<script src="js/exercises.js"></script>';
+const first = '<script type="module" src="js/start.js"></script>';
 if (!html.includes(first)) throw new Error('index.html changed: cannot find first script tag');
-html = html.replace(first, `<script src="capacitor.js"></script>\n  <script src="js/version.js"></script>\n  <script src="js/mobile.js"></script>\n  <script src="js/ota.js"></script>\n  ${first}`);
+html = html.replace(first, `<script src="capacitor.js"></script>\n  <script src="js/version.js"></script>\n  <script type="module" src="js/android.js"></script>`);
 fs.writeFileSync(path.join(out, 'index.html'), html);
 
 // build number = UTC timestamp (YYYYMMDDHHmmss); the phone only installs updates with a higher number

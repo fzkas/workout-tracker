@@ -35,10 +35,10 @@ async function phone(served, key = ours.pub) {
   const src = fs.readFileSync(path.join(ROOT, 'js/ota.js'), 'utf8');
   assert.match(src, /const PUBLIC_KEY = '[^']*';/);
   env.ctx.document.addEventListener = () => {};
-  const vm = require('node:vm');
-  vm.runInContext(src.replace(/const PUBLIC_KEY = '[^']*';/, `const PUBLIC_KEY = '${key}';`), env.ctx);
-  const status = await env.ctx.OTA.check({ force: true });
-  return { status, fetched, written, ready: env.ctx.OTA.ready };
+  env.getModule('js/ota.js', src.replace(/const PUBLIC_KEY = '[^']*';/, `const PUBLIC_KEY = '${key}';`));
+  await env.load('js/ota.js');
+  const status = await env.ctx.integrations.OTA.check({ force: true });
+  return { status, fetched, written, ready: env.ctx.integrations.OTA.ready };
 }
 
 test('a manifest signed with our key is downloaded', async () => {

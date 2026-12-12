@@ -1,6 +1,6 @@
 {
   "name": "workout-tracker",
-  "productName": "Workout Tracker",
+  "productName": "Rise",
   "version": "1.0.0",
   "description": "Workout tracker: routines, live sessions, statistics, monthly reports and body measurements",
   "main": "main.js",
@@ -8,8 +8,9 @@
   "private": true,
   "scripts": {
     "start": "electron --ozone-platform=x11 .",
-    "test": "node --test test/*.test.js",
-    "lint": "node scripts/lint.js",
+    "test": "node --experimental-vm-modules --test test/*.test.js",
+    "test:browser": "electron --ozone-platform=x11 test/browser.js",
+    "lint": "node --experimental-vm-modules scripts/lint.js",
     "smoke": "electron --ozone-platform=x11 smoke.js",
     "build:www": "node scripts/build-www.js",
     "android:sync": "node scripts/build-www.js && cap sync android",

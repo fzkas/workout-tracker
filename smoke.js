@@ -19,6 +19,10 @@ const WAIT_FOR = `const waitFor = async (sel, ms = 5000) => {
 const WRITE = `(async () => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   ${WAIT_FOR}
+  const { App } = await import('./js/app.js');
+  const { Store } = await import('./js/store.js');
+  const { Sample } = await import('./js/views/settings.js');
+  const { H } = await import('./js/calc.js');
   Sample.load();
   App.go('workouts');
   (await waitFor('[data-act=start-workout]')).click();
@@ -33,6 +37,8 @@ const WRITE = `(async () => {
 const READ = `(async () => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   ${WAIT_FOR}
+  const { App } = await import('./js/app.js');
+  const { Store } = await import('./js/store.js');
   await wait(300);
   const a = Store.data.active;
   App.go('stats');

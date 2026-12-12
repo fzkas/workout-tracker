@@ -12,8 +12,8 @@ const data = JSON.stringify({
   ] }],
 });
 
-function setup(confirm = true) {
-  const env = appEnv({ storage: { 'workout-tracker-v1': data }, confirm, realUI: true, files: ['js/views/workouts.js', 'js/views/session.js', 'js/views/dashboard.js', 'js/views/history.js'] });
+async function setup(confirm = true) {
+  const env = await appEnv({ storage: { 'workout-tracker-v1': data }, confirm, realUI: true, files: ['js/views/workouts.js', 'js/views/session.js', 'js/views/dashboard.js', 'js/views/history.js'] });
   const { ctx } = env;
   ctx.location.hash = '#/history/abc/edit';
   ctx.App.render();
@@ -23,14 +23,14 @@ function setup(confirm = true) {
   return env;
 }
 
-test('the edit page renders', () => {
-  const env = setup();
+test('the edit page renders', async () => {
+  const env = await setup();
   assert.match(env.view.innerHTML, /Edit workout/);
   assert.match(env.view.innerHTML, /data-ch="edit-start"/);
 });
 
 test('clearing or garbling the start time is refused; the field goes back to the old value', async () => {
-  const env = setup();
+  const env = await setup();
   const { App } = env.ctx;
   const el = { value: '' };
   App.changes['edit-start'](el);
@@ -45,7 +45,7 @@ test('clearing or garbling the start time is refused; the field goes back to the
 });
 
 test('a valid start time moves the workout and keeps its duration', async () => {
-  const env = setup();
+  const env = await setup();
   const local = new Date(START + 2 * HOUR);
   const pad = n => String(n).padStart(2, '0');
   const value = `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}T${pad(local.getHours())}:${pad(local.getMinutes())}`;
@@ -57,7 +57,7 @@ test('a valid start time moves the workout and keeps its duration', async () => 
 });
 
 test('duration must be at least a minute', async () => {
-  const env = setup();
+  const env = await setup();
   const el = { value: '0' };
   env.ctx.App.changes['edit-dur'](el);
   assert.match(env.toasts.at(-1).msg, /at least 1 minute/);
@@ -69,7 +69,7 @@ test('duration must be at least a minute', async () => {
 });
 
 test('leaving with unsaved changes asks; "keep editing" returns with the changes intact', async () => {
-  const env = setup(false);
+  const env = await setup(false);
   env.ctx.App.inputs['sess-name']({ value: 'Push (heavy)' });
   await env.navigate('#/history');
   assert.equal(env.asked.length, 1);
@@ -82,7 +82,7 @@ test('leaving with unsaved changes asks; "keep editing" returns with the changes
 });
 
 test('leaving with unsaved changes and choosing Discard drops them', async () => {
-  const env = setup(true);
+  const env = await setup(true);
   env.ctx.App.inputs['sess-name']({ value: 'Changed' });
   await env.navigate('#/history');
   assert.equal(env.ctx.location.hash, '#/history');
@@ -93,11 +93,11 @@ test('leaving with unsaved changes and choosing Discard drops them', async () =>
 });
 
 test('leaving without changes, or after saving, does not ask', async () => {
-  const env = setup(false);
+  const env = await setup(false);
   await env.navigate('#/history');
   assert.equal(env.asked.length, 0);
 
-  const env2 = setup(false);
+  const env2 = await setup(false);
   env2.ctx.App.inputs['sess-name']({ value: 'Saved name' });
   env2.ctx.App.actions['edit-save']();
   env2.fire('window', 'hashchange');
@@ -107,7 +107,7 @@ test('leaving without changes, or after saving, does not ask', async () => {
 });
 
 test('saving a workout that was deleted meanwhile says so instead of losing the edit silently', async () => {
-  const env = setup();
+  const env = await setup();
   env.ctx.Store.data.sessions = [];
   env.ctx.App.actions['edit-save']();
   assert.match(env.toasts.at(-1).msg, /was deleted/);

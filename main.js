@@ -1,10 +1,12 @@
-// Workout Tracker: desktop shell.
+// Rise: desktop shell.
 // Loads index.html in its own window and keeps your data in a JSON file on disk.
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
-app.setName('Workout Tracker');
+app.setName('Rise');
+// Keep existing workouts and the Chromium profile across the rename.
+app.setPath('userData', path.join(app.getPath('appData'), 'Workout Tracker'));
 
 // A custom data dir (used by tests) also gets its own browser profile, so it never clashes with the running app.
 if (process.env.WORKOUT_DATA_DIR) app.setPath('userData', path.join(process.env.WORKOUT_DATA_DIR, 'profile'));
@@ -32,11 +34,11 @@ async function exportData(win) {
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
     title: 'Export workout backup',
     defaultPath: path.join(app.getPath('documents'), `workout-tracker-backup-${stamp}.json`),
-    filters: [{ name: 'Workout Tracker backup', extensions: ['json'] }],
+    filters: [{ name: 'Rise backup', extensions: ['json'] }],
   });
   if (canceled || !filePath) return;
   try {
-    const text = await win.webContents.executeJavaScript('DataIO.backupText()');
+    const text = await win.webContents.executeJavaScript("import('./js/dataio.js').then(({ DataIO }) => DataIO.backupText())");
     fs.writeFileSync(filePath, text, 'utf8');
   } catch (e) {
     dialog.showErrorBox('Export failed', String(e.message || e));
@@ -77,9 +79,9 @@ function buildMenu() {
     {
       label: 'Workout',
       submenu: [
-        { label: 'Start empty workout', accelerator: 'CmdOrCtrl+N', click: run(`App.actions['start-empty']()`) },
+        { label: 'Start empty workout', accelerator: 'CmdOrCtrl+N', click: run(`import('./js/app.js').then(({ App }) => App.actions['start-empty']())`) },
         { label: 'Resume workout', accelerator: 'CmdOrCtrl+R', click: go('session') },
-        { label: 'Timer & stopwatch', accelerator: 'CmdOrCtrl+T', click: run(`UI.timerModal()`) },
+        { label: 'Timer & stopwatch', accelerator: 'CmdOrCtrl+T', click: run(`import('./js/ui.js').then(({ UI }) => UI.timerModal())`) },
         { label: 'New workout template', accelerator: 'CmdOrCtrl+Shift+N', click: go('workouts/new') },
       ],
     },
@@ -121,7 +123,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 480,
     show: false,
-    title: 'Workout Tracker',
+    title: 'Rise',
     backgroundColor: '#0b0b0d',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,

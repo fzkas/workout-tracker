@@ -19,8 +19,8 @@ test('trailing whitespace and tab indentation are reported', () => {
   assert.deepEqual(rules('css/x.css', 'a { color: red; } \n\tb {}\n'), ['1:whitespace', '2:whitespace']);
 });
 
-test('top-level declarations in js/ files are reported (they must live inside the IIFE)', () => {
-  assert.deepEqual(rules('js/views/x.js', 'const leak = 1;\n(function () {\n  const ok = 2;\n})();\n'), ['1:global-leak']);
+test('module bindings are private, explicit window leaks are reported', () => {
+  assert.deepEqual(rules('js/views/x.js', 'export const ok = 1;\nwindow.leak = ok;\n'), ['2:global-leak']);
   assert.deepEqual(rules('main.js', 'const fs = require("node:fs");\n'), [], 'node files are modules');
 });
 
@@ -31,7 +31,7 @@ test('handler names are collected from markup and selectors, not from ${...}', (
   assert.deepEqual([...u.in.keys()], ['note']);
 });
 
-test('the repo passes lint', () => {
-  const problems = lintRepo().map(p => `${p.file}:${p.line} ${p.rule} ${p.msg}`);
+test('the repo passes lint', async () => {
+  const problems = (await lintRepo()).map(p => `${p.file}:${p.line} ${p.rule} ${p.msg}`);
   assert.deepEqual(problems, []);
 });

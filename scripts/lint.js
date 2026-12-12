@@ -4,7 +4,7 @@
 //   debugger      no `debugger` statements
 //   console-log   no console.log in app code (js/); console.warn / console.error are fine
 //   whitespace    no trailing whitespace, no tab indentation (JS, CSS, HTML)
-//   global-leak   js/*.js files are IIFEs: nothing declared at the top level (column 0)
+//   global-leak   app modules must not publish bindings on window
 //   handler       every literal data-act / data-ch / data-in in the markup has an App handler, and every handler is used
 const fs = require('node:fs');
 const path = require('node:path');
@@ -27,8 +27,18 @@ function lintText(name, text) {
   const add = (line, rule, msg) => out.push({ file: name, line, rule, msg });
   const isJS = name.endsWith('.js'), app = /^js\//.test(name);
   if (isJS) {
-    try { new vm.Script(text, { filename: name }); } catch (e) {
-      const m = /:(\d+)/.exec(String(e.stack).split('\n')[0]);
+    try {
+      if (app) new vm.SourceTextModule(text, { identifier: name });
+      else new vm.Script(text, { filename: name });
+    } catch (e) {
+      // SourceTextModule omits line numbers. Recover the location for ordinary
+      // syntax errors while retaining the module parser's diagnostic.
+      let diagnostic = e;
+      if (app) {
+        try { new vm.Script(text, { filename: name }); }
+        catch (err) { if (err.message === e.message) diagnostic = err; }
+      }
+      const m = /:(\d+)/.exec(String(diagnostic.stack).split('\n')[0]);
       add(m ? +m[1] : 1, 'syntax', e.message);
     }
   }
@@ -40,9 +50,7 @@ function lintText(name, text) {
     const code = l.replace(/\/\/.*$/, '');
     if (/(^|[^\w.$])debugger\s*;?/.test(code) && !/['"`].*debugger.*['"`]/.test(code)) add(n, 'debugger', 'debugger statement');
     if (app && /\bconsole\.log\(/.test(code)) add(n, 'console-log', 'console.log in app code (use console.warn / console.error, or remove it)');
-    if (/^js\/[^/]+\.js$/.test(name) || /^js\/views\//.test(name)) {
-      if (/^(const|let|var|function|class|async function)\b/.test(l)) add(n, 'global-leak', 'top-level declaration: put it inside the IIFE');
-    }
+    if (app && /\bwindow\.\w+\s*=(?!=)/.test(code)) add(n, 'global-leak', 'export module bindings instead of writing to window');
   });
   return out;
 }
@@ -61,12 +69,10 @@ function usedHandlers(texts) {
 }
 
 /** The handlers the app registers, read by running the real app scripts in the test sandbox. */
-function registeredHandlers() {
-  const { appEnv } = require(path.join(ROOT, 'test/helpers.js'));
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  const skip = new Set(['js/exercises.js', 'js/calc.js', 'js/store.js', 'js/charts.js', 'js/ui.js', 'js/app.js']); // appEnv loads these
-  const env = appEnv({ realUI: true, files: scripts.filter(s => !skip.has(s)) });
+async function registeredHandlers() {
+  const { makeEnv } = require(path.join(ROOT, 'test/helpers.js'));
+  const env = makeEnv();
+  await env.load('js/start.js');
   const { App } = env.ctx;
   return { act: Object.keys(App.actions), ch: Object.keys(App.changes), in: Object.keys(App.inputs) };
 }
@@ -75,9 +81,9 @@ function registeredHandlers() {
 // to be removed (go, more-menu: old navigation; plates-item: the removed Plates button; sess-rir: RIR tracking).
 const DYNAMIC = new Set(['act:go', 'act:more-menu', 'act:plates-item', 'ch:sess-rir']);
 
-function lintHandlers(texts) {
+async function lintHandlers(texts) {
   const out = [];
-  const used = usedHandlers(texts), reg = registeredHandlers();
+  const used = usedHandlers(texts), reg = await registeredHandlers();
   for (const kind of ['act', 'ch', 'in']) {
     const have = new Set(reg[kind]);
     for (const [name, loc] of used[kind]) {
@@ -90,18 +96,18 @@ function lintHandlers(texts) {
   return out;
 }
 
-function lintRepo() {
+async function lintRepo() {
   const texts = files().map(f => [rel(f), fs.readFileSync(f, 'utf8')]);
   const problems = texts.flatMap(([n, t]) => lintText(n, t));
   const markup = texts.filter(([n]) => n === 'index.html' || /^js\//.test(n) || n === 'main.js');
-  return problems.concat(lintHandlers(markup));
+  if (problems.some(p => p.rule === 'syntax')) return problems;
+  return problems.concat(await lintHandlers(markup));
 }
 
-if (require.main === module) {
-  const problems = lintRepo();
+if (require.main === module) lintRepo().then(problems => {
   for (const p of problems) console.log(`${p.file}:${p.line}  ${p.rule}  ${p.msg}`);
   console.log(problems.length ? `\n${problems.length} problem${problems.length === 1 ? '' : 's'}` : 'lint: no problems');
   process.exitCode = problems.length ? 1 : 0;
-}
+});
 
 module.exports = { lintText, lintRepo, usedHandlers };

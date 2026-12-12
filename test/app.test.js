@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { appEnv, settle } = require('./helpers');
 
-function setup({ storage, confirm = true } = {}) {
-  const env = appEnv({
+async function setup({ storage, confirm = true } = {}) {
+  const env = await appEnv({
     storage, confirm,
     views: {
       broken: { title: 'Broken', render: () => { throw new Error('boom <b>'); } },
@@ -14,8 +14,8 @@ function setup({ storage, confirm = true } = {}) {
   return { env, ctx: env.ctx, view: env.view, get toastMsgs() { return env.toasts.map(t => t.msg); } };
 }
 
-test('a page that throws while rendering shows an error card, and the nav still renders', () => {
-  const { ctx, view, env } = setup();
+test('a page that throws while rendering shows an error card, and the nav still renders', async () => {
+  const { ctx, view, env } = await setup();
   ctx.location.hash = '#/broken';
   ctx.App.render();
   assert.match(view.innerHTML, /Something went wrong on this page/);
@@ -29,23 +29,23 @@ test('a page that throws while rendering shows an error card, and the nav still 
   assert.match(view.innerHTML, /dashboard ok/, 'other pages keep working');
 });
 
-test('a page whose mount() throws shows the error card too', () => {
-  const { ctx, view } = setup();
+test('a page whose mount() throws shows the error card too', async () => {
+  const { ctx, view } = await setup();
   ctx.location.hash = '#/badmount';
   ctx.App.render();
   assert.match(view.innerHTML, /Something went wrong/);
   assert.match(view.innerHTML, /mount failed/);
 });
 
-test('errors outside rendering become one toast, not a flood', () => {
-  const t = setup();
+test('errors outside rendering become one toast, not a flood', async () => {
+  const t = await setup();
   t.env.fire('window', 'error', { error: new Error('handler broke') });
   t.env.fire('window', 'unhandledrejection', { reason: new Error('promise broke') });
   assert.deepEqual(t.toastMsgs, ['Something went wrong: handler broke']);
 });
 
-test('unreadable saved data shows the recovery screen on every page', () => {
-  const { ctx, view } = setup({ storage: { 'workout-tracker-v1': '{"broken' } });
+test('unreadable saved data shows the recovery screen on every page', async () => {
+  const { ctx, view } = await setup({ storage: { 'workout-tracker-v1': '{"broken' } });
   for (const hash of ['#/', '#/settings', '#/broken']) {
     ctx.location.hash = hash;
     ctx.App.render();
@@ -56,7 +56,7 @@ test('unreadable saved data shows the recovery screen on every page', () => {
 });
 
 test('Start fresh on the recovery screen keeps the unreadable data, then the app works normally', async () => {
-  const { ctx, env, view } = setup({ storage: { 'workout-tracker-v1': '{"broken' } });
+  const { ctx, env, view } = await setup({ storage: { 'workout-tracker-v1': '{"broken' } });
   await ctx.App.actions['recovery-fresh']();
   assert.equal(ctx.Store.loadError, null);
   const aside = env.localStorage.keys().find(k => k.includes('.unreadable-'));
@@ -67,7 +67,7 @@ test('Start fresh on the recovery screen keeps the unreadable data, then the app
 });
 
 test('backing out of Start fresh changes nothing', async () => {
-  const { ctx, env } = setup({ storage: { 'workout-tracker-v1': '{"broken' }, confirm: false });
+  const { ctx, env } = await setup({ storage: { 'workout-tracker-v1': '{"broken' }, confirm: false });
   await ctx.App.actions['recovery-fresh']();
   await settle();
   assert.ok(ctx.Store.loadError);
@@ -76,7 +76,7 @@ test('backing out of Start fresh changes nothing', async () => {
 
 /* ---------- recovery from a last-good copy (phone: js/mobile.js loadBackups) ---------- */
 const GOOD = '{"version":1,"workouts":[],"sessions":[{"id":"a","name":"Kept","start":1,"end":2,"items":[]}]}';
-function phone({ confirm = true, keepAsideFails = false } = {}) {
+async function phone({ confirm = true, keepAsideFails = false } = {}) {
   const disk = { 'workouts.json': '{"cut' };
   const desktop = {
     platform: 'android',
@@ -88,12 +88,12 @@ function phone({ confirm = true, keepAsideFails = false } = {}) {
     saveBackup: async () => {},
     loadBackups: async () => [{ kind: 'memory', text: GOOD }],
   };
-  const env = appEnv({ desktop, confirm });
+  const env = await appEnv({ desktop, confirm });
   return { env, ctx: env.ctx, view: env.view, disk };
 }
 
 test('recovery screen offers the last-good copy, with how many workouts it holds', async () => {
-  const { ctx, view } = phone();
+  const { ctx, view } = await phone();
   await ctx.Store.init();
   ctx.App.render();
   assert.match(view.innerHTML, /data-act="recovery-use" data-i="0"/);
@@ -101,7 +101,7 @@ test('recovery screen offers the last-good copy, with how many workouts it holds
 });
 
 test('using the last-good copy keeps the unreadable data aside, loads the copy and saves it', async () => {
-  const { ctx, disk } = phone();
+  const { ctx, disk } = await phone();
   await ctx.Store.init();
   await ctx.App.actions['recovery-use']({ dataset: { i: '0' } });
   assert.equal(ctx.Store.loadError, null);
@@ -112,7 +112,7 @@ test('using the last-good copy keeps the unreadable data aside, loads the copy a
 });
 
 test('backing out of using the last-good copy changes nothing', async () => {
-  const { ctx, disk } = phone({ confirm: false });
+  const { ctx, disk } = await phone({ confirm: false });
   await ctx.Store.init();
   await ctx.App.actions['recovery-use']({ dataset: { i: '0' } });
   assert.ok(ctx.Store.loadError);
@@ -122,7 +122,7 @@ test('backing out of using the last-good copy changes nothing', async () => {
 
 test('if the unreadable data cannot be kept aside, it asks again; saying no changes nothing', async () => {
   let n = 0;
-  const { ctx, disk } = phone({ keepAsideFails: true, confirm: () => ++n === 1 });
+  const { ctx, disk } = await phone({ keepAsideFails: true, confirm: () => ++n === 1 });
   await ctx.Store.init();
   await ctx.App.actions['recovery-use']({ dataset: { i: '0' } });
   assert.equal(n, 2);

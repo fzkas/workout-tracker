@@ -10,8 +10,8 @@ const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const mine = () => JSON.stringify({ version: 1, workouts: [], sessions: [{ id: 's', name: 'Mine', start: 1, end: 2, items: [] }],
   photos: [{ id: 'p1', date: '2026-01-01', note: '' }] });
 
-function setup(opts = {}) {
-  const env = appEnv({ storage: { [KEY]: mine() }, files: ['js/dataio.js', 'js/photos.js', 'js/views/settings.js'], ...opts });
+async function setup(opts = {}) {
+  const env = await appEnv({ storage: { [KEY]: mine() }, files: ['js/dataio.js', 'js/photos.js', 'js/views/settings.js'], ...opts });
   Object.assign(env.ctx, { Blob, atob, btoa });
   env.ctx.FileReader = class { readAsText(f) { this.result = f.content; Promise.resolve().then(() => this.onload()); } };
   // the image store, in memory instead of IndexedDB
@@ -30,7 +30,7 @@ const importFile = async (env, data) => {
 const ids = env => [...env.blobs.keys()].sort().join();
 
 test('a backup carries the images of the listed photos', async () => {
-  const env = setup();
+  const env = await setup();
   const b = JSON.parse(await env.ctx.DataIO.backupText());
   assert.deepEqual(Object.keys(b.photoData), ['p1'], 'only listed photos');
   assert.equal(b.photoData.p1, JPEG);
@@ -39,7 +39,7 @@ test('a backup carries the images of the listed photos', async () => {
 });
 
 test('importing a backup brings its images back; photoData is never saved in the data', async () => {
-  const env = setup();
+  const env = await setup();
   await importFile(env, { version: 1, workouts: [], sessions: [], photos: [{ id: 'p2', date: '2026-02-01', note: '' }],
     photoData: { p2: PNG, notListed: JPEG } });
   assert.equal(env.toasts.at(-1).msg, 'Backup imported');
@@ -52,7 +52,7 @@ test('importing a backup brings its images back; photoData is never saved in the
 });
 
 test('a backup with a damaged image is refused before anything is replaced', async () => {
-  const env = setup();
+  const env = await setup();
   await importFile(env, { version: 1, workouts: [], sessions: [], photos: [{ id: 'p2', date: '2026-02-01' }], photoData: { p2: 'not an image' } });
   assert.match(env.toasts.at(-1).msg, /damaged/);
   assert.equal(env.ctx.Store.data.sessions[0].name, 'Mine');
@@ -60,7 +60,7 @@ test('a backup with a damaged image is refused before anything is replaced', asy
 });
 
 test('delete all: photos survive while Undo can bring them back, and go with the next safety copy', async () => {
-  const env = setup();
+  const env = await setup();
   await env.ctx.App.actions.reset();
   assert.deepEqual(plain(env.ctx.Store.data.photos), []);
   assert.ok(env.blobs.has('p1'), 'kept for Undo');
@@ -74,7 +74,7 @@ test('delete all: photos survive while Undo can bring them back, and go with the
 });
 
 test('prune deletes nothing while the saved data could not be read', async () => {
-  const env = setup({ storage: { [KEY]: '{broken' } });
+  const env = await setup({ storage: { [KEY]: '{broken' } });
   assert.ok(env.ctx.Store.loadError);
   assert.equal(await env.ctx.Photos.prune(), 0);
   assert.equal(ids(env), 'orphan,p1');

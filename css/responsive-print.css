@@ -1,0 +1,69 @@
+/* ================= Responsive ================= */
+@media (max-width: 1100px) {
+  .tiles-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  #sidebar { display: none; }
+  #view { padding: calc(18px + env(safe-area-inset-top)) 16px calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); gap: 14px; }
+  body.has-timer #view { padding-bottom: calc(var(--tabbar-h) + 100px + env(safe-area-inset-bottom)); }
+  #tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #tabbar a, #tabbar button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 0.68rem; font-weight: 600; color: var(--muted); border: 0; background: none; cursor: pointer; padding: 0;
+  }
+  #tabbar .ic { width: 22px; height: 22px; }
+  #tabbar .on { color: var(--accent); }
+  #active-pill:not([hidden]) { display: block; position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + 10px + env(safe-area-inset-bottom)); z-index: 85; }
+  #active-pill a { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 14px; color: var(--accent-ink); font-size: 0.92rem; }
+  #active-pill b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #active-pill span { font-variant-numeric: tabular-nums; }
+  .pill-go { font-weight: 700; }
+  #timerbar { right: 12px; left: 12px; width: auto; bottom: calc(var(--tabbar-h) + 10px + env(safe-area-inset-bottom)); }
+  .grid-2, .grid-2.wide-left, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tiles-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile-val { font-size: 1.35rem; }
+  h1 { font-size: 1.4rem; }
+  .session-bar { margin: calc(-18px - env(safe-area-inset-top)) -16px 0; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+  .sb-name { font-size: 1.1rem !important; }
+  .sb-actions .btn.ghost { display: none; }
+  .modal-wrap { place-items: end center; padding: 0; }
+  .modal, .modal.wide { width: 100%; border-radius: 18px 18px 0 0; max-height: calc(100dvh - env(safe-area-inset-top) - 24px); }
+  .modal.picker { height: calc(100dvh - env(safe-area-inset-top) - 24px); }
+  .modal-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .modal:not(:has(.modal-foot)) .modal-body { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  .card { padding: 14px; }
+  .live-sets .set-row { grid-template-columns: 34px minmax(0, 1.1fr) minmax(56px, 1fr) minmax(48px, 0.9fr) 40px; gap: 6px; }
+  .tpl-sets .set-row { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 28px; gap: 5px; }
+  .tpl-sets .set-row > span:nth-child(2) { display: none; }
+  .set-badge { width: 30px; }
+  .done-btn { width: 36px; }
+  .set-row input, .set-row select { padding: 7px 2px; }
+  .set-row .prev { font-size: 0.74rem; }
+  .split-chart { grid-template-columns: minmax(0, 1fr); }
+  .barlist-row { grid-template-columns: minmax(80px, 110px) 1fr 44px; }
+  .item-tools .icon-btn { width: 32px; height: 32px; }
+  .note-input { min-width: 100%; }
+  .page-head > .row { width: 100%; }
+  .exh-row { grid-template-columns: 1fr; }
+  .sb-stats { gap: 16px; }
+  .sb-stats b { font-size: 1rem; }
+  .tb-label { display: none; }
+  .picker .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 4px; scrollbar-width: none; }
+  .picker .chip { flex: none; }
+}
+
+/* ================= Print (monthly report) ================= */
+@media print {
+  #sidebar, #tabbar, #timerbar, #active-pill, .no-print, .icon-btn, #toast, .tooltip { display: none !important; }
+  body { background: #fff; }
+  #view { padding: 0; max-width: none; }
+  .card, .tile { box-shadow: none; break-inside: avoid; }
+}

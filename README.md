@@ -1,10 +1,10 @@
-# Workout Tracker
+# Rise
 
 A self-contained workout tracker for desktop, Android and the browser. No account, no bundler — plain HTML/CSS/JS.
 
 ## Desktop app (Electron)
 
-Launch **Workout Tracker** from the app launcher, or from this folder:
+Launch **Rise** from the app launcher, or from this folder:
 
 ```bash
 npm start
@@ -18,6 +18,7 @@ npm start
 - You get a desktop notification when the rest timer ends while the window is in the background.
 - Unit tests and lint (no dependencies, Node 22+): `npm test`, `npm run lint`. GitHub Actions runs both on every push
   to `main` and every pull request (`.github/workflows/ci.yml`, Node 22 / 24 / 26).
+- `npm run test:browser` runs the browser version in Electron’s Chromium at 1280px and 390px with isolated storage. It checks logging, reload, history and recovery. It requires Electron and a display.
 - Smoke test (uses a throwaway folder, never your real data):
   `WORKOUT_DATA_DIR=/tmp/wt-test SMOKE_PHASE=write npm run smoke`, then the same with `SMOKE_PHASE=read`.
 
@@ -39,7 +40,7 @@ Future builds are signed with the same debug key (`~/.android/debug.keystore`), 
 don't delete that file.
 
 **Home-screen widget** (`CalendarWidgetProvider.java`): this month with workout days highlighted in the app's blue accent, today outlined,
-and a streak line ("🔥 N-week streak · N workouts this week"). Long-press the home screen → Widgets → Workout Tracker. A 2×2 version ("Workout calendar (small)") shows just the month, day numbers and workout days.
+and a streak line ("🔥 N-week streak · N workouts this week"). Long-press the home screen → Widgets → Rise. A 2×2 version ("Workout calendar (small)") shows just the month, day numbers and workout days.
 It reads `workouts.json`, redraws whenever the app saves (via the small `WidgetBridge` plugin) and every 30 minutes,
 and follows the phone's light/dark theme. Tapping it opens the app.
 
@@ -78,13 +79,13 @@ Native changes (widgets, permissions, Capacitor plugins) still need a new APK: b
 
 ## Run it in a browser
 
-Open `index.html` in a browser, or serve this folder:
+Serve this folder over HTTP. Browsers block native module imports when opening `index.html` directly from disk.
 
 ```bash
-python3 -m http.server 8765
+python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-then visit http://localhost:8765.
+Visit http://localhost:8765. Keep using the same address and port to access your saved browser data.
 
 ## Features
 

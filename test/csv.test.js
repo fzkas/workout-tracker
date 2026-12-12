@@ -3,22 +3,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { storeEnv, plain, HOUR } = require('./helpers');
 
-function setup() {
-  const env = storeEnv();
-  env.load('js/dataio.js');
+async function setup() {
+  const env = await storeEnv();
+  await env.load('js/dataio.js');
   return env.ctx;
 }
 
-test('parseCSV handles quotes, escaped quotes, CRLF, a BOM and ; as delimiter', () => {
-  const { DataIO } = setup();
+test('parseCSV handles quotes, escaped quotes, CRLF, a BOM and ; as delimiter', async () => {
+  const { DataIO } = await setup();
   const rows = plain(DataIO.parseCSV('﻿a,b,c\r\n1,"x, y","say ""hi"""\r\n2,,\n'));
   assert.deepEqual(rows, [{ a: '1', b: 'x, y', c: 'say "hi"' }, { a: '2', b: '', c: '' }]);
   assert.deepEqual(plain(DataIO.parseCSV('a;b\n1,5;2\n')), [{ a: '1,5', b: '2' }]);
   assert.deepEqual(plain(DataIO.parseCSV('a,b\n1,"multi\nline"')), [{ a: '1', b: 'multi\nline' }]);
 });
 
-test('normalize reads a Strong export', () => {
-  const { DataIO } = setup();
+test('normalize reads a Strong export', async () => {
+  const { DataIO } = await setup();
   const csv = 'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes\n' +
     '2026-03-01 18:00:00,Push,1h 5m,Bench Press (Barbell),W,60,10,0,0,,\n' +
     '2026-03-01 18:00:00,Push,1h 5m,Bench Press (Barbell),1,100,5,0,0,felt good,\n';
@@ -33,8 +33,8 @@ test('normalize reads a Strong export', () => {
   assert.equal(sets[1].exNote, 'felt good');
 });
 
-test('normalize reads a Hevy export and converts kg to lb when the app uses lb', () => {
-  const ctx = setup();
+test('normalize reads a Hevy export and converts kg to lb when the app uses lb', async () => {
+  const ctx = await setup();
   ctx.Store.data.settings.unit = 'lb';
   const csv = 'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n' +
     'Legs,3 Mar 2026 18:30,3 Mar 2026 19:30,,Squat (Barbell),,,0,dropset,100,5,,,\n';
@@ -45,14 +45,14 @@ test('normalize reads a Hevy export and converts kg to lb when the app uses lb',
   assert.equal(sets[0].end - sets[0].start, HOUR);
 });
 
-test('normalize rejects unknown CSVs', () => {
-  const { DataIO } = setup();
+test('normalize rejects unknown CSVs', async () => {
+  const { DataIO } = await setup();
   assert.equal(DataIO.normalize(DataIO.parseCSV('foo,bar\n1,2\n')).format, 'unknown');
   assert.equal(DataIO.normalize([]).format, 'empty');
 });
 
-test('export → import round trip in the app\'s own format', () => {
-  const ctx = setup();
+test('export → import round trip in the app\'s own format', async () => {
+  const ctx = await setup();
   const start = Date.UTC(2026, 2, 1, 17);
   ctx.Store.data.sessions = [{
     id: 'a', name: 'Push, heavy', start, end: start + HOUR, notes: 'note "1"',
@@ -62,7 +62,7 @@ test('export → import round trip in the app\'s own format', () => {
     ] }],
   }];
   const { format, sets } = ctx.DataIO.normalize(ctx.DataIO.parseCSV(ctx.DataIO.exportCSV()));
-  assert.equal(format, 'Workout Tracker');
+  assert.equal(format, 'Rise');
   assert.deepEqual(plain(sets.map(s => [s.workout, s.exercise, s.setType, s.weight, s.reps, s.notes])), [
     ['Push, heavy', 'Bench Press (Barbell)', 'W', '60', '10', 'note "1"'],
     ['Push, heavy', 'Bench Press (Barbell)', 'N', '100', '5', 'note "1"'],
@@ -70,8 +70,8 @@ test('export → import round trip in the app\'s own format', () => {
   assert.equal(sets[0].start, start);
 });
 
-test('buildSessions groups sets into sessions and skips workouts that are already there', () => {
-  const ctx = setup();
+test('buildSessions groups sets into sessions and skips workouts that are already there', async () => {
+  const ctx = await setup();
   const t = Date.UTC(2026, 2, 1, 17);
   const row = (start, exercise, extra = {}) => ({ workout: 'Push', start, end: NaN, notes: '', exercise, setType: 'N', weight: '100', reps: '5', dist: '', time: '', ...extra });
   const sets = [row(t, 'Bench'), row(t, 'Bench'), row(t, 'Fly'), row(t + 86400000, 'Bench'), row(t, 'Unmapped')];

@@ -2,8 +2,9 @@
 
 Plain HTML/CSS/JS app, no bundler. Same code runs in a browser, the Electron desktop app (`main.js`, `preload.js`,
 `datafile.js`) and the Android app (Capacitor; `scripts/build-www.js` adds `js/mobile.js` + `js/ota.js`).
-Each `js/*.js` file is an IIFE that puts one global on `window` (`Store`, `H`, `UI`, `App`, `Views.*`, `DataIO`, …);
-load order is the `<script>` order in `index.html`.
+The renderer uses native ES modules. `js/start.js` imports the views, which register with `App` and `Views`.
+On Android, `js/android.js` installs the platform adapter and updates before startup. Use explicit relative imports
+with .js extensions. Electron main/preload and Node scripts remain CommonJS.
 
 ## How we work
 - Work goes in reviewed, approved steps. Do only the approved items; list anything else you notice instead of fixing it.
@@ -11,9 +12,9 @@ load order is the `<script>` order in `index.html`.
 - End each step with exact manual checks for the user, especially for Android (it can't be run here).
 
 ## Tests
-- `npm test` runs `node --test test/*.test.js`. No dependencies, and keep it that way.
-- `test/helpers.js` runs the **real** app scripts in a `vm` sandbox with a tiny fake DOM:
-  `storeEnv()` = data layer, `appEnv({ files, realUI })` = app shell + views (records toasts, scripted `confirm`).
+- `npm test` runs `node --experimental-vm-modules --test test/*.test.js`. No dependencies, and keep it that way.
+- `test/helpers.js` runs the **real** app modules in a `vm` sandbox with a tiny fake DOM:
+  `await storeEnv()` = data layer, `await appEnv({ files, realUI })` = app shell + views (records toasts, scripted `confirm`).
   Use `plain()` before `deepEqual` on sandbox objects. Use `TEST_VERBOSE=1` to see the app's console errors.
 - Desktop end to end: `WORKOUT_DATA_DIR=<tmp> SMOKE_PHASE=write npm run smoke`, then `SMOKE_PHASE=read`.
   Never point `WORKOUT_DATA_DIR` at real data.
@@ -39,7 +40,7 @@ load order is the `<script>` order in `index.html`.
   toast (at most one every 3 s). Don't add blanket try/catch that hides errors from these.
 
 ## Design
-- Liquid glass (the "LIQUID GLASS" layer at the end of `styles.css`) over a soft colour wallpaper (`body::after`),
+- Liquid glass (`css/glass.css`, followed by motion and accessibility overrides) over a soft colour wallpaper (`body::after`),
   one blue accent, pill and circle controls. Glass is only for chrome that floats over content: give it
   `class="glass"` (+ `thick` / `clear` / `tinted` / `interactive`, see the comment there; `js/glass.js` moves the
   rim light) instead of hand-made blur. Content (cards, buttons, inputs) uses plain fills; never glass inside glass.

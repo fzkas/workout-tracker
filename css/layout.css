@@ -1,0 +1,36 @@
+/* ================= Layout ================= */
+#app { display: flex; min-height: 100vh; }
+#sidebar {
+  width: 236px; flex: none; position: sticky; top: 0; height: 100vh;
+  padding: 18px 12px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; padding: 4px 10px 14px; }
+#sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+#sidebar nav a, .nav-timer {
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px;
+  color: var(--text-2); font-weight: 520; border: 0; background: none; cursor: pointer; text-align: left; width: 100%;
+}
+#sidebar nav a:hover, .nav-timer:hover { background: var(--surface-2); color: var(--text); }
+#sidebar nav a.on { background: var(--accent-soft); color: var(--accent-strong); }
+.nav-timer { margin-top: auto; }
+.nav-active {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+  background: var(--accent); color: var(--accent-ink);
+}
+.nav-active span { display: flex; flex-direction: column; min-width: 0; }
+.nav-active b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; }
+.nav-active small { font-variant-numeric: tabular-nums; opacity: 0.85; }
+.pulse { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+#view { flex: 1; min-width: 0; padding: 28px clamp(16px, 3vw, 40px) 48px; max-width: 1320px; display: flex; flex-direction: column; gap: 18px; }
+#tabbar { display: none; }
+#active-pill { display: none; }
+
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.page-head p { margin-top: 4px; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.grid-2.wide-left { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }

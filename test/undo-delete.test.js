@@ -11,8 +11,8 @@ const data = () => JSON.stringify({
   workouts: [{ id: 'w1', name: 'Push', items: [] }, { id: 'w2', name: 'Pull', items: [] }],
   programs: [{ id: 'p1', name: 'PPL', weeks: 4, daysPerWeek: 3, routineIds: [], active: true }, { id: 'p2', name: 'Other', weeks: 4, daysPerWeek: 3, routineIds: [], active: false }],
 });
-function setup() {
-  return appEnv({ storage: { [KEY]: data() }, files: ['js/dataio.js', 'js/views/workouts.js', 'js/views/history.js', 'js/views/programs.js'] });
+async function setup() {
+  return await appEnv({ storage: { [KEY]: data() }, files: ['js/dataio.js', 'js/views/workouts.js', 'js/views/history.js', 'js/views/programs.js'] });
 }
 const ids = list => list.map(x => x.id).join();
 const saved = (env, key) => ids(JSON.parse(env.localStorage.getItem(KEY))[key]);
@@ -23,7 +23,7 @@ for (const [key, act, id, before, after] of [
   ['programs', 'program-del', 'p1', 'p1,p2', 'p2'],
 ]) {
   test(`${act}: deleted, saved, and Undo puts it back in its place`, async () => {
-    const env = setup();
+    const env = await setup();
     await env.ctx.App.actions[act]({ dataset: { id } });
     assert.equal(ids(env.ctx.Store.data[key]), after);
     assert.equal(saved(env, key), after);
@@ -38,7 +38,7 @@ for (const [key, act, id, before, after] of [
 }
 
 test('an undone program comes back inactive if another one was started meanwhile', async () => {
-  const env = setup();
+  const env = await setup();
   await env.ctx.App.actions['program-del']({ dataset: { id: 'p1' } });
   env.ctx.Store.data.programs[0].active = true; // p2 started
   env.toasts.at(-1).opts.onAction();
@@ -46,7 +46,7 @@ test('an undone program comes back inactive if another one was started meanwhile
 });
 
 test('Undo does nothing once the data was replaced (e.g. a backup was imported)', async () => {
-  const env = setup();
+  const env = await setup();
   await env.ctx.App.actions['tpl-del']({ dataset: { id: 'w1' } });
   env.ctx.Store.replace({ version: 1, workouts: [], sessions: [] });
   env.toasts.at(-1).opts.onAction();
@@ -54,7 +54,7 @@ test('Undo does nothing once the data was replaced (e.g. a backup was imported)'
 });
 
 test('cancelling the confirm deletes nothing', async () => {
-  const env = appEnv({ storage: { [KEY]: data() }, confirm: false, files: ['js/dataio.js', 'js/views/workouts.js', 'js/views/history.js', 'js/views/programs.js'] });
+  const env = await appEnv({ storage: { [KEY]: data() }, confirm: false, files: ['js/dataio.js', 'js/views/workouts.js', 'js/views/history.js', 'js/views/programs.js'] });
   await env.ctx.App.actions['sess-del']({ dataset: { id: 's1' } });
   assert.equal(ids(env.ctx.Store.data.sessions), 's1,s2,s3');
 });

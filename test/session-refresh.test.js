@@ -13,8 +13,8 @@ const data = JSON.stringify({
   ] },
 });
 
-function setup({ findParts = true } = {}) {
-  const env = appEnv({ storage: { 'workout-tracker-v1': data }, realUI: true, files: ['js/views/workouts.js', 'js/views/session.js'] });
+async function setup({ findParts = true } = {}) {
+  const env = await appEnv({ storage: { 'workout-tracker-v1': data }, realUI: true, files: ['js/views/workouts.js', 'js/views/session.js'] });
   env.ctx.location.hash = '#/session';
   env.ctx.App.render();
   // the fake DOM has no parser: hand out one stub per selector and record what gets written to it
@@ -26,8 +26,8 @@ function setup({ findParts = true } = {}) {
   return env;
 }
 
-test('ticking a set redraws that exercise\'s cards and the stats, not the page', () => {
-  const env = setup();
+test('ticking a set redraws that exercise\'s cards and the stats, not the page', async () => {
+  const env = await setup();
   env.tick(0, 0);
   assert.equal(env.view.innerHTML, 'WHOLE PAGE', 'page not redrawn');
   const card0 = env.parts['.item-card[data-item="0"]'], card2 = env.parts['.item-card[data-item="2"]'];
@@ -39,8 +39,8 @@ test('ticking a set redraws that exercise\'s cards and the stats, not the page',
   assert.equal(env.ctx.Store.data.active.items[0].sets[0].done, true);
 });
 
-test('unticking redraws the same way', () => {
-  const env = setup();
+test('unticking redraws the same way', async () => {
+  const env = await setup();
   env.tick(0, 0);
   env.tick(0, 0);
   assert.equal(env.view.innerHTML, 'WHOLE PAGE');
@@ -48,8 +48,8 @@ test('unticking redraws the same way', () => {
   assert.match(env.parts['.session-bar .sb-stats'].innerHTML, /data-live="sets">0</);
 });
 
-test('when the cards are not on the page, the whole page is redrawn', () => {
-  const env = setup({ findParts: false });
+test('when the cards are not on the page, the whole page is redrawn', async () => {
+  const env = await setup({ findParts: false });
   env.tick(1, 0);
   assert.notEqual(env.view.innerHTML, 'WHOLE PAGE');
   assert.match(env.view.innerHTML, /class="set-row t-N done/);

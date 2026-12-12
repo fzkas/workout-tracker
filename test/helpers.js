@@ -67,13 +67,31 @@ function makeEnv({ storage = {}, globals = {} } = {}) {
   ctx.window = ctx;
   vm.createContext(ctx);
 
+  // Real ES modules, with a separate graph for each simulated window. Tests can
+  // inspect exports through ctx without adding them to the window seen by app code.
+  const modules = new Map(), bindings = {};
+  function getModule(file, source) {
+    if (!modules.has(file)) {
+      const code = source ?? fs.readFileSync(path.join(ROOT, file), 'utf8');
+      modules.set(file, new vm.SourceTextModule(code, { context: ctx, identifier: file }));
+    }
+    return modules.get(file);
+  }
+  function link(specifier, parent) {
+    return getModule(path.posix.join(path.posix.dirname(parent.identifier), specifier));
+  }
   return {
-    ctx, document, localStorage, els,
-    /** Run app scripts (paths relative to the repo root) in order, like <script> tags. */
-    load(...files) {
-      for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-      return ctx;
+    ctx: new Proxy(ctx, { get: (target, key) => key in bindings ? bindings[key] : target[key] }),
+    document, localStorage, els,
+    async load(...files) {
+      for (const file of files) {
+        const mod = getModule(file);
+        if (mod.status === 'unlinked') await mod.link(link);
+        if (mod.status !== 'evaluated') await mod.evaluate();
+      }
+      for (const mod of modules.values()) Object.assign(bindings, mod.namespace);
     },
+    getModule,
     /** Call the listeners registered with window.addEventListener / document.addEventListener. */
     fire(target, type, event = {}) {
       return (listeners[target][type] || []).map(fn => fn(event));
@@ -83,13 +101,14 @@ function makeEnv({ storage = {}, globals = {} } = {}) {
 }
 
 /** The data layer: exercise library + Store/H, in browser (localStorage) mode unless `desktop` is given. */
-function storeEnv({ storage, desktop, toasts = [] } = {}) {
-  const globals = { UI: { toast: msg => toasts.push(msg) } };
+async function storeEnv({ storage, desktop, toasts = [] } = {}) {
+  const globals = {};
   if (desktop) globals.desktop = desktop;
   const env = makeEnv({ storage, globals });
-  env.load('js/exercises.js', 'js/calc.js', 'js/store.js');
+  await env.load('js/exercises.js', 'js/calc.js', 'js/store.js');
   // start up like the app does (builds the exercise index); desktop tests call `await Store.init()` themselves
   if (!desktop) env.ctx.Store.load();
+  env.document.addEventListener('storage-warning', e => toasts.push(e.detail));
   env.toasts = toasts;
   return env;
 }
@@ -99,7 +118,7 @@ function storeEnv({ storage, desktop, toasts = [] } = {}) {
  * UI is a stub that records toasts {msg, opts} and answers confirm() with `confirm` (true / false / function).
  * With `realUI`, the real js/ui.js (+ charts.js) is loaded and only toast / confirm / Timer are replaced.
  */
-function appEnv({ storage, desktop, confirm = true, views = {}, files = [], realUI = false } = {}) {
+async function appEnv({ storage, desktop, confirm = true, views = {}, files = [], realUI = false } = {}) {
   const toasts = [], asked = [];
   const fakes = {
     toast: (msg, opts = {}) => toasts.push({ msg, opts }),
@@ -107,13 +126,12 @@ function appEnv({ storage, desktop, confirm = true, views = {}, files = [], real
     Timer: { stop() {}, start() {} },
   };
   const UI = { icon: () => '<svg></svg>', haptic() {}, sound() {}, ...fakes };
-  const globals = { Views: { dashboard: { title: 'Dashboard', render: () => '<p>dashboard ok</p>' }, ...views } };
-  if (!realUI) globals.UI = UI;
-  if (desktop) globals.desktop = desktop;
-  const env = makeEnv({ storage, globals });
-  env.load('js/exercises.js', 'js/calc.js', 'js/store.js');
-  if (realUI) { env.load('js/charts.js', 'js/ui.js'); Object.assign(env.ctx.UI, fakes); }
-  env.load('js/app.js', ...files);
+  const env = makeEnv({ storage, globals: desktop ? { desktop } : {} });
+  await env.load('js/ui.js');
+  Object.assign(env.ctx.UI, realUI ? fakes : UI);
+  await env.load('js/app.js');
+  Object.assign(env.ctx.Views, { dashboard: { title: 'Dashboard', render: () => '<p>dashboard ok</p>' }, ...views });
+  await env.load(...files);
   if (!desktop) env.ctx.Store.load();
   Object.assign(env, { toasts, asked, view: env.document.getElementById('view') });
   return env;

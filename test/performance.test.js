@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { appEnv, storeEnv, plain } = require('./helpers');
 
-test('measurement lookups share a sort, respect cutoffs and refresh after edits', () => {
-  const { H, Store } = storeEnv().ctx;
+test('measurement lookups share a sort, respect cutoffs and refresh after edits', async () => {
+  const { H, Store } = (await storeEnv()).ctx;
   let copies = 0;
   const ms = Store.data.measurements = [{ date: '2026-03-01', weight: 75 }, { date: '2026-01-01', weight: 70 }];
   ms.slice = function () { copies++; return Array.from(this); };
@@ -21,8 +21,8 @@ test('measurement lookups share a sort, respect cutoffs and refresh after edits'
   assert.equal(H.latestMeasure('weight').weight, 80);
 });
 
-test('weekly charts group unsorted workouts once, including empty weeks and local Monday boundaries', () => {
-  const { H, Views } = appEnv({ files: ['js/views/stats.js'] }).ctx;
+test('weekly charts group unsorted workouts once, including empty weeks and local Monday boundaries', async () => {
+  const { H, Views } = (await appEnv({ files: ['js/views/stats.js'] })).ctx;
   const from = new Date(2026, 2, 23);
   let reads = 0;
   const ss = [21, 7, 0, 6].map(day => ({ get start() { reads++; return +H.addDays(from, day); } }));
@@ -31,8 +31,8 @@ test('weekly charts group unsorted workouts once, including empty weeks and loca
   assert.ok(reads <= ss.length);
 });
 
-test('dashboard recovery skips sets too old to affect novelty', () => {
-  const { H, Store } = storeEnv().ctx;
+test('dashboard recovery skips sets too old to affect novelty', async () => {
+  const { H, Store } = (await storeEnv()).ctx;
   const now = Date.now();
   let reads = 0;
   Store.data.sessions = [0, 90].map(days => ({
@@ -42,8 +42,8 @@ test('dashboard recovery skips sets too old to affect novelty', () => {
   assert.equal(reads, 0);
 });
 
-test('routine list finds latest workouts in a single pass', () => {
-  const { Store, Views, H } = appEnv({ files: ['js/views/workouts.js'] }).ctx;
+test('routine list finds latest workouts in a single pass', async () => {
+  const { Store, Views, H } = (await appEnv({ files: ['js/views/workouts.js'] })).ctx;
   let reads = 0;
   Store.data.workouts = ['a', 'b', 'c'].map(id => ({ id, name: id, items: [] }));
   Store.data.sessions = [9, 2].map(day => ({ start: +new Date(2026, 1, day), get workoutId() { reads++; return 'a'; } }));
@@ -52,8 +52,8 @@ test('routine list finds latest workouts in a single pass', () => {
   assert.equal(reads, 2);
 });
 
-test('report computes previous muscle groups only once', () => {
-  const { Store, Views, H } = appEnv({ realUI: true, files: ['js/views/stats.js', 'js/views/report.js'] }).ctx;
+test('report computes previous muscle groups only once', async () => {
+  const { Store, Views, H } = (await appEnv({ realUI: true, files: ['js/views/stats.js', 'js/views/report.js'] })).ctx;
   Store.data.sessions = [{ start: +new Date(2026, 1, 1), end: +new Date(2026, 1, 2), items: [] }];
   let calls = 0;
   const groupSets = H.groupSets;
@@ -62,9 +62,9 @@ test('report computes previous muscle groups only once', () => {
   assert.equal(calls, 2);
 });
 
-test('countdown ticks preserve the controls and update only progress and time', () => {
-  const env = storeEnv();
-  env.load('js/ui.js');
+test('countdown ticks preserve the controls and update only progress and time', async () => {
+  const env = await storeEnv();
+  await env.load('js/ui.js');
   const timer = env.ctx.UI.Timer, bar = env.document.getElementById('timerbar');
   const progress = { style: {} }, time = {};
   bar.querySelector = s => s === '.tb-progress' ? progress : time;
@@ -82,8 +82,8 @@ test('countdown ticks preserve the controls and update only progress and time', 
   timer.stop();
 });
 
-test('all-time statistics reuse the exercise history until a save', () => {
-  const { Store, App, Views } = appEnv({ realUI: true, files: ['js/views/stats.js'] }).ctx;
+test('all-time statistics reuse the exercise history until a save', async () => {
+  const { Store, App, Views } = (await appEnv({ realUI: true, files: ['js/views/stats.js'] })).ctx;
   let reads = 0;
   const start = Date.now() - 60000;
   const set = { done: true, weight: 20, reps: 10, get time() { reads++; return ''; } };
@@ -99,8 +99,8 @@ test('all-time statistics reuse the exercise history until a save', () => {
   assert.notEqual(Views.stats.render(), html);
 });
 
-test('measure all pills before writing positions to avoid repeated layout', () => {
-  const env = appEnv();
+test('measure all pills before writing positions to avoid repeated layout', async () => {
+  const env = await appEnv();
   const events = [];
   const bars = [0, 1].map(() => {
     const pill = { style: { set width(v) { events.push('write'); } } };
@@ -114,13 +114,13 @@ test('measure all pills before writing positions to avoid repeated layout', () =
   assert.deepEqual(events, ['read', 'read', 'write', 'write']);
 });
 
-test('paused timer stops its interval, resumes once and still accepts time adjustments', () => {
-  const env = storeEnv();
+test('paused timer stops its interval, resumes once and still accepts time adjustments', async () => {
+  const env = await storeEnv();
   const running = new Set();
   env.ctx.setInterval = fn => { running.add(fn); return fn; };
   env.ctx.clearInterval = fn => running.delete(fn);
   env.document.getElementById('timerbar').querySelector = () => ({ style: {} });
-  env.load('js/ui.js');
+  await env.load('js/ui.js');
   const timer = env.ctx.UI.Timer;
   timer.start(90);
   timer.togglePause();
@@ -134,8 +134,8 @@ test('paused timer stops its interval, resumes once and still accepts time adjus
   assert.equal(running.size, 0);
 });
 
-test('session totals read each set list once, including warm-ups and unfinished sets', () => {
-  const { H } = storeEnv().ctx;
+test('session totals read each set list once, including warm-ups and unfinished sets', async () => {
+  const { H } = (await storeEnv()).ctx;
   let reads = 0;
   const item = { exId: 'bench-press-barbell', get sets() {
     reads++;
@@ -146,8 +146,8 @@ test('session totals read each set list once, including warm-ups and unfinished 
   assert.equal(reads, 1);
 });
 
-test('exercise library reads thumbnail colors once per render and picks up a new theme', () => {
-  const { ctx } = appEnv({ realUI: true, files: ['js/views/exercises.js'] });
+test('exercise library reads thumbnail colors once per render and picks up a new theme', async () => {
+  const { ctx } = await appEnv({ realUI: true, files: ['js/views/exercises.js'] });
   let reads = 0, color = 'red';
   ctx.getComputedStyle = () => { reads++; return { getPropertyValue: () => color }; };
   const page = ctx.Views.exercises.render([]);
@@ -157,8 +157,8 @@ test('exercise library reads thumbnail colors once per render and picks up a new
   assert.equal(reads, 2);
 });
 
-function dialogEnv() {
-  const env = appEnv({ realUI: true });
+async function dialogEnv() {
+  const env = await appEnv({ realUI: true });
   const { document, ctx } = env;
   ctx.MutationObserver = class { observe() {} };
   const modal = document.createElement(), wrap = document.createElement();
@@ -172,7 +172,7 @@ function dialogEnv() {
 }
 
 test('exercise selection updates duplicate rows and numbering without replacing the list', async () => {
-  const env = dialogEnv();
+  const env = await dialogEnv();
   const list = env.document.getElementById('.picker-list');
   let writes = 0;
   Object.defineProperty(list, 'innerHTML', { set() { writes++; } });
@@ -192,8 +192,8 @@ test('exercise selection updates duplicate rows and numbering without replacing 
   assert.deepEqual(plain(await result), ['b']);
 });
 
-test('stopwatch ticks leave the lap list intact', () => {
-  const env = dialogEnv();
+test('stopwatch ticks leave the lap list intact', async () => {
+  const env = await dialogEnv();
   let tick, writes = 0;
   env.ctx.setInterval = fn => { tick = fn; };
   const laps = env.document.getElementById('[data-sw-laps]');
@@ -205,8 +205,8 @@ test('stopwatch ticks leave the lap list intact', () => {
   assert.equal(writes, before);
 });
 
-test('line chart dates reuse the shared formatter and retain localized labels', () => {
-  const { ctx } = appEnv({ realUI: true });
+test('line chart dates reuse the shared formatter and retain localized labels', async () => {
+  const { ctx } = await appEnv({ realUI: true });
   const fmt = ctx.H.fmtDate;
   let calls = 0;
   ctx.H.fmtDate = (...args) => { calls++; return fmt(...args); };

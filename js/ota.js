@@ -1,3 +1,7 @@
+import { Store } from './store.js';
+import { UI } from './ui.js';
+import { integrations } from './integrations.js';
+
 /* Over-the-air updates for the Android app (only loaded in the Android build).
  *
  * The phone checks manifest.json on the repo's `ota` branch. If there is a newer web bundle that works with
@@ -13,8 +17,8 @@
  * correctly does it persist itself. If it fails to start, the next cold start falls back to the previous one.
  * Installing a newer APK always resets to the files inside that APK.
  */
-(function () {
-  if (!window.desktop || window.desktop.platform !== 'android' || !window.capacitorExports) return;
+function install() {
+  if (!Store.desktop || Store.desktop.platform !== 'android' || !window.capacitorExports) return;
 
   // GitHub's API returns the current manifest (raw.githubusercontent.com can serve a copy up to ~5 min old).
   // The bundle files themselves come from raw.githubusercontent.com: each build has its own folder, so never stale.
@@ -99,7 +103,7 @@
   /** Switch the WebView to the downloaded bundle (reloads the page). */
   async function apply() {
     if (!ready) return false;
-    if (window.Store && Store.flushNow) await Store.flushNow(); // written before the page reloads
+    await Store.flushNow(); // written before the page reloads
     LS.set('ota-trial', JSON.stringify(ready));
     await WebView.setServerBasePath({ path: ready.path }); // not persisted yet
     return true;
@@ -115,7 +119,7 @@
       if (+t.version === current()) {
         await WebView.persistServerBasePath();
         LS.set('ota-applied', String(t.version));
-        if (window.UI) UI.toast('App updated ✓');
+        UI.toast('App updated ✓');
         cleanup(t.version);
       }
     } catch (e) { console.warn(e); }
@@ -133,7 +137,7 @@
 
   /** Go back to the files that came inside the installed APK. */
   async function resetToBuiltIn() {
-    if (window.Store && Store.flushNow) await Store.flushNow(); // written before the page reloads
+    await Store.flushNow(); // written before the page reloads
     LS.del('ota-trial');
     LS.del('ota-applied');
     // 'public' is the asset folder inside the APK; once persisted, startup ignores it (not a real file path)
@@ -141,17 +145,19 @@
     await WebView.persistServerBasePath().catch(() => {});
   }
 
-  window.OTA = { check, apply, resetToBuiltIn, current, get ready() { return ready; } };
+  integrations.OTA = { check, apply, resetToBuiltIn, current, get ready() { return ready; } };
 
   document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       confirmBoot();
-      check().then(s => { if (s === 'ready' && window.UI) UI.toast('Update downloaded — it installs next time you leave the app'); });
+      check().then(s => { if (s === 'ready') UI.toast('Update downloaded — it installs next time you leave the app'); });
     }, 2500);
     AppPlugin.addListener('resume', () => check());
     // apply quietly when the app goes to the background, unless a timer is running
     AppPlugin.addListener('pause', () => {
-      if (ready && !(window.UI && UI.Timer.end)) apply();
+      if (ready && !UI.Timer.end) apply();
     });
   });
-})();
+}
+
+install();

@@ -2,11 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { storeEnv } = require('./helpers');
 
-function setup(kind = 'tabbar') {
-  const env = storeEnv();
+async function setup(kind = 'tabbar') {
+  const env = await storeEnv();
   const { ctx, document } = env;
+  await env.load('js/ui.js', 'js/app.js');
   ctx.UI.icon = () => '';
-  ctx.Views = { dashboard: { render: () => 'home' }, stats: { render: () => 'stats' } };
+  Object.assign(ctx.Views, { dashboard: { render: () => 'home' }, stats: { render: () => 'stats' } });
   const bar = document.getElementById(kind);
   bar.isConnected = true;
   bar.clientLeft = bar.clientTop = 0;
@@ -22,7 +23,6 @@ function setup(kind = 'tabbar') {
   bar.getBoundingClientRect = () => ({ left: 10, top: 0 });
   bar.querySelectorAll = () => links;
   bar.querySelector = s => s.includes('slide-ind') ? pill : links.find(a => a.classList.contains('on'));
-  env.load('js/app.js');
   ctx.App.render();
   links[0].classList.add('on');
   document.startViewTransition = () => assert.fail('tab selection should paint immediately');
@@ -33,8 +33,8 @@ function setup(kind = 'tabbar') {
   return { ctx, pill, fire, links, bar, navigate: () => env.fire('window', 'hashchange') };
 }
 
-test('press previews immediately and release switches without waiting for a view transition', () => {
-  const { ctx, pill, fire, navigate } = setup();
+test('press previews immediately and release switches without waiting for a view transition', async () => {
+  const { ctx, pill, fire, navigate } = await setup();
   fire('pointerdown', 260);
   assert.equal(pill.style.transform, 'translate(200px, 6px)');
   assert.equal(ctx.location.hash, '');
@@ -44,8 +44,8 @@ test('press previews immediately and release switches without waiting for a view
   assert.equal(ctx.App.route.name, 'stats');
 });
 
-test('the pill tracks the pointer, clamps at the edge and commits only the release tab', () => {
-  const { ctx, pill, fire } = setup();
+test('the pill tracks the pointer, clamps at the edge and commits only the release tab', async () => {
+  const { ctx, pill, fire } = await setup();
   fire('pointerdown', 60);
   fire('pointermove', 190);
   assert.equal(pill.style.transform, 'translate(130px, 6px)');
@@ -56,8 +56,8 @@ test('the pill tracks the pointer, clamps at the edge and commits only the relea
   assert.equal(ctx.location.hash, '#/workouts');
 });
 
-test('a second pointer is ignored and cancellation restores the current tab', () => {
-  const { ctx, pill, fire } = setup();
+test('a second pointer is ignored and cancellation restores the current tab', async () => {
+  const { ctx, pill, fire } = await setup();
   fire('pointerdown', 160);
   fire('pointerup', 260, 2);
   fire('pointercancel', 160);
@@ -65,8 +65,8 @@ test('a second pointer is ignored and cancellation restores the current tab', ()
   assert.equal(pill.style.transform, 'translate(0px, 6px)');
 });
 
-test('subnav drags select the link under the release point, even with unequal widths', () => {
-  const { fire, links, ctx } = setup('subnav');
+test('subnav drags select the link under the release point, even with unequal widths', async () => {
+  const { fire, links, ctx } = await setup('subnav');
   links[0].offsetWidth = 160;
   links[1].offsetLeft = 160;
   links[1].offsetWidth = 40;
@@ -76,8 +76,8 @@ test('subnav drags select the link under the release point, even with unequal wi
   assert.equal(ctx.location.hash, '#/');
 });
 
-test('segmented controls click only on release and restore selection if the change is declined', () => {
-  const { fire, links, pill } = setup('seg');
+test('segmented controls click only on release and restore selection if the change is declined', async () => {
+  const { fire, links, pill } = await setup('seg');
   const clicks = [];
   links.forEach((link, i) => { delete link.hash; link.click = () => clicks.push(i); });
   fire('pointerdown', 60);
@@ -92,8 +92,8 @@ test('segmented controls click only on release and restore selection if the chan
   assert.deepEqual(clicks, [2]);
 });
 
-test('sidebar follows vertical movement and selects the release row', () => {
-  const { fire, links, pill, ctx } = setup('sidebar');
+test('sidebar follows vertical movement and selects the release row', async () => {
+  const { fire, links, pill, ctx } = await setup('sidebar');
   links.forEach((link, i) => { link.offsetLeft = 0; link.offsetTop += 40 * i; });
   fire('pointerdown', 60);
   fire('pointermove', 60, 1, 76);
@@ -102,8 +102,8 @@ test('sidebar follows vertical movement and selects the release row', () => {
   assert.equal(ctx.location.hash, '#/stats');
 });
 
-test('wrapped period picker refreshes from the released option without replaying the slide', () => {
-  const { fire, links, bar } = setup('seg');
+test('wrapped period picker refreshes from the released option without replaying the slide', async () => {
+  const { fire, links, bar } = await setup('seg');
   const last = links[2];
   delete last.hash;
   last.offsetTop = 46;

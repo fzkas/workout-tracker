@@ -6,12 +6,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { makeEnv, ROOT } = require('./helpers');
 
-test('calc.js works on any Store.data without store.js loaded', () => {
+test('calc.js works on any Store.data without store.js loaded', async () => {
   const env = makeEnv();
-  env.load('js/exercises.js', 'js/calc.js');
+  await env.load('js/exercises.js', 'js/calc.js');
   const { H } = env.ctx;
-  env.ctx.Store = { data: { customExercises: [], measurements: [], settings: { unit: 'kg' },
-    sessions: [] } };
+  env.ctx.Store.data = { customExercises: [], measurements: [], settings: { unit: 'kg' },
+    sessions: [] };
   H.rebuildExIndex();
   const sess = { start: 0, end: 3600e3, items: [{ exId: 'bench-press-barbell', sets: [
     { type: 'N', weight: '100', reps: '5', done: true }, { type: 'W', weight: '50', reps: '10', done: true }, { type: 'N', weight: '100', reps: '5', done: false }] }] };
@@ -22,11 +22,11 @@ test('calc.js works on any Store.data without store.js loaded', () => {
   assert.equal(env.ctx.Store.save, undefined, 'nothing to save with, and nothing tried');
 });
 
-test('store.js only adds checkSetting to H', () => {
+test('store.js only adds checkSetting to H', async () => {
   const env = makeEnv();
-  env.load('js/exercises.js', 'js/calc.js');
+  await env.load('js/exercises.js', 'js/calc.js');
   const before = new Set(Object.keys(env.ctx.H));
-  env.load('js/store.js');
+  await env.load('js/store.js');
   assert.deepEqual(Object.keys(env.ctx.H).filter(k => !before.has(k)), ['checkSetting']);
 });
 

@@ -1,3 +1,12 @@
+import { nextSet } from './session.js';
+import { App, Views } from './app.js';
+import { H } from './calc.js';
+import { Store } from './store.js';
+import { UI } from './ui.js';
+import { DataIO } from './dataio.js';
+import { ItemOps } from './views/workouts.js';
+import { integrations } from './integrations.js';
+
 /* Android (Capacitor) integration. Does nothing in a normal browser or in the Electron desktop app.
  * - data is saved to workouts.json in the app's private storage (mirrored to localStorage)
  * - hardware back button closes popups / goes back
@@ -5,7 +14,7 @@
  * - backups are shared through the Android share sheet
  * - the screen stays on while a workout is open
  */
-(function () {
+function install() {
   const C = window.Capacitor;
   if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform() || !window.capacitorExports) return;
 
@@ -41,7 +50,7 @@
   const mirror = text => { try { localStorage.setItem(KEY, text); } catch (e) { /* full */ } };
 
   // Same shape as the Electron preload API, so Store uses it automatically.
-  window.desktop = {
+  Store.useDesktop({
     platform: 'android',
     dataPath: 'Phone app storage › workouts.json',
     // A file that exists but can't be read throws, so Store never mistakes it for a first launch and saves over it.
@@ -95,12 +104,12 @@
       try {
         const name = `workout-tracker-backup-${H.dayKey(new Date())}.json`;
         const r = await Filesystem.writeFile({ path: name, data: await DataIO.backupText(), directory: 'CACHE', encoding: 'utf8' });
-        await Share.share({ title: 'Workout Tracker backup', text: 'Workout Tracker backup', files: [r.uri], dialogTitle: 'Save or send your backup' });
+        await Share.share({ title: 'Rise backup', text: 'Rise backup', files: [r.uri], dialogTitle: 'Save or send your backup' });
       } catch (e) {
         if (!/cancel/i.test(String(e && e.message))) UI.toast('Could not export: ' + (e.message || e));
       }
     },
-  };
+  });
 
   /* ---------- rest timer notifications ---------- */
   const NOTIF_ID = 4242;
@@ -133,7 +142,7 @@
   /* ---------- keep the screen on during a workout ---------- */
   let wakeLock = null;
   async function updateWakeLock() {
-    const want = !!(window.Store && Store.data.active) && !document.hidden;
+    const want = !!Store.data.active && !document.hidden;
     try {
       if (want && !wakeLock && navigator.wakeLock) {
         wakeLock = await navigator.wakeLock.request('screen');
@@ -156,7 +165,7 @@
   const WN = has('WorkoutNotification') ? reg('WorkoutNotification') : { show: async () => {}, hide: async () => {}, addListener: () => {} };
   let lastPayload = '';
   function describeNext(sess) {
-    const nx = Views.session.nextSet(sess);
+    const nx = nextSet(sess);
     if (!nx) return { title: 'All sets done 💪', text: 'Open the app to finish your workout', canComplete: false };
     const it = sess.items[nx.i], x = it.sets[nx.j], e = H.ex(it.exId), t = H.exType(e);
     const label = ItemOps.setLabels(it.sets)[nx.j];
@@ -181,13 +190,12 @@
     lastPayload = key;
     WN.show(payload).catch(() => {});
   }
-  window.syncWorkoutNotification = syncNotification;
 
   /* ---------- Health Connect ---------- */
   const HC = has('HealthConnect') ? reg('HealthConnect') : null;
   const toKg = w => (Store.data.settings.unit === 'lb' ? w * 0.453592 : w);
   const fromKg = kg => Math.round((Store.data.settings.unit === 'lb' ? kg / 0.453592 : kg) * 10) / 10;
-  if (HC) window.HealthSync = {
+  if (HC) integrations.HealthSync = {
     status: () => HC.status(),
     connect: () => HC.connect(),
     async importWeights() {
@@ -220,7 +228,7 @@
       const sess = Store.data.active;
       if (!sess) return;
       if (action === 'complete') {
-        const nx = Views.session.nextSet(sess);
+        const nx = nextSet(sess);
         if (nx && Views.session.completeSet(sess, nx.i, nx.j)) { Store.save(); if (App.route.name === 'session') App.refresh(); }
       } else if (action === 'skipRest') UI.Timer.stop();
       lastPayload = '';
@@ -256,4 +264,6 @@
     setTimeout(() => { updateWakeLock(); applyBarStyle(); }, 500);
     document.addEventListener('theme-applied', applyBarStyle); // from App.applyTheme (js/app.js)
   });
-})();
+}
+
+install();

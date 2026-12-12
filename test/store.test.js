@@ -22,8 +22,8 @@ function fakeDesktop({ text = null, loadError = null } = {}) {
 
 /* ---------- #1: data that can't be read is never overwritten ---------- */
 
-test('browser: damaged saved data blocks saving and keeps the original', () => {
-  const env = storeEnv({ storage: { [KEY]: '{"sessions": [' } });
+test('browser: damaged saved data blocks saving and keeps the original', async () => {
+  const env = await storeEnv({ storage: { [KEY]: '{"sessions": [' } });
   const { Store } = env.ctx;
   assert.ok(Store.loadError, 'the failure is reported');
   assert.equal(Store.loadError.raw, '{"sessions": [');
@@ -32,15 +32,15 @@ test('browser: damaged saved data blocks saving and keeps the original', () => {
   assert.equal(env.localStorage.getItem(KEY), '{"sessions": [', 'the original is untouched after a save');
 });
 
-test('valid JSON with the wrong shape is treated as unreadable too', () => {
+test('valid JSON with the wrong shape is treated as unreadable too', async () => {
   for (const bad of ['null', '[]', '"text"', '{"sessions": {}}', '{"settings": [1]}']) {
-    const env = storeEnv({ storage: { [KEY]: bad } });
+    const env = await storeEnv({ storage: { [KEY]: bad } });
     assert.ok(env.ctx.Store.loadError, bad);
   }
 });
 
 test('browser: Start fresh keeps the unreadable data under its own key, then saving works again', async () => {
-  const env = storeEnv({ storage: { [KEY]: 'garbage' } });
+  const env = await storeEnv({ storage: { [KEY]: 'garbage' } });
   const { Store } = env.ctx;
   await Store.clearLoadError();
   assert.equal(Store.loadError, null);
@@ -53,7 +53,7 @@ test('browser: Start fresh keeps the unreadable data under its own key, then sav
 
 test('desktop: damaged file blocks saving, even when the window closes', async () => {
   const desktop = fakeDesktop({ text: 'not json' });
-  const env = storeEnv({ desktop });
+  const env = await storeEnv({ desktop });
   const { Store } = env.ctx;
   await Store.init();
   assert.ok(Store.loadError);
@@ -67,7 +67,7 @@ test('desktop: damaged file blocks saving, even when the window closes', async (
 
 test('desktop: a read error (not "no file yet") blocks saving instead of starting empty', async () => {
   const desktop = fakeDesktop({ loadError: new Error('EACCES: permission denied') });
-  const env = storeEnv({ desktop });
+  const env = await storeEnv({ desktop });
   const { Store } = env.ctx;
   await Store.init();
   assert.match(Store.loadError.message, /EACCES/);
@@ -79,7 +79,7 @@ test('desktop: a read error (not "no file yet") blocks saving instead of startin
 
 test('desktop: Start fresh hands the unreadable data to keepAside; if that fails it stops unless forced', async () => {
   const desktop = fakeDesktop({ text: '{oops' });
-  const env = storeEnv({ desktop });
+  const env = await storeEnv({ desktop });
   const { Store } = env.ctx;
   await Store.init();
   desktop.keepAside = async () => { throw new Error('disk full'); };
@@ -89,17 +89,17 @@ test('desktop: Start fresh hands the unreadable data to keepAside; if that fails
   assert.equal(Store.loadError, null);
 
   const d2 = fakeDesktop({ text: '{oops' });
-  const env2 = storeEnv({ desktop: d2 });
+  const env2 = await storeEnv({ desktop: d2 });
   await env2.ctx.Store.init();
   await env2.ctx.Store.clearLoadError();
   assert.deepEqual(d2.aside, ['{oops']);
 });
 
 test('first launch (no data yet) is not an error', async () => {
-  const env = storeEnv();
+  const env = await storeEnv();
   assert.equal(env.ctx.Store.loadError, null);
   const desktop = fakeDesktop({ text: null });
-  const env2 = storeEnv({ desktop });
+  const env2 = await storeEnv({ desktop });
   await env2.ctx.Store.init();
   assert.equal(env2.ctx.Store.loadError, null);
   env2.ctx.Store.save();
@@ -109,24 +109,24 @@ test('first launch (no data yet) is not an error', async () => {
 
 /* ---------- #10: schema version ---------- */
 
-test('data from a newer app version is refused and not overwritten', () => {
+test('data from a newer app version is refused and not overwritten', async () => {
   const newer = good({ version: 2 });
-  const env = storeEnv({ storage: { [KEY]: newer } });
+  const env = await storeEnv({ storage: { [KEY]: newer } });
   assert.match(env.ctx.Store.loadError.message, /newer version/);
   env.ctx.Store.save();
   assert.equal(env.localStorage.getItem(KEY), newer);
 });
 
-test('data without a version is read as version 1; loaded data is stamped with the current version', () => {
-  const env = storeEnv({ storage: { [KEY]: JSON.stringify({ workouts: [], sessions: [] }) } });
+test('data without a version is read as version 1; loaded data is stamped with the current version', async () => {
+  const env = await storeEnv({ storage: { [KEY]: JSON.stringify({ workouts: [], sessions: [] }) } });
   assert.equal(env.ctx.Store.loadError, null);
   assert.equal(env.ctx.Store.data.version, 1);
   assert.throws(() => env.ctx.Store.validate({ version: 'x' }), /Unknown data version/);
   assert.throws(() => env.ctx.Store.validate({ version: 3 }), /newer version/);
 });
 
-test('a failed apply() leaves the current data alone', () => {
-  const env = storeEnv({ storage: { [KEY]: good() } });
+test('a failed apply() leaves the current data alone', async () => {
+  const env = await storeEnv({ storage: { [KEY]: good() } });
   const { Store } = env.ctx;
   assert.throws(() => Store.replace({ version: 9 }));
   assert.equal(Store.data.sessions[0].name, 'Old');
@@ -135,7 +135,7 @@ test('a failed apply() leaves the current data alone', () => {
 /* ---------- #2: safety copy ---------- */
 
 test('browser: snapshot + restore swaps current data and the copy, so a restore can be undone', async () => {
-  const env = storeEnv({ storage: { [KEY]: good() } });
+  const env = await storeEnv({ storage: { [KEY]: good() } });
   const { Store } = env.ctx;
   await Store.snapshot('import');
   Store.replace({ version: 1, workouts: [], sessions: [] });
@@ -150,7 +150,7 @@ test('browser: snapshot + restore swaps current data and the copy, so a restore 
 });
 
 test('snapshot can store data captured earlier', async () => {
-  const env = storeEnv({ storage: { [KEY]: good() } });
+  const env = await storeEnv({ storage: { [KEY]: good() } });
   const { Store, H } = env.ctx;
   const before = H.clone(Store.data);
   Store.data.sessions = [];
@@ -160,7 +160,7 @@ test('snapshot can store data captured earlier', async () => {
 
 test('desktop: the safety copy goes through the adapter', async () => {
   const desktop = fakeDesktop({ text: good() });
-  const env = storeEnv({ desktop });
+  const env = await storeEnv({ desktop });
   const { Store } = env.ctx;
   await Store.init();
   await Store.snapshot('reset');
@@ -171,7 +171,7 @@ test('desktop: the safety copy goes through the adapter', async () => {
 });
 
 test('restoring a damaged or missing safety copy changes nothing', async () => {
-  const env = storeEnv({ storage: { [KEY]: good(), [KEY + '.before-change']: JSON.stringify({ reason: 'x', at: 1, data: { version: 99 } }) } });
+  const env = await storeEnv({ storage: { [KEY]: good(), [KEY + '.before-change']: JSON.stringify({ reason: 'x', at: 1, data: { version: 99 } }) } });
   const { Store } = env.ctx;
   await assert.rejects(Store.restoreSnapshot(), /newer version/);
   assert.equal(Store.data.sessions[0].name, 'Old');
@@ -180,14 +180,14 @@ test('restoring a damaged or missing safety copy changes nothing', async () => {
 });
 
 test('no snapshot is taken of empty placeholder data while the saved data is unreadable', async () => {
-  const env = storeEnv({ storage: { [KEY]: 'garbage' } });
+  const env = await storeEnv({ storage: { [KEY]: 'garbage' } });
   await assert.rejects(env.ctx.Store.snapshot('import'));
 });
 
 /* ---------- #16: number settings ---------- */
 
-test('checkSetting accepts sensible numbers and rejects the rest', () => {
-  const { H } = storeEnv().ctx;
+test('checkSetting accepts sensible numbers and rejects the rest', async () => {
+  const { H } = (await storeEnv()).ctx;
   const v = (k, raw, s) => plain(H.checkSetting(k, raw, s));
   assert.deepEqual(v('increment', '1,25'), { value: '1.25' });
   assert.deepEqual(v('increment', ' '), { value: '' }, 'blank = default');
@@ -199,8 +199,8 @@ test('checkSetting accepts sensible numbers and rejects the rest', () => {
   assert.ok(v('volMax', '8', { volMin: 10, volMax: 20 }).error, 'max must stay above min');
 });
 
-test('invalid number settings already saved are reset to defaults on load', () => {
-  const env = storeEnv({ storage: { [KEY]: good({ settings: { increment: 'abc', barWeight: '-5', volMin: '30', volMax: '12', unit: 'lb' } }) } });
+test('invalid number settings already saved are reset to defaults on load', async () => {
+  const env = await storeEnv({ storage: { [KEY]: good({ settings: { increment: 'abc', barWeight: '-5', volMin: '30', volMax: '12', unit: 'lb' } }) } });
   const s = env.ctx.Store.data.settings;
   assert.equal(s.increment, '');
   assert.equal(s.barWeight, '');
@@ -215,7 +215,7 @@ test('desktop/phone: hiding the app writes pending changes at once; flushNow res
   const desktop = fakeDesktop({ text: good() });
   let finish;
   desktop.save = t => { desktop.saved.push(t); return new Promise(r => (finish = r)); };
-  const env = storeEnv({ desktop });
+  const env = await storeEnv({ desktop });
   const { Store } = env.ctx;
   await Store.init();
   Store.data.sessions[0].name = 'New';
@@ -239,7 +239,7 @@ test('desktop/phone: hiding the app writes pending changes at once; flushNow res
 test('desktop: a failed write is reported to the user', async () => {
   const desktop = fakeDesktop({ text: good() });
   desktop.save = () => Promise.reject(new Error('disk full'));
-  const env = storeEnv({ desktop });
+  const env = await storeEnv({ desktop });
   await env.ctx.Store.init();
   env.ctx.Store.save();
   await env.ctx.Store.flushNow();
@@ -247,7 +247,7 @@ test('desktop: a failed write is reported to the user', async () => {
 });
 
 test('browser: if storage is full, the safety copy makes way for the data', async () => {
-  const env = storeEnv({ storage: { [KEY]: good() } });
+  const env = await storeEnv({ storage: { [KEY]: good() } });
   const { Store } = env.ctx;
   await Store.snapshot('import');
   // a quota that fits the data or the safety copy, not both
@@ -263,4 +263,45 @@ test('browser: if storage is full, the safety copy makes way for the data', asyn
   assert.equal(JSON.parse(ls.getItem(KEY)).sessions.length, 2, 'data saved');
   assert.equal(ls.getItem(KEY + '.before-change'), null, 'safety copy dropped');
   assert.match(env.toasts.at(-1), /safety copy was removed/);
+});
+
+test('malformed nested entries are rejected before replacing any data', async () => {
+  const { ctx: { Store } } = await storeEnv({ storage: { [KEY]: good() } });
+  const original = Store.data;
+  const item = { exId: 'bench', sets: [] };
+  const draft = { id: 'draft', start: 10, items: [item] };
+  const cases = [
+    [{ sessions: [null] }, 'sessions[0]'],
+    [{ sessions: [{ ...draft, start: 'bad' }] }, 'sessions[0].start'],
+    [{ workouts: [{ id: 't', items: [{ sets: [] }] }] }, 'workouts[0].items[0].exId'],
+    [{ active: { ...draft, items: [{ ...item, sets: {} }] } }, 'active.items[0].sets'],
+    [{ measurements: [{ id: 'm', date: '2026-02-31' }] }, 'measurements[0].date'],
+    [{ customExercises: [{ id: 'c', name: 'Raise', primary: [null] }] }, 'customExercises[0].primary'],
+    [{ programs: [{ id: 'p', routineIds: 'wrong' }] }, 'programs[0].routineIds'],
+    [{ photos: [false] }, 'photos[0]'],
+    [{ favorites: [42] }, 'favorites'],
+    [{ workouts: null }, 'workouts'],
+  ];
+  for (const set of [null, { type: 'X' }, { done: 'true' }, { reps: {} }, { pr: 'record' }]) {
+    cases.push([{ active: { ...draft, items: [{ ...item, sets: [set] }] } }, 'active.items[0].sets[0]']);
+  }
+  for (const [invalid, path] of cases) {
+    assert.throws(() => Store.replace(invalid), err => err.message.includes(path), path);
+    assert.equal(Store.data, original);
+  }
+});
+
+test('a malformed nested set on disk enters recovery and cannot be overwritten', async () => {
+  const raw = good({ active: { id: 'a', start: 10, items: [{ exId: 'bench', sets: [null] }] } });
+  const env = await storeEnv({ storage: { [KEY]: raw } });
+  assert.equal(env.ctx.Store.loadError?.raw, raw);
+  env.ctx.Store.save();
+  assert.equal(env.localStorage.getItem(KEY), raw);
+});
+
+test('older sets, unknown exercise ids and partially typed values remain readable', async () => {
+  const env = await storeEnv();
+  const legacy = { id: 'a', start: 1, items: [{ exId: 'old', sets: [{ reps: '6-8' }, { weight: '7,', time: '0:' }] }] };
+  env.ctx.Store.replace({ active: legacy });
+  assert.equal(env.ctx.Store.data.active.items[0].sets[1].weight, '7,');
 });

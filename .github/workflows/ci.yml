@@ -27,6 +27,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Tests
-        run: node --test test/*.test.js
+        run: node --experimental-vm-modules --test test/*.test.js
       - name: Lint
-        run: node scripts/lint.js
+        run: node --experimental-vm-modules scripts/lint.js

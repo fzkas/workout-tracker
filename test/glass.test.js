@@ -16,17 +16,17 @@ function surface(left, top, w, h) {
 }
 const plainEl = { closest: () => null };
 
-function setup() {
+async function setup() {
   const frames = [];
   const env = makeEnv({ globals: { requestAnimationFrame: fn => frames.push(fn) } });
-  env.load('js/glass.js');
+  await env.load('js/glass.js');
   const flush = () => { while (frames.length) frames.shift()(); };
   const move = (target, x, y, type = 'pointermove', pointerType = 'mouse') => env.fire('document', type, { target, clientX: x, clientY: y, pointerType });
   return { env, frames, flush, move };
 }
 
-test('the rim turns towards the pointer, as a percentage of the surface', () => {
-  const { flush, move } = setup();
+test('the rim turns towards the pointer, as a percentage of the surface', async () => {
+  const { flush, move } = await setup();
   const bar = surface(100, 50, 200, 40);
   move(bar, 150, 60);
   flush();
@@ -36,8 +36,8 @@ test('the rim turns towards the pointer, as a percentage of the surface', () => 
   assert.deepEqual({ ...bar.props }, { '--gx': '100%', '--gy': '0%' });
 });
 
-test('at most one update per frame, with the latest position', () => {
-  const { frames, flush, move } = setup();
+test('at most one update per frame, with the latest position', async () => {
+  const { frames, flush, move } = await setup();
   const bar = surface(0, 0, 100, 100);
   move(bar, 10, 10);
   move(bar, 20, 20);
@@ -47,8 +47,8 @@ test('at most one update per frame, with the latest position', () => {
   assert.equal(bar.props['--gx'], '30%');
 });
 
-test('leaving a surface puts its light back', () => {
-  const { flush, move } = setup();
+test('leaving a surface puts its light back', async () => {
+  const { flush, move } = await setup();
   const a = surface(0, 0, 100, 100), b = surface(0, 200, 100, 100);
   move(a, 50, 50); flush();
   move(b, 50, 250); flush();
@@ -58,8 +58,8 @@ test('leaving a surface puts its light back', () => {
   assert.deepEqual({ ...b.props }, {});
 });
 
-test('a lifted finger puts the light back; a mouse button release does not', () => {
-  const { flush, move } = setup();
+test('a lifted finger puts the light back; a mouse button release does not', async () => {
+  const { flush, move } = await setup();
   const bar = surface(0, 0, 100, 100);
   move(bar, 80, 20, 'pointerdown', 'mouse'); flush();
   move(bar, 80, 20, 'pointerup', 'mouse');
@@ -90,9 +90,9 @@ function lensEnv({ supports = true, ua = CHROME, surfaces = [] } = {}) {
 /** Bytes of pixel (x, y) in a map from lensMap. */
 const at = (px, w, x, y) => [...px.slice((y * w + x) * 4, (y * w + x) * 4 + 4)];
 
-test('lens map: neutral in the middle, pointing inwards at the edges, the same on both sides', () => {
+test('lens map: neutral in the middle, pointing inwards at the edges, the same on both sides', async () => {
   const env = lensEnv({ supports: false });
-  env.load('js/glass.js');
+  await env.load('js/glass.js');
   const { lensMap } = env.ctx.Glass;
   const w = 100, h = 40, px = lensMap(w, h, 20, 12);
   assert.equal(px.length, w * h * 4);
@@ -109,19 +109,19 @@ test('lens map: neutral in the middle, pointing inwards at the edges, the same o
   assert.equal(at(px, w, 50, 12)[1], 128, 'nothing past the bezel');
 });
 
-test('the lens is only switched on where the browser can draw an SVG backdrop filter (Chromium)', () => {
+test('the lens is only switched on where the browser can draw an SVG backdrop filter (Chromium)', async () => {
   for (const [opts, want] of [[{}, true], [{ supports: false }, false], [{ ua: FIREFOX }, false]]) {
     const env = lensEnv(opts);
-    env.load('js/glass.js');
+    await env.load('js/glass.js');
     assert.equal(env.document.documentElement.classList.contains('lens-on'), want, JSON.stringify(opts));
   }
   // and the script still loads where there is no CSS.supports, ResizeObserver or canvas at all
   const bare = makeEnv({ globals: { CSS: undefined, navigator: undefined } });
-  bare.load('js/glass.js');
+  await bare.load('js/glass.js');
   assert.equal(bare.ctx.Glass.lensSupported(), false);
 });
 
-test('the displacement map covers the surface in percent (pixel sizes get doubled on 2× screens)', () => {
+test('the displacement map covers the surface in percent (pixel sizes get doubled on 2× screens)', async () => {
   const made = [];
   const node = tag => {
     const attrs = {}, kids = [];
@@ -135,7 +135,7 @@ test('the displacement map covers the surface in percent (pixel sizes get double
   env.document.createElement = () => ({ getContext: () => ({ putImageData() {} }), toDataURL: () => 'data:image/png;base64,MAP' });
   env.ctx.ImageData = function ImageData(data, w, h) { Object.assign(this, { data, w, h }); };
   env.ctx.getComputedStyle = () => ({ borderTopLeftRadius: '32px' });
-  env.load('js/glass.js');
+  await env.load('js/glass.js');
   const img = made.find(n => n.tag === 'feImage');
   assert.deepEqual({ x: img.attrs.x, y: img.attrs.y, w: img.attrs.width, h: img.attrs.height }, { x: '0', y: '0', w: '100%', h: '100%' });
   assert.equal(img.attrs.href, 'data:image/png;base64,MAP');
@@ -145,9 +145,9 @@ test('the displacement map covers the surface in percent (pixel sizes get double
 
 /* ---------- speed test ---------- */
 
-test('frame stats: average, slowest 5% and the share of slow frames', () => {
+test('frame stats: average, slowest 5% and the share of slow frames', async () => {
   const env = lensEnv({ supports: false });
-  env.load('js/glass.js');
+  await env.load('js/glass.js');
   const { frameStats } = env.ctx.Glass;
   const deltas = [...Array(18).fill(16), 40, 50]; // 20 frames, 2 slow
   const s = frameStats(deltas);
@@ -164,7 +164,7 @@ test('the speed test runs each mode and puts the glass back as it was', async ()
   env.ctx.requestAnimationFrame = fn => setImmediate(() => fn((now += 16)));
   const se = { scrollTop: 120, scrollHeight: 2000, clientHeight: 800 };
   env.document.scrollingElement = se;
-  env.load('js/glass.js');
+  await env.load('js/glass.js');
   const cls = env.document.documentElement.classList;
   const seen = [];
   const orig = env.ctx.requestAnimationFrame;

@@ -17,25 +17,25 @@ const data = () => ({
 const weights = d => [d.workouts[0].items[0].sets[0].weight, d.sessions[0].items[0].sets[0].weight, d.sessions[0].items[0].sets[1].weight,
   d.active.items[0].sets[0].weight, d.measurements[0].weight, d.measurements[0].height, d.settings.increment, d.settings.barWeight, d.settings.unit];
 
-test('convertWeights converts every stored weight, keeps blanks, types and heights', () => {
-  const { H } = storeEnv().ctx;
+test('convertWeights converts every stored weight, keeps blanks, types and heights', async () => {
+  const { H } = (await storeEnv()).ctx;
   const d = H.convertWeights(data(), 'kg', 'lb');
   assert.deepEqual(plain(weights(d)), ['132.28', '220.46', '', '181.88', 176.37, 180, '5.51', '', 'lb']);
 });
 
-test('kg → lb → kg gives back the same numbers', () => {
-  const { H } = storeEnv().ctx;
+test('kg → lb → kg gives back the same numbers', async () => {
+  const { H } = (await storeEnv()).ctx;
   const d = H.convertWeights(H.convertWeights(data(), 'kg', 'lb'), 'lb', 'kg');
   assert.deepEqual(plain(weights(d)), ['60', '100', '', '82.5', 80, 180, '2.5', '', 'kg']);
 });
 
-function settingsEnv(confirm = true) {
-  return appEnv({ storage: { [KEY]: JSON.stringify(data()) }, files: ['js/dataio.js', 'js/views/settings.js'], confirm });
+async function settingsEnv(confirm = true) {
+  return await appEnv({ storage: { [KEY]: JSON.stringify(data()) }, files: ['js/dataio.js', 'js/views/settings.js'], confirm });
 }
 const pick = (env, v) => env.ctx.App.actions['set-setting']({ dataset: { k: 'unit', v } });
 
 test('Settings: switching to lb converts, keeps a safety copy, and Undo brings kg back', async () => {
-  const env = settingsEnv();
+  const env = await settingsEnv();
   await pick(env, 'lb');
   assert.equal(env.ctx.Store.data.settings.unit, 'lb');
   assert.equal(env.ctx.Store.data.sessions[0].items[0].sets[0].weight, '220.46');
@@ -50,15 +50,15 @@ test('Settings: switching to lb converts, keeps a safety copy, and Undo brings k
 });
 
 test('Settings: cancelling the unit switch changes nothing', async () => {
-  const env = settingsEnv(false);
+  const env = await settingsEnv(false);
   await pick(env, 'lb');
   assert.equal(env.ctx.Store.data.settings.unit, 'kg');
   assert.equal(env.ctx.Store.data.sessions[0].items[0].sets[0].weight, '100');
 });
 
-test('CSV import of our own format converts weights from its weight_unit', () => {
-  const env = storeEnv();
-  env.load('js/dataio.js');
+test('CSV import of our own format converts weights from its weight_unit', async () => {
+  const env = await storeEnv();
+  await env.load('js/dataio.js');
   const { DataIO, Store } = env.ctx;
   Store.data.settings.unit = 'lb';
   const csv = 'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight,weight_unit,reps,distance,distance_unit,duration_seconds\n' +
