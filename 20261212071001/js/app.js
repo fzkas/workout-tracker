@@ -74,7 +74,7 @@
         const box = b => ({ width: b.w + 'px', height: b.h + 'px', transform: `translate(${b.x}px, ${b.y}px)` });
         Object.assign(ind.style, box(r));
         const f = from[key];
-        if (!f || reducedMotion() || !ind.animate || (f.x === r.x && f.y === r.y && f.w === r.w && f.h === r.h)) return;
+        if (key === 'tab' || !f || reducedMotion() || !ind.animate || (f.x === r.x && f.y === r.y && f.w === r.w && f.h === r.h)) return;
         const dx = Math.abs(r.x - f.x), dy = Math.abs(r.y - f.y);
         const mid = { x: (f.x + r.x) / 2 - dx * 0.12, y: (f.y + r.y) / 2 - dy * 0.12, w: (f.w + r.w) / 2 + dx * 0.24, h: (f.h + r.h) / 2 + dy * 0.24 };
         ind.animate([box(f), { ...box(mid), offset: 0.45 }, box(r)], { duration: 420, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
@@ -83,6 +83,48 @@
   };
   // bars change size with the window (and the sidebar / tab bar appear at 900 px): keep the pills under their items
   window.addEventListener('resize', () => { try { Slide.apply({}, App._lastRaw || ''); } catch (err) { /* next render fixes it */ } });
+
+  // Keep the tab links and pill mounted so a page redraw doesn't restart the slide.
+  const tabbar = document.getElementById('tabbar');
+  let gesture = null, tabHash = null;
+  function previewTab(x, dragging) {
+    const { tabs, pill } = gesture;
+    const nearest = tabs.reduce((a, b) => Math.abs(x - a.center) < Math.abs(x - b.center) ? a : b);
+    const center = dragging ? Math.max(tabs[0].center, Math.min(x, tabs[tabs.length - 1].center)) : nearest.center;
+    tabbar.classList.toggle('dragging', dragging);
+    pill.style.transform = `translate(${center - nearest.width / 2}px, ${nearest.top}px)`;
+    tabs.forEach(t => t.link.classList.toggle('on', t === nearest));
+    return nearest.link.hash;
+  }
+  tabbar.addEventListener('pointerdown', e => {
+    if (gesture || !e.isPrimary || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const pill = tabbar.querySelector('.slide-ind');
+    if (!pill) return;
+    const tabs = Array.from(tabbar.querySelectorAll('a'), link => ({
+      link, top: link.offsetTop, width: link.offsetWidth, center: link.offsetLeft + link.offsetWidth / 2,
+    }));
+    const left = tabbar.getBoundingClientRect().left;
+    tabbar.setPointerCapture(e.pointerId);
+    gesture = { id: e.pointerId, left, start: e.clientX, tabs, pill, original: tabs.find(t => t.link.classList.contains('on')) };
+    previewTab(e.clientX - left, false);
+  });
+  tabbar.addEventListener('pointermove', e => {
+    if (!gesture || gesture.id !== e.pointerId) return;
+    if (!gesture.dragging && Math.abs(e.clientX - gesture.start) < 5) return;
+    gesture.dragging = true;
+    previewTab(e.clientX - gesture.left, true);
+  });
+  function finishTab(e) {
+    if (!gesture || gesture.id !== e.pointerId) return;
+    const commit = e.type === 'pointerup';
+    const hash = previewTab(commit ? e.clientX - gesture.left : gesture.original.center, false);
+    gesture = null;
+    if (commit && hash !== location.hash) {
+      tabHash = hash;
+      location.hash = hash;
+    }
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) tabbar.addEventListener(type, finishTab);
 
   function subnav(name, parts) {
     const g = groupOf(name);
@@ -116,11 +158,17 @@
   window.addEventListener('unhandledrejection', e => reportError(e.reason));
 
   /** Shown instead of every page while the saved data can't be read (Store.loadError). Nothing is saved meanwhile. */
+  // Last-good copies the storage adapter offers (phone: js/mobile.js loadBackups, checked by Store.init)
+  const BACKUP_LABEL = { memory: 'the last saved copy', bak: 'the copy from the last time the app started' };
+  const backupLabel = b => BACKUP_LABEL[b.kind] || 'a saved copy';
+  const workoutsText = n => `${n} workout${n === 1 ? '' : 's'}`;
   function recoveryView(le) {
     const electron = Store.desktop && !Store.desktop.platform;
+    const backups = le.backups || [];
     return `<div class="empty card error-card">${icon('x', 'big')}<h2>Your saved data couldn't be opened</h2>
       <p>${H.esc(le.message)}</p>
       <p class="muted">Nothing has been changed or overwritten: the app won't save anything until you choose what to do.</p>
+      ${backups.length ? `<div class="row gap-s center wrap">${backups.map((b, i) => `<button class="btn primary" data-act="recovery-use" data-i="${i}">Use ${H.esc(backupLabel(b))} · ${workoutsText(b.sessions)}</button>`).join('')}</div>` : ''}
       <div class="row gap-s center wrap">
         ${le.raw ? '<button class="btn" data-act="recovery-copy">Save a copy of the data</button>' : '<button class="btn" data-act="reload">Try again</button>'}
         <label class="btn primary file-btn">Restore a backup…<input type="file" accept="application/json,.json" data-ch="import" hidden></label>
@@ -207,7 +255,8 @@
         <nav>${NAV.map(n => `<a href="#/${n.route}" class="${cur === n.route ? 'on' : ''}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}</nav>
         <button class="nav-timer" data-act="open-timer">${icon('timer')}<span>Timer</span></button>`;
       const tab = TAB_OF[cur] !== undefined ? TAB_OF[cur] : '';
-      document.getElementById('tabbar').innerHTML = NAV.filter(n => n.tab).map(n => `<a href="#/${n.route}" class="${tab === n.route ? 'on' : ''}">${icon(n.icon)}<span>${n.label}</span></a>`).join('');
+      if (!tabbar.firstChild) tabbar.innerHTML = NAV.filter(n => n.tab).map(n => `<a draggable="false" href="#/${n.route}">${icon(n.icon)}<span>${n.label}</span></a>`).join('');
+      tabbar.querySelectorAll('a').forEach(link => link.classList.toggle('on', link.hash === '#/' + tab));
       const pill = document.getElementById('active-pill');
       if (active && cur !== 'session') {
         pill.hidden = false;
@@ -218,6 +267,7 @@
       const t = Store.data.settings.theme;
       if (t === 'auto') document.documentElement.removeAttribute('data-theme');
       else document.documentElement.setAttribute('data-theme', t);
+      document.dispatchEvent(new CustomEvent('theme-applied', { detail: { theme: t } })); // js/mobile.js: status bar
     },
   };
   window.App = App;
@@ -251,6 +301,20 @@
         await Store.clearLoadError({ force: true });
       }
       Store.reset();
+      App.go('');
+    },
+    'recovery-use': async el => {
+      const b = (Store.loadError.backups || [])[+el.dataset.i];
+      if (!b) return;
+      if (!(await UI.confirm(`Use ${backupLabel(b)} (${workoutsText(b.sessions)})? The unreadable data is kept in a separate file on this device.`, { ok: 'Use this copy', title: 'Use a saved copy?' }))) return;
+      try { await Store.clearLoadError(); }
+      catch (e) {
+        if (!(await UI.confirm(`Couldn't keep a copy of the unreadable data (${e.message}). Use “Save a copy” first. Continue anyway?`, { ok: 'Continue anyway', danger: true, title: 'No copy kept' }))) return;
+        await Store.clearLoadError({ force: true });
+      }
+      Store.replace(JSON.parse(b.text));
+      App.applyTheme();
+      UI.toast(`Restored ${backupLabel(b)}`);
       App.go('');
     },
     'more-menu': () => {
@@ -293,7 +357,13 @@
     });
   }, 1000);
 
-  window.addEventListener('hashchange', () => App.render());
+  window.addEventListener('hashchange', () => {
+    // The pill already supplies the motion. Avoid snapshotting the glass and delaying the new page.
+    const direct = location.hash === tabHash;
+    tabHash = null;
+    if (direct && !App._vt) App.paint(true);
+    else App.render();
+  });
   window.addEventListener('storage', e => { if (!Store.desktop && e.key && e.key.startsWith('workout-tracker')) { Store.load(); App.render(); } });
 
   document.addEventListener('DOMContentLoaded', async () => {

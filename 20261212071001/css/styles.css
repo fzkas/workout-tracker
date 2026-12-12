@@ -358,6 +358,9 @@ textarea { resize: vertical; }
 .sr-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .sr-main small { color: var(--muted); }
 .month-block { display: flex; flex-direction: column; gap: 10px; }
+/* long lists: the browser skips layout and paint for rows that are off screen */
+.month-block { content-visibility: auto; contain-intrinsic-size: auto 600px; }
+.lib-row { content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .month-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .tpl-card { display: flex; flex-direction: column; }
 .tpl-ex { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 0.9rem; color: var(--text-2); }
@@ -1425,6 +1428,10 @@ input:focus, select:focus, textarea:focus { background: var(--glass-well); }
     left: max(14px, calc(50% - 260px)); right: max(14px, calc(50% - 260px));
     bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h);
     padding: 6px; gap: 2px; border-radius: 999px;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #tabbar:not(.dragging) .slide-ind { transition: transform 160ms ease-out; }
   }
   #tabbar a, #tabbar button { border-radius: 999px; transition: color 0.2s var(--ease), transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
   #tabbar a:active { transform: scale(0.94); transition-duration: 0.12s; }

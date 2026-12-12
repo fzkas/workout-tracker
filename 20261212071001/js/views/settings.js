@@ -135,7 +135,7 @@ window.Views = window.Views || {};
       if (st === 'ready') {
         if (await UI.confirm(`Update ${OTA.ready.version} is downloaded.${OTA.ready.notes ? ' ' + OTA.ready.notes : ''} Install it now? The app reloads; your data is kept.`, { ok: 'Install now', title: 'Update ready' })) OTA.apply();
       } else {
-        UI.toast({ 'up-to-date': 'You have the latest version', offline: 'Could not reach the update server', 'needs-apk': 'This update needs a new APK install', error: 'Update failed — try again later', busy: 'Already checking…' }[st] || st);
+        UI.toast({ 'up-to-date': 'You have the latest version', offline: 'Could not reach the update server', 'needs-apk': 'This update needs a new APK install', error: 'Update failed — try again later', unsigned: 'Update refused: it is not signed with your release key', busy: 'Already checking…' }[st] || st);
       }
     },
     'glass-bench': async el => {
