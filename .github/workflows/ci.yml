@@ -35,7 +35,7 @@ jobs:
         run: node --experimental-vm-modules --test test/*.test.js
 
   desktop:
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     timeout-minutes: 10
     env:
       TZ: UTC
@@ -48,10 +48,10 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: Browser layouts and reload
-        run: xvfb-run -a npm run test:browser
+        run: npm run test:browser
       - name: Desktop restart with a disposable profile
         run: |
           profile="$(mktemp -d)"
           export WORKOUT_DATA_DIR="$profile"
-          xvfb-run -a env SMOKE_PHASE=write npm run smoke
-          xvfb-run -a env SMOKE_PHASE=read npm run smoke
+          SMOKE_PHASE=write npm run smoke
+          SMOKE_PHASE=read npm run smoke

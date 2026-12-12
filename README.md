@@ -18,7 +18,7 @@ npm start
 - You get a desktop notification when the rest timer ends while the window is in the background.
 - Unit tests and lint (no dependencies, Node 22+): `npm test`, `npm run lint`. GitHub Actions runs both on every push
   to `main` and every pull request (`.github/workflows/ci.yml`, Node 22 / 24 / 26).
-  CI repeats the tests in Europe/Budapest on Node 24 and runs browser and restart tests separately under Xvfb.
+  CI repeats the tests in Europe/Budapest on Node 24 and runs browser and restart tests separately on macOS.
 - `npm run test:browser` runs the browser version in Electron’s Chromium at 1280px and 390px with isolated storage. It checks logging, reload, history and recovery. It requires Electron and a display.
 - Smoke test (uses a throwaway folder, never your real data):
   `WORKOUT_DATA_DIR=/tmp/wt-test SMOKE_PHASE=write npm run smoke`, then the same with `SMOKE_PHASE=read`.
